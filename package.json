@@ -1,7 +1,7 @@
 {
   "name": "dsh-vesta-theme",
-  "version": "0.1.0-beta.3",
-  "description": "Vesta: a phone-first, iOS-style theme for DeepSeek Harness, with its own frame, chat list, conversation parts and composer, installed as one bundle",
+  "version": "0.1.0",
+  "description": "A phone-first theme for DeepSeek Harness Web with a redesigned sidebar, conversation, and composer.",
   "license": "MIT",
   "type": "module",
   "main": "lib/index.js",
@@ -93,7 +93,7 @@
   ],
   "publishConfig": {
     "access": "public",
-    "tag": "beta"
+    "registry": "https://registry.npmjs.org/"
   },
   "author": "Hugo Soares <dev@hugosoares.co.uk>"
 }
