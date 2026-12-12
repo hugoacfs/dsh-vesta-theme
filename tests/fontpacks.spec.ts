@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * The font packs (IBM Plex default, Fira, Geist, System): each pack's stacks fall back to the system fonts; every
+ * The font packs (IBM Plex, Fira, Geist default, System): each pack's stacks fall back to the system fonts; every
  * packaged face is declared at the theme's fonts address under the page; a chosen pack sets the text, code and title
  * stacks, System sets nothing (the palettes' stacks stay); an uploaded font still leads the pack; and every file the
  * manifest names is in the bundle, with each family's licence.
@@ -14,11 +14,11 @@ import { FONT_CODE, FONT_DISPLAY, FONT_TEXT } from '../src/client/theme/palettes
 import { fontSheet } from '../src/client/custom/index.ts'
 
 describe('font packs', () => {
-  it('reads a stored pack, defaulting to IBM Plex', () => {
+  it('reads a stored pack, defaulting to Geist', () => {
     expect(asFontPack('geist')).toBe('geist')
     expect(asFontPack('system')).toBe('system')
-    expect(asFontPack('comic-sans')).toBe('plex')
-    expect(asFontPack(undefined)).toBe('plex')
+    expect(asFontPack('comic-sans')).toBe('geist')
+    expect(asFontPack(undefined)).toBe('geist')
   })
 
   it('keeps the system stacks as System, and behind every pack', () => {

@@ -9,9 +9,9 @@ afterEach(cleanup)
 describe('icons', () => {
   it('draws every kit icon in all three Phosphor weights with currentColor', () => {
     for (const name of KIT_ICON_NAMES) {
-      for (const weight of ['regular', 'bold', 'fill'] as const) expect(iconBody(name, weight)).toMatch(/^<path /)
+      for (const weight of ['regular', 'bold', 'fill'] as const) expect(iconBody(name, weight, 'phosphor')).toMatch(/^<path /)
     }
-    const { container } = render(<Icon name="globe" />)
+    const { container } = render(<Icon name="globe" pack="phosphor" />)
     const svg = container.querySelector('svg')
     expect(svg?.getAttribute('fill')).toBe('currentColor')
     expect(svg?.getAttribute('aria-hidden')).toBe('true')

@@ -1,5 +1,5 @@
 /**
- * The font packs: IBM Plex (the default), Fira, Geist, and System (the system fonts the theme
+ * The font packs: IBM Plex, Fira, Geist (the default), and System (the system fonts the theme
  * used before the packs). A pack sets DSH's built-in text and code stacks and the theme's title stack, so DSH's own
  * font lists (Settings) and a font uploaded in the Theme row still lead it. The packaged files are served by the
  * theme's Host half at /vesta-theme/fonts/ (self-hosted, no font service); every pack's faces are declared, so the
@@ -15,7 +15,7 @@ export type FontPackId = 'plex' | 'fira' | 'geist' | 'system'
 export const FONT_PACKS: readonly FontPackId[] = ['plex', 'fira', 'geist', 'system']
 
 /** The pack a harness starts with. */
-export const DEFAULT_FONT_PACK: FontPackId = 'plex'
+export const DEFAULT_FONT_PACK: FontPackId = 'geist'
 
 /**
  * Where the Host half serves a packaged file, under the page's base (the harness may sit under a path).

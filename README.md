@@ -2,24 +2,24 @@
 
 Vesta is a phone-first theme for DeepSeek Harness Web. On a phone, swipe between the chat list and the conversation. On a desktop, keep the chat list, conversation and tools side by side. The same plugin supplies both layouts.
 
-![Vesta on a desktop, with the chat sidebar and a new conversation](docs/images/desktop.png)
+![The Weekend trip folder and Saturday itinerary conversation in Vesta on desktop](docs/images/desktop.png)
 
 ## Install the beta
 
-Use the Web profile of **DeepSeek Harness 0.2.2-rc.5** with **Node.js 24.9 or later**. Download the tarball from the [beta release](https://github.com/hugoacfs/dsh-vesta-theme/releases/tag/v0.1.0-beta.1). From the download directory, install it into your Web profile, restart the profile and reload the page.
+Use the Web profile of **DeepSeek Harness 0.2.2-rc.5** with **Node.js 24.9 or later**. Download the tarball from the [beta release](https://github.com/hugoacfs/dsh-vesta-theme/releases/tag/v0.1.0-beta.2). From the download directory, install it into your Web profile, restart the profile and reload the page.
 
 ```sh
-dsh plugin --profile web add ./vesta-theme-0.1.0-beta.1.tgz
+dsh plugin --profile web add ./vesta-theme-0.1.0-beta.2.tgz
 ```
 
 ## Using Vesta
 
-- **Find a conversation.** New chat and Search stay at the top of the sidebar. Pin a chat, browse by date or open a workspace folder.
+- **Find a conversation.** New chat and Search stay at the top of the sidebar. Pin a chat, browse by date or open a folder. New chats start in the open folder or at the top level.
 - **Follow a reply.** A compact timeline groups thinking and tool activity. Expand a completed turn to review the steps.
 - **Write on a phone.** The composer grows with your draft. Opening the keyboard clears the recent-chat cards, and menus open as bottom sheets.
-- **Choose the look.** In Settings, choose System, Light, Dark or OLED, then pick a font and icon family. The bundle includes Phosphor, Solar and Liquid glass, plus three locally served font packs.
+- **Choose the look.** In Settings, choose System, Light, Dark or OLED, then pick a font and icon family. Fresh profiles use Geist and Solar. The bundle includes Phosphor, Solar and Liquid glass, plus three locally served font packs.
 
-<img src="docs/images/phone.png" width="320" alt="Appearance, font and icon choices in Vesta’s phone settings">
+<img src="docs/images/phone.png" width="320" alt="The same Saturday itinerary conversation in Vesta on a phone">
 
 ## Optional integrations
 

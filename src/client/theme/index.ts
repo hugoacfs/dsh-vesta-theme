@@ -25,7 +25,7 @@ import { IconRow, type IconRowInjected } from './IconRow.tsx'
 import { installInlineIcons } from './inline-icons.ts'
 import { installVestaThemeApi } from './public-api.ts'
 import {
-  asIconPack, asIconTint, iconPackStore, loadIconPack, packReady, packReplacements, restoreIconPack, type IconPackId, type IconTint,
+  DEFAULT_ICON_PACK, asIconPack, asIconTint, iconPackStore, loadIconPack, packReady, packReplacements, restoreIconPack, type IconPackId, type IconTint,
 } from '../kit/index.ts'
 import { en } from './locales.ts'
 import { PALETTES, asAccent, paletteTokens, withAccent, type AccentId, type PaletteId } from './palettes.ts'
@@ -47,9 +47,9 @@ export interface ThemeSettings {
   toolRows: unknown
   /** Access modes that ask before they turn on, beyond DSH's full access and automatic review. */
   confirmAccessModes: unknown
-  /** The font pack: IBM Plex (default), Fira, Geist or System. */
+  /** The font pack: IBM Plex, Fira, Geist (default) or System. */
   fontPack: string
-  /** The icon pack: Phosphor (default), Solar, Liquid glass or DSH. */
+  /** The icon pack: Phosphor, Solar (default), Liquid glass or DSH. */
   iconPack: string
   /** Liquid glass's tint: original, amber or sunset (default). */
   iconTint: string
@@ -57,7 +57,7 @@ export interface ThemeSettings {
   font: string
   /** The uploaded mark in use (asset id), empty for the theme's own. */
   mark: string
-  /** Hide workspaces and start every new chat in the fixed workspace. */
+  /** Use the open folder or root workspace for new chats. */
   hideWorkspaces: boolean
   /** The fixed workspace's folder path; empty for the workspace holding most chats. */
   workspace: string
@@ -123,15 +123,15 @@ export function applyTheme(ctx: Context, settings: ConfigForm<ThemeSettings>, co
   // send DSH back to its default palette for a moment).
   const stale: PaletteSet[] = []
   ctx.effect(() => {
-    // A fetched pack this browser keeps is drawn from the first paint; otherwise Phosphor until it arrives.
+    // A fetched pack this browser keeps is drawn from the first paint; otherwise the bundled default until it arrives.
     const wanted = iconPack()
-    current = registerSet(restoreIconPack(wanted) ? wanted : 'phosphor', iconTint(), accent())
+    current = registerSet(restoreIconPack(wanted) ? wanted : DEFAULT_ICON_PACK, iconTint(), accent())
     iconPackStore.set(current.pack)
     return () => {
       for (const set of stale.splice(0)) set.dispose()
       current?.dispose()
       current = undefined
-      iconPackStore.set('phosphor')
+      iconPackStore.set(DEFAULT_ICON_PACK)
     }
   }, 'vesta-theme: palettes')
   installInlineIcons(ctx)

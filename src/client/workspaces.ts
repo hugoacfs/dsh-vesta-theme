@@ -19,7 +19,7 @@ export function applyHiddenWorkspaces(ctx: Context, settings: ConfigForm<{ hideW
   if (typeof document === 'undefined') return
   ctx.effect(() => {
     const sync = (): void => {
-      document.documentElement.toggleAttribute(HIDE_ATTRIBUTE, settings.getSnapshot().value?.hideWorkspaces === true)
+      document.documentElement.toggleAttribute(HIDE_ATTRIBUTE, settings.getSnapshot().value?.hideWorkspaces !== false)
     }
     sync()
     const off = settings.subscribe(sync)

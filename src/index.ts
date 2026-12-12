@@ -28,9 +28,9 @@ export interface Config {
   toolRows: ToolRowSetting[]
   /** Access modes that ask before they turn on, beyond DSH's full access and automatic review. */
   confirmAccessModes: string[]
-  /** The font pack (IBM Plex by default, Fira, Geist, or System: the system fonts the theme used before the packs). */
+  /** The font pack (IBM Plex, Fira, Geist by default, or System: the system fonts the theme used before the packs). */
   fontPack: 'plex' | 'fira' | 'geist' | 'system'
-  /** The icon pack (Phosphor by default, Solar, Liquid glass, or DSH: DSH's own icons). */
+  /** The icon pack (Phosphor, Solar by default, Liquid glass, or DSH: DSH's own icons). */
   iconPack: 'phosphor' | 'solar' | 'liquid' | 'dsh'
   /** Liquid glass's tint: its own colours, every colour to the accent (amber), or blues to the accent and purples to gold (sunset). */
   iconTint: 'original' | 'amber' | 'sunset'
@@ -38,7 +38,7 @@ export interface Config {
   font: string
   /** The uploaded mark in use (asset id), or empty for the theme's own. */
   mark: string
-  /** Hide workspaces: no workspace choice anywhere in the theme; new chats always start in the fixed workspace. */
+  /** Hide workspaces: use the open folder or root workspace for new chats. */
   hideWorkspaces: boolean
   /** The fixed workspace's folder path; empty for the workspace holding most chats. Used while `hideWorkspaces` is on. */
   workspace: string
@@ -74,12 +74,12 @@ export const Config = z.object({
     titles: z.object({ running: z.string(), done: z.string(), failed: z.string(), stopped: z.string() }),
   })).default([]).volatile(),
   confirmAccessModes: z.array(z.string()).default([]).volatile(),
-  fontPack: z.union(['plex', 'fira', 'geist', 'system']).default('plex').volatile(),
-  iconPack: z.union(['phosphor', 'solar', 'liquid', 'dsh']).default('phosphor').volatile(),
+  fontPack: z.union(['plex', 'fira', 'geist', 'system']).default('geist').volatile(),
+  iconPack: z.union(['phosphor', 'solar', 'liquid', 'dsh']).default('solar').volatile(),
   iconTint: z.union(['original', 'amber', 'sunset']).default('sunset').volatile(),
   font: z.string().default('').volatile(),
   mark: z.string().default('').volatile(),
-  hideWorkspaces: z.boolean().default(false).volatile(),
+  hideWorkspaces: z.boolean().default(true).volatile(),
   workspace: z.string().default('').volatile(),
   folders: z.boolean().default(true).volatile(),
   existingFolders: z.boolean().default(false).volatile(),

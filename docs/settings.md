@@ -7,8 +7,8 @@ Configure the theme in the **profile's** patch (`$DSH_HOME/profiles/<profile>/co
   name: vesta-theme
   config:
     darkPalette: dark      # dark or oled: what Dark mode, and System at night, use
-    fontPack: plex         # plex, fira, geist or system: the bundled type family, self-hosted; also chosen in Settings
-    iconPack: phosphor     # phosphor, solar, liquid or dsh: the icon family; also chosen in Settings
+    fontPack: geist        # plex, fira, geist or system: the bundled type family, self-hosted; also chosen in Settings
+    iconPack: solar        # phosphor, solar, liquid or dsh: the icon family; also chosen in Settings
     iconTint: sunset       # sunset, amber or original: Liquid glass's tint toward the accent; also chosen in Settings
     brandName: Vesta       # the name in the app and the browser tab
     environmentBadge: ''   # a badge beside the name, for example Stage (kept on one line)
@@ -16,7 +16,7 @@ Configure the theme in the **profile's** patch (`$DSH_HOME/profiles/<profile>/co
     localIcon: laptop      # laptop or desktop: This Mac's icon on the native app's Vesta | This Mac switch
     gallery: false         # true: the component gallery opens at #vesta-gallery
     confirmAccessModes: [] # access modes that ask before they turn on, beyond full access and automatic review
-    hideWorkspaces: false  # true: no workspace choice in the theme; new chats always start in one fixed workspace
+    hideWorkspaces: true   # true: no workspace choice in the theme; new chats use the open folder or the root workspace
     workspace: ''          # that workspace's folder path; empty for the one holding most chats
     folders: true          # with hideWorkspaces: every other workspace is a folder in the chat list
     existingFolders: false # with folders: New folder also offers "Add an existing folder…" through DSH's folder picker
