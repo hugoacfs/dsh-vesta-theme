@@ -8,4 +8,4 @@
   disabled: true
 - insert:
     - id: vesta-theme
-      name: vesta-theme
+      name: dsh-vesta-theme

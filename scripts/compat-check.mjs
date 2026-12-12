@@ -2,19 +2,20 @@
 // WebKit (the Safari engine) and checks that every part of the theme found what it needs. Exits non-zero with the list
 // of problems otherwise.
 //
-// Usage: node scripts/compat-check.mjs [dsh-version=0.2.2-rc.5] [bundle-folder]
-// With a bundle folder (for example an extracted `pnpm pack` tarball), that folder is linked instead of this checkout.
+// Usage: node scripts/compat-check.mjs [dsh-version=0.2.2-rc.5] [bundle-folder-or-tarball]
+// A bundle folder is linked; a tarball is installed through the normal DSH package installer.
 // The DSH install is cached in.compat/<version>/ (git-ignored); each run uses a fresh home folder there. Needs no
 // model key: the check only loads the UI. Needs `pnpm run build` first (it links this checkout's lib/).
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const VERSION = process.argv[2] ?? '0.2.2-rc.5'
-const BUNDLE = process.argv[3] ?? ROOT
+const BUNDLE = resolve(process.argv[3] ?? ROOT)
+const tarball = BUNDLE.endsWith('.tgz')
 const DIR = join(ROOT, '.compat', VERSION)
 const HOME = join(DIR, 'home')
 const BIN = join(DIR, 'node_modules', '.bin', 'dsh')
@@ -34,7 +35,7 @@ const run = (cmd, args, opts = {}) => {
   if (result.status !== 0) throw new Error(`${cmd} ${args.join(' ')} failed (${result.status})`)
 }
 
-if (!existsSync(join(BUNDLE, 'lib', 'client.js'))) throw new Error('build the theme first: pnpm run build')
+if (!tarball && !existsSync(join(BUNDLE, 'lib', 'client.js'))) throw new Error('build the theme first: pnpm run build')
 mkdirSync(DIR, { recursive: true })
 if (!existsSync(BIN)) {
   console.log(`installing @deepseek-ai/dsh@${VERSION} into ${DIR}`)
@@ -44,8 +45,8 @@ if (!existsSync(BIN)) {
 rmSync(HOME, { recursive: true, force: true })
 mkdirSync(HOME, { recursive: true })
 const env = { ...process.env, DSH_HOME: HOME, DSH_TELEMETRY: '0', OTEL_SDK_DISABLED: 'true' }
-console.log('linking the theme into a fresh web profile')
-run(BIN, ['plugin', '--profile', 'web', 'add', `link:${BUNDLE}`], { cwd: DIR, env })
+console.log('installing the theme into a fresh web profile')
+run(BIN, ['plugin', '--profile', 'web', 'add', tarball ? BUNDLE : `link:${BUNDLE}`], { cwd: DIR, env })
 
 console.log('booting dsh web')
 const server = spawn(BIN, ['--profile', 'web', '--no-open', '--host', '127.0.0.1', '--port', '0'], { cwd: DIR, env })

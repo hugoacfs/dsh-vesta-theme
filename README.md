@@ -1,4 +1,4 @@
-# Vesta
+# DSH Vesta Theme
 
 Vesta is a phone-first theme for DeepSeek Harness Web. On a phone, swipe between the chat list and the conversation. On a desktop, keep the chat list, conversation and tools side by side. The same plugin supplies both layouts.
 
@@ -6,11 +6,24 @@ Vesta is a phone-first theme for DeepSeek Harness Web. On a phone, swipe between
 
 ## Install the beta
 
-Use the Web profile of **DeepSeek Harness 0.2.2-rc.5** with **Node.js 24.9 or later**. Download the tarball from the [beta release](https://github.com/hugoacfs/dsh-vesta-theme/releases/tag/v0.1.0-beta.2). From the download directory, install it into your Web profile, restart the profile and reload the page.
+Install into the Web profile of **DeepSeek Harness 0.2.2-rc.5** with **Node.js 24.9 or later**.
 
 ```sh
-dsh plugin --profile web add ./vesta-theme-0.1.0-beta.2.tgz
+dsh plugin --profile web add dsh-vesta-theme@beta
 ```
+
+Restart the Web profile and reload the page. To install a specific build from [GitHub Releases](https://github.com/hugoacfs/dsh-vesta-theme/releases), download its theme tarball and pass the local file to the same command, for example `dsh plugin --profile web add ./dsh-vesta-theme-0.1.0-beta.3.tgz`.
+
+### Upgrade from the beta.1 or beta.2 GitHub tarball
+
+Those releases used the package name `vesta-theme`. Stop the Web profile and back up its `cordis.patch.yml`. Remove the old package, then install the renamed one:
+
+```sh
+dsh plugin --profile web remove vesta-theme
+dsh plugin --profile web add dsh-vesta-theme@beta
+```
+
+Before restarting, look for the row with `id: vesta-theme` in your profile patch. If it explicitly has `name: vesta-theme`, change just that field to `name: dsh-vesta-theme`. Keep the row ID, its saved configuration and your uploaded assets. Restart the profile and reload the page.
 
 ## Using Vesta
 
@@ -28,7 +41,7 @@ Stock Web provides the chat experience. If installed, companion plugins can add 
 ## Uninstall
 
 ```sh
-dsh plugin --profile web remove vesta-theme
+dsh plugin --profile web remove dsh-vesta-theme
 ```
 
 Restart the Web profile and reload to restore the stock interface. If you saved a theme setting, DSH may warn about an orphaned settings row. To discard those settings, stop the profile, back up `$DSH_HOME/profiles/web/cordis.patch.yml`, then remove only the list entry with `id: vesta-theme` and its nested configuration. Restart the profile.

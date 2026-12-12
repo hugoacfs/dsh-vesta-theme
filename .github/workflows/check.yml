@@ -20,6 +20,16 @@ jobs:
           node-version: 24.18.0
       - run: npm install --global pnpm@11.28.5
       - run: pnpm install --frozen-lockfile
-      - run: pnpm run build
+      - name: Build and pack the release candidate
+        run: |
+          npm pack --pack-destination "$RUNNER_TEMP"
+          archive="$RUNNER_TEMP/$(node -p "const p = require('./package.json'); p.name + '-' + p.version + '.tgz'")"
+          tar -tzf "$archive" > "$RUNNER_TEMP/packed-files"
+          for path in lib/index.js lib/client.js cordis.patch.yml lib/fonts/*.woff2 lib/icons/*.json; do
+            grep -Fxq "package/$path" "$RUNNER_TEMP/packed-files"
+          done
+          echo "THEME_ARCHIVE=$archive" >> "$GITHUB_ENV"
+      - run: pnpm exec playwright-core install --with-deps webkit
+      - run: pnpm run check:compat 0.2.2-rc.5 "$THEME_ARCHIVE"
       - run: pnpm run typecheck
       - run: pnpm test

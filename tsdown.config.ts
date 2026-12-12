@@ -40,7 +40,7 @@ export default defineConfig([
     clean: false,
     plugins: [cssModules()],
     deps: { neverBundle: PAGE_MODULES, alwaysBundle: ['clsx'] },
-    banner: 'window.__ModuleLoader__.load({id:`vesta-theme`,factory:require=>{var module={exports:{}};var exports=module.exports;',
+    banner: 'window.__ModuleLoader__.load({id:`dsh-vesta-theme`,factory:require=>{var module={exports:{}};var exports=module.exports;',
     footer: 'return module.exports}});',
   },
 ])

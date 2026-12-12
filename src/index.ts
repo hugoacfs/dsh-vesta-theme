@@ -12,7 +12,7 @@ import { AssetStore } from './assets.ts'
 import { ASSETS_PATH, FONTS_PATH, ICONS_PATH, assetRoutes, fontRoutes, iconRoutes, type RequestRejection } from './routes.ts'
 
 /** The plugin's name. */
-export const name = 'vesta-theme'
+export const name = 'dsh-vesta-theme'
 
 /** Saved per-harness theme settings. */
 export interface Config {
