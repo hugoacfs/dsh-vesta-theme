@@ -1,7 +1,7 @@
 {
-  "name": "vesta-theme",
-  "version": "0.1.0-beta.2",
-  "description": "Vesta: a phone-first, iOS-style theme for DeepSeek Harness, with its own frame, chat list, conversation parts and composer, installed as one bundle",
+  "name": "dsh-vesta-theme",
+  "version": "0.1.0",
+  "description": "A phone-first theme for DeepSeek Harness Web with a redesigned sidebar, conversation, and composer.",
   "license": "MIT",
   "type": "module",
   "main": "lib/index.js",
@@ -33,6 +33,7 @@
   },
   "packageManager": "pnpm@11.28.5",
   "scripts": {
+    "prepack": "npm run build",
     "build": "node scripts/gen-fonts.mjs && node scripts/gen-icons.mjs && tsc -p tsconfig.json --noEmit && tsdown",
     "bundle": "tsdown",
     "icons": "node scripts/gen-icons.mjs",
@@ -42,7 +43,7 @@
     "fonts": "node scripts/gen-fonts.mjs"
   },
   "dsh": {
-    "title": "Vesta",
+    "title": "DSH Vesta Theme",
     "bundle": {
       "patch": "./cordis.patch.yml"
     },
@@ -92,7 +93,7 @@
   ],
   "publishConfig": {
     "access": "public",
-    "tag": "beta"
+    "registry": "https://registry.npmjs.org/"
   },
   "author": "Hugo Soares <dev@hugosoares.co.uk>"
 }

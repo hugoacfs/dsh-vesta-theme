@@ -25,7 +25,7 @@ import { applyTheme, type ThemeSettings } from './theme/index.ts'
 export const SETTINGS_ROW = 'vesta-theme'
 
 /** The plugin's name. */
-export const name = 'vesta-theme'
+export const name = 'dsh-vesta-theme'
 /** The DSH services the theme needs before it starts. */
 export const inject = ['theme', 'locale', 'slots', 'configForms']
 

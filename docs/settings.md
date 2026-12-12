@@ -4,7 +4,7 @@ Configure the theme in the **profile's** patch (`$DSH_HOME/profiles/<profile>/co
 
 ```yaml
 - id: vesta-theme
-  name: vesta-theme
+  name: dsh-vesta-theme
   config:
     darkPalette: dark      # dark or oled: what Dark mode, and System at night, use
     fontPack: geist        # plex, fira, geist or system: the bundled type family, self-hosted; also chosen in Settings
