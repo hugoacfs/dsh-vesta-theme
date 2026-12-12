@@ -48,8 +48,17 @@ const env = { ...process.env, DSH_HOME: HOME, DSH_TELEMETRY: '0', OTEL_SDK_DISAB
 console.log('installing the theme into a fresh web profile')
 run(BIN, ['plugin', '--profile', 'web', 'add', tarball ? BUNDLE : `link:${BUNDLE}`], { cwd: DIR, env })
 
+// Use the harness's Documents override so first use works on runners without a system Documents directory.
+const workspacePatch = join(HOME, 'workspace.patch.json')
+writeFileSync(workspacePatch, JSON.stringify([{
+  id: 'workspace-controller',
+  config: { documentsDirectory: join(HOME, 'documents') },
+}]))
+
 console.log('booting dsh web')
-const server = spawn(BIN, ['--profile', 'web', '--no-open', '--host', '127.0.0.1', '--port', '0'], { cwd: DIR, env })
+const server = spawn(BIN, [
+  '--profile', 'web', '--patch', workspacePatch, '--no-open', '--host', '127.0.0.1', '--port', '0',
+], { cwd: DIR, env })
 let output = ''
 const link = await new Promise((resolve, reject) => {
   const timer = setTimeout(() => reject(new Error(`no login link within 120 s:\n${output.slice(-2000)}`)), 120_000)
