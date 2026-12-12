@@ -18,7 +18,7 @@ import { en } from '../src/client/theme/locales.ts'
 
 // Liquid glass is fetched in the app; here its built file (pnpm run build, or pnpm run icons) is installed directly.
 beforeAll(() => { installLiquidPack(JSON.parse(readFileSync(join(__dirname, '../lib/icons', ICON_PACK_FILES.liquid), 'utf8'))) })
-afterEach(() => { cleanup(); iconPackStore.set('phosphor'); iconPackStore.setTint(NO_TINT) })
+afterEach(() => { cleanup(); iconPackStore.set('solar'); iconPackStore.setTint(NO_TINT) })
 
 describe('the packs', () => {
   it('draws every kit icon in every pack and weight', () => {
@@ -85,9 +85,9 @@ describe('the packs', () => {
 
   it('reads only known packs', () => {
     expect(asIconPack('liquid')).toBe('liquid')
-    expect(asIconPack('tabler')).toBe('phosphor')
-    expect(asIconPack('feather')).toBe('phosphor')
-    expect(asIconPack(undefined)).toBe('phosphor')
+    expect(asIconPack('tabler')).toBe('solar')
+    expect(asIconPack('feather')).toBe('solar')
+    expect(asIconPack(undefined)).toBe('solar')
   })
 })
 
@@ -177,6 +177,7 @@ describe('Icon', () => {
   })
 
   it('follows the page\'s pack, unless given its own', () => {
+    iconPackStore.set('phosphor')
     render(<><Icon name="globe" /><Icon name="globe" pack="solar" /></>)
     const [page, own] = document.querySelectorAll('svg')
     expect(page!.getAttribute('data-vesta-icon-pack')).toBe('phosphor')
@@ -239,7 +240,7 @@ describe('switching packs on the page', () => {
   })
 
   it('registers the palettes with the chosen accent and switches accent live, amber back by default', async () => {
-    const dsh = fakeDsh({ accent: 'blue' })
+    const dsh = fakeDsh({ iconPack: 'phosphor', accent: 'blue' })
     await settle()
     expect(dsh.active()).toBe('vesta-dark-blue')
     expect(dsh.themes.get('vesta-dark-blue')!.tokens!['--vesta-accent']).toBe('#6cb2ff')
@@ -254,8 +255,8 @@ describe('switching packs on the page', () => {
     dsh.unload()
   })
 
-  it('starts with the saved pack', async () => {
-    const dsh = fakeDsh({ iconPack: 'solar' })
+  it('starts with Solar on a fresh profile', async () => {
+    const dsh = fakeDsh({})
     await settle()
     expect(dsh.active()).toBe('vesta-dark-solar')
     expect(iconPackStore.get()).toBe('solar')
@@ -264,7 +265,7 @@ describe('switching packs on the page', () => {
   })
 
   it('registers the new pack, switches to it, then removes the old one, never falling back to DSH\'s palette', async () => {
-    const dsh = fakeDsh({})
+    const dsh = fakeDsh({ iconPack: 'phosphor' })
     await settle()
     expect(dsh.active()).toBe('vesta-dark')
     dsh.log.length = 0
@@ -330,6 +331,7 @@ describe('window.vestaTheme', () => {
     expect(api.version).toBe(1)
     expect(api.icons.names()).toEqual(expect.arrayContaining(['microphone', 'x', 'play', 'waveform', 'sliders-horizontal']))
     expect(api.icons.svg('no-such-icon')).toBeUndefined()
+    iconPackStore.set('phosphor')
     let heard = 0
     const off = api.icons.subscribe(() => { heard++ })
     iconPackStore.set('solar')

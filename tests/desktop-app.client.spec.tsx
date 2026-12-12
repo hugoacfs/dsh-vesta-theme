@@ -125,10 +125,10 @@ describe('adding an existing folder', () => {
     const scope = {
       sessions: { list: observable({ ids: [], byId: {} }) },
       workspaces: {
-        list: observable({ items: [{ workspaceId: 'root', title: 'Vesta', path: '/home/me/Vesta', sessionIds: [] }], pinnedSessionIds: [], archivedSessionIds: [] }),
+        list: observable({ items: [{ workspaceId: 'root', title: 'Vesta', path: '/home/me/Vesta', sessionIds: [] }, { workspaceId: 'trip', title: 'Weekend trip', sessionIds: [] }], pinnedSessionIds: [], archivedSessionIds: [] }),
         create: async () => ({ workspaceId: 'new', title: 'x' }), rename: async () => {}, delete: async () => {},
       },
-      uiWorkspace: { createDirectory: async () => '/home/me/Vesta/x', startSession: () => {} },
+      uiWorkspace: { createDirectory: async () => '/home/me/Vesta/x', startSession: vi.fn() },
       layout: { toggleSidebar: () => {} },
       effect: (run: () => unknown) => { run() },
       slots: {
@@ -148,7 +148,17 @@ describe('adding an existing folder', () => {
     const chats = injected.hooks.chats
     const read = (): ChatListData => chats.getSnapshot()
     chats.subscribe(() => {})
-    expect(read().existingFolders).toBeUndefined()
+    injected.newChat()
+    expect(scope.uiWorkspace.startSession).toHaveBeenLastCalledWith('root')
+    injected.setLevel?.('trip')
+    injected.newChat()
+    expect(scope.uiWorkspace.startSession).toHaveBeenLastCalledWith('trip')
+    injected.setLevel?.(null)
+    expect(read().rootId).toBe('root')
+    expect(read().existingFolders).toBe(false)
+    saved = { hideWorkspaces: false }
+    for (const listener of [...settingsListeners]) listener()
+    expect(read().folders).toBeUndefined()
     saved = { hideWorkspaces: true, folders: true, existingFolders: true }
     for (const listener of [...settingsListeners]) listener()
     expect(read().existingFolders).toBe(true)

@@ -11,7 +11,7 @@ const FILE = ICON_PACK_FILES.liquid
 const TEXT = readFileSync(join(__dirname, '../lib/icons', FILE), 'utf8')
 const KEPT = 'vesta-theme.icon-pack:'
 
-afterEach(() => { vi.unstubAllGlobals(); iconPackStore.set('phosphor') })
+afterEach(() => { vi.unstubAllGlobals(); iconPackStore.set('solar') })
 
 describe('fetching Liquid glass', () => {
   // These run in order: the first leaves the pack unfetched, the second fetches it for the rest of this module.
@@ -20,8 +20,8 @@ describe('fetching Liquid glass', () => {
     vi.stubGlobal('fetch', fetch)
     const dsh = fakeDsh({ iconPack: 'liquid' })
     for (let round = 0; round < 4; round++) await settle()
-    expect(dsh.active()).toBe('vesta-dark')
-    expect(iconPackStore.get()).toBe('phosphor')
+    expect(dsh.active()).toBe('vesta-dark-solar')
+    expect(iconPackStore.get()).toBe('solar')
     expect(dsh.log.filter(line => line.startsWith('report icons'))).toHaveLength(1)
     dsh.unload()
   })
@@ -34,7 +34,7 @@ describe('fetching Liquid glass', () => {
     await settle()
     dsh.choose('liquid')
     // Until the file arrives, the page keeps its icons.
-    expect(dsh.active()).toBe('vesta-dark')
+    expect(dsh.active()).toBe('vesta-dark-solar')
     for (let round = 0; round < 4; round++) await settle()
     expect(fetch).toHaveBeenCalledTimes(1)
     expect(String(fetch.mock.calls[0]![0])).toMatch(new RegExp(`/vesta-theme/icons/${FILE}$`))

@@ -21,7 +21,7 @@ export type AppearanceChoice = 'system' | 'oled' | 'dark' | 'light'
 export const PREVIEW_STORAGE_KEY = 'vesta-theme.preview-palette'
 
 /**
- * Registered theme id of one palette carrying one icon pack. Phosphor, the default pack, keeps the plain id.
+ * Registered theme id of one palette carrying one icon pack. Phosphor keeps the plain id.
  * @param palette - the palette.
  * @param pack - the icon pack the registered theme carries.
  * @returns the theme id.

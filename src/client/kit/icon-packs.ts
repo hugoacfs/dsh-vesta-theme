@@ -1,5 +1,5 @@
 /**
- * The icon packs: Phosphor (the default), Solar (two-tone), Liquid glass (full colour), and DSH
+ * The icon packs: Phosphor, Solar (two-tone, the default), Liquid glass (full colour), and DSH
  * (DSH's own drawing). A pack draws both DSH's product icons (through the replacements the theme registers with DSH's
  * theme service) and the icons Vesta's own components draw (through {@link iconArt}). The chosen pack is held here for the
  * page, so every `Icon` follows it. Phosphor and Solar are in the bundle; Liquid glass is fetched when chosen (it is
@@ -15,7 +15,7 @@ export type IconPackId = 'phosphor' | 'solar' | 'liquid' | 'dsh'
 export const ICON_PACKS: readonly IconPackId[] = ['phosphor', 'solar', 'liquid', 'dsh']
 
 /** The pack a harness starts with. */
-export const DEFAULT_ICON_PACK: IconPackId = 'phosphor'
+export const DEFAULT_ICON_PACK: IconPackId = 'solar'
 
 /** Weight: regular for most uses, bold for emphasis, fill for selected states. */
 export type IconWeight = 'regular' | 'bold' | 'fill'

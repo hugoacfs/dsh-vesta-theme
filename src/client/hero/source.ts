@@ -48,7 +48,7 @@ export function homeData(input: {
   jobsOn?: boolean
 }): HomeData {
   const { sessions, workspaces, settings } = input
-  const foldersOn = settings.hideWorkspaces === true && settings.folders !== false
+  const foldersOn = settings.hideWorkspaces !== false && settings.folders !== false
   const root = foldersOn ? fixedWorkspace(workspaces.items, settings.workspace ?? '') : undefined
   const owner = new Map<string, string>()
   for (const item of workspaces.items) for (const id of item.sessionIds) owner.set(id, item.workspaceId)

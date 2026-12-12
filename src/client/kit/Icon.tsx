@@ -5,7 +5,7 @@
  */
 import { useId, useSyncExternalStore } from 'react'
 import { DSH_ICON_MAP, KIT_ICON_NAMES } from './icons.generated.ts'
-import { iconArt, iconPackStore, scopeIds, type IconPackId, type IconWeight } from './icon-packs.ts'
+import { DEFAULT_ICON_PACK, iconArt, iconPackStore, scopeIds, type IconPackId, type IconWeight } from './icon-packs.ts'
 
 /** An icon meaning Vesta components may draw. */
 export type IconName = typeof KIT_ICON_NAMES[number]
@@ -16,10 +16,10 @@ export type { IconWeight }
  * The inner markup of one icon in a pack.
  * @param name - icon name.
  * @param weight - weight.
- * @param pack - the pack (Phosphor by default).
+ * @param pack - the pack (Solar by default).
  * @returns the drawing's inner markup.
  */
-export function iconBody(name: IconName, weight: IconWeight = 'regular', pack: IconPackId = 'phosphor'): string {
+export function iconBody(name: IconName, weight: IconWeight = 'regular', pack: IconPackId = DEFAULT_ICON_PACK): string {
   const art = iconArt(pack, name, weight)
   /* v8 ignore next -- the generator guarantees every kit name in every pack */
   if (art === undefined) throw new Error(`vesta icon ${name}:${weight} missing from the ${pack} pack`)

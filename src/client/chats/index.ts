@@ -72,7 +72,7 @@ function derived<T>(sources: readonly Observable<unknown>[], derive: () => T): O
  * @param link - the link to the frame (the folder its phone back button names; whether the sidebar is open).
  */
 export function applyChats(ctx: Context, compat: Compat, brand: Observable<BrandData>, settings: ConfigForm<{ hideWorkspaces: boolean; workspace: string; folders: boolean; existingFolders: boolean; localIcon: string }>, link?: FrameLink): void {
-  const hidden = (): boolean => settings.getSnapshot().value?.hideWorkspaces === true
+  const hidden = (): boolean => settings.getSnapshot().value?.hideWorkspaces !== false
   // Folders: while workspaces are hidden, the fixed workspace is the top level and every other one is a folder.
   const foldersOn = (): boolean => hidden() && settings.getSnapshot().value?.folders !== false
   ctx.effect(() => ctx.locale.register('vesta-chats', { en, zh: en }), 'vesta-theme: chat list copy')
