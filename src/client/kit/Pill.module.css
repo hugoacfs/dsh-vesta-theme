@@ -1,0 +1,89 @@
+.pill {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--vesta-radius-control, 10px);
+  background: var(--vesta-surface);
+  color: var(--vesta-label-2);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+@media (hover: hover) {
+  .pill:hover { background: var(--vesta-raised); color: var(--vesta-label-1); }
+}
+
+.selected { background: var(--vesta-accent-soft); color: var(--vesta-accent-text); }
+.icon { font-size: 15px; }
+.chevron { font-size: 12px; opacity: 0.7; }
+
+.chip {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  max-width: 220px;
+  padding: 0 10px 0 11px;
+  border: none;
+  border-radius: var(--vesta-radius-control, 10px);
+  background: var(--vesta-raised);
+  color: var(--vesta-label-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+@media (hover: hover) {
+  .chip:hover { background: var(--vesta-fill); color: var(--vesta-label-1); }
+}
+
+.chipLabel {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.warning { background: var(--vesta-warn-soft); color: var(--vesta-warn); }
+
+@media (max-width: 600px) {
+  .compact .chipLabel { display: none; }
+  .compact { padding: 0 8px; }
+}
+
+@media (pointer: coarse) {
+  .chip { height: 36px; }
+  .pill { height: 34px; }
+}
+
+.badge {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.tone-neutral { background: var(--vesta-fill); color: var(--vesta-label-2); }
+.tone-accent, .tone-running { background: var(--vesta-accent-soft); color: var(--vesta-accent-text); }
+.tone-done { background: var(--vesta-done-soft); color: var(--vesta-done); }
+.tone-warning { background: var(--vesta-warn-soft); color: var(--vesta-warn); }
+.tone-error { background: var(--vesta-error-soft); color: var(--vesta-error); }
+.tone-info { background: var(--vesta-fill); color: var(--vesta-info); }

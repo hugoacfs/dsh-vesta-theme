@@ -1,0 +1,259 @@
+/* The new-chat screen: the date, the greeting or the folder, and cards, centred over DSH's
+   composer, which sits at the bottom on every screen size, where it stays once the chat starts. */
+.hero {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  container-type: inline-size;
+}
+
+/* The screen floats over DSH's chat body, so the body keeps its full height: menus that open above the composer (the
+   add menu) need that room, since the body clips what overflows it. Keep the existing gap above the empty composer
+   and reserve the measured space above its seat when it grows. */
+.greeting {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: max(calc(124px + max(36px, var(--vesta-composer-control, 34px))), var(--vesta-hero-composer-reserve, 0px));
+  left: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  justify-content: safe center;
+  gap: 6px;
+  padding: 56px 24px 0;
+  overflow: hidden;
+  text-align: center;
+  pointer-events: none;
+}
+
+.date {
+  margin: 0;
+  color: var(--vesta-label-3);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  margin: 0;
+  color: var(--vesta-label-1);
+  font-family: var(--vesta-font-display, inherit);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.folderTile {
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 30%;
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-accent-soft);
+  color: var(--vesta-accent-text);
+  font-size: 19px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  margin-top: 4px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: var(--vesta-fill);
+  color: var(--vesta-label-2);
+  font-size: 12.5px;
+}
+
+/* Up to six cards in rows of three; on a narrow chat four, in two columns. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 214px));
+  gap: 10px;
+  width: 100%;
+  max-width: 662px;
+  margin-top: 20px;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+.cards[hidden],
+.card[hidden],
+:global(html[data-vesta-keyboard]) .cards {
+  display: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 14px 13px;
+  border: 0;
+  border-radius: 16px;
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-surface);
+  color: var(--vesta-label-1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--vesta-duration-fast, 0.15s) ease;
+}
+
+@media (hover: hover) {
+  .card:hover {
+    background: color-mix(in srgb, var(--vesta-surface), var(--vesta-label-1) 6%);
+  }
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--vesta-accent);
+  outline-offset: 2px;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--vesta-label-3);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.tile {
+  display: grid;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 30%;
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+  color: var(--vesta-label-2);
+  font-size: 14px;
+}
+
+.kind {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.when {
+  flex: none;
+  margin-left: auto;
+  color: var(--vesta-label-3);
+  font-weight: 500;
+}
+
+.live {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--vesta-accent);
+  box-shadow: 0 0 0 4px var(--vesta-accent-soft);
+}
+
+.cardTitle,
+.cardSub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cardTitle {
+  font-size: 14.5px;
+}
+
+.cardSub {
+  color: var(--vesta-label-3);
+  font-size: 12.5px;
+}
+
+/* The kinds, told apart by their tile: the accent for a running chat, green for a job, blue for a task. */
+.card[data-kind='running'] .tile {
+  background: var(--vesta-accent-soft);
+  color: var(--vesta-accent-text);
+}
+
+.card[data-kind='running'] .kind {
+  color: var(--vesta-accent-text);
+}
+
+.card[data-kind='job'] .tile {
+  background: var(--vesta-done-soft);
+  color: var(--vesta-done);
+}
+
+.card[data-kind='task'] .tile {
+  background: color-mix(in srgb, var(--vesta-info) 16%, transparent);
+  color: var(--vesta-info);
+}
+
+@container (max-width: 640px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 460px;
+    gap: 8px;
+  }
+
+  .cards > :nth-child(n + 5) {
+    display: none;
+  }
+
+  /* The time takes the kind's place: the tile's colour already says which kind it is. */
+  .card:is([data-kind='task'], [data-kind='recent']) .kind {
+    display: none;
+  }
+
+  .card:is([data-kind='task'], [data-kind='recent']) .when {
+    margin-left: 0;
+  }
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+/* DSH centres its blank home with `.root[data-phase='hero'].scrollBody` (weight 0,3,0); this selector weighs 0,4,0,
+   so the composer goes to the bottom whatever the stylesheet order. */
+.hero .body > [data-conversation-scroll][data-conversation-scroll] {
+  justify-content: flex-end;
+}
+
+/* The harness gives the centered hero 32px of bottom padding. When typing on
+   New chat, keep just enough space for the enlarged bubble and its focus marks. */
+:global(html[data-vesta-keyboard]) .hero [data-composer-seat] [class*='_composerHero']:has([data-composer-input]:focus) {
+  padding-bottom: 10px;
+}
+
+/* While a composer menu is open (the add menu, a command list), the screen steps aside for it. */
+.hero:has([data-composer-overlay] [data-menu-material]) .greeting {
+  visibility: hidden;
+}
+
+/* DSH's own headline (its mark, "Into the Unknown" and badge) gives way to the screen, only where the theme's mark is
+   inside it: if DSH changes its markup, both stay rather than neither. */
+.hero :global([class*='_headline']:has([data-vesta-hero-mark])) {
+  display: none;
+}

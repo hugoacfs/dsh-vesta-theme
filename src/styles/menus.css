@@ -1,0 +1,874 @@
+/* The composer's menus in the theme's sheet look. The model and
+   access pickers are the theme's own Sheet; this stylesheet gives the same look to the menus other plugins draw:
+   - picker dialogs: DSH's Modal (role="dialog" inside its role="presentation" layer) holding a single-choice list
+     (a radio group), a review (a definition list) or Vesta's Capabilities switches (`[data-vesta-capabilities]`), such as
+     Vesta's working-profile picker;
+   - DSH's suggestion list (the + menu, and the / and @ lists while typing).
+   Only their look changes; what they do stays theirs. If their markup changes, they keep their own look.
+   DSH's own app modals (Settings and the others opened by shortcut carry `data-shortcut-modal`) are never picker
+   dialogs: without that exclusion, Settings' Appearance and Font rows (radio groups) turned Settings into a sheet. */
+
+/* ---- Picker dialogs: the sheet frame ---- */
+
+[role='presentation']:has(> [role='dialog']:not([data-shortcut-modal])[aria-modal='true'] :is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > [role='dialog']:not([data-shortcut-modal]) {
+  gap: 12px;
+  width: min(520px, calc(100vw - 48px));
+  max-height: 100%;
+  padding: 0 0 16px;
+  border-radius: 22px;
+  background: var(--vesta-raised);
+  color: var(--vesta-label-1);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  cursor: default;
+  animation: vesta-menu-pop var(--vesta-duration-slow, 0.38s) var(--vesta-ease-spring, cubic-bezier(0.2, 0.9, 0.3, 1)) both;
+}
+
+/* The header: one centred title, as on the theme's sheets. Closing is the same as there: the backdrop or Escape. */
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div > div:first-child:has(> h2) {
+  justify-content: center;
+  padding: 16px 16px 6px;
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) h2 {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--vesta-label-1);
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) h2 + button[aria-label] {
+  display: none;
+}
+
+/* The intro: one quiet centred line under the title. */
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div > p {
+  padding: 0 24px;
+  color: var(--vesta-label-2);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div > p + div {
+  margin-top: 14px;
+  padding: 0 16px;
+}
+
+/* ---- Picker dialogs: the choices as one inset grouped list ---- */
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup']:has(> [role='radio']) {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--vesta-radius-card);
+  background: var(--vesta-surface);
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'] {
+  position: relative;
+  min-height: 52px;
+  gap: 2px;
+  padding: 10px 44px 10px 14px;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--vesta-label-1);
+  transition: background-color 100ms ease;
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'] + [role='radio'] {
+  border-top: 0.5px solid var(--vesta-separator);
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'][aria-checked='true'] {
+  box-shadow: none;
+  background: transparent;
+}
+
+@media (hover: hover) {
+  [role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio']:hover:not(:disabled) {
+    background: var(--vesta-hover);
+  }
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio']:active:not(:disabled) {
+  background: var(--vesta-pressed);
+}
+
+/* The name line (icon and name, with "Current" or "Pinned" on the right) and the description under it. */
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'] > span:first-child {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--vesta-label-1);
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'] > span:first-child svg {
+  width: 16px;
+  height: 16px;
+  color: var(--vesta-label-2);
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'] > span:first-child > span:last-child:not(:first-child) {
+  color: var(--vesta-label-3);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'] > span:last-child {
+  color: var(--vesta-label-3);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* The chosen row carries the theme's check mark (the same glyph as the model and access sheets). */
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'][aria-checked='true']::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  background: var(--vesta-accent-text);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* A review (the proposal the Auto profile makes) reads as a grouped card too. */
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) div:has(> dl) {
+  color: var(--vesta-label-1);
+  font-size: 15px;
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) dl {
+  margin: 0;
+  padding: 4px 14px 12px;
+  border-radius: var(--vesta-radius-card);
+  background: var(--vesta-surface);
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) dl dt {
+  color: var(--vesta-label-3);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ---- Picker dialogs: the footer ---- */
+
+/* Notes under the list (busy, failed, fallback) stay quiet. */
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] ~ [aria-live] {
+  color: var(--vesta-label-3);
+}
+
+/* A dialog's answers (a review's Keep and Accept) span the sheet like the theme's large buttons, stacked with the main
+   one on top. */
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div:not(:first-child) > div {
+  flex-direction: column-reverse;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 0 16px;
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div:not(:first-child) {
+  padding: 0;
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div:not(:first-child) button {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 50px;
+  border-radius: 15px;
+  font-size: 17px;
+  font-weight: 600;
+  corner-shape: var(--dsw-corner-shape, round);
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div:not(:first-child) button[class*='_primary'] {
+  background: var(--vesta-accent);
+  color: var(--vesta-on-accent);
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(dl) > div:not(:first-child) button:not([class*='_primary']) {
+  background: var(--vesta-fill);
+  color: var(--vesta-label-1);
+}
+
+@media (hover: hover) {
+  [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div:not(:first-child) button[class*='_primary']:hover:not(:disabled) {
+    background: var(--vesta-accent-hover);
+  }
+}
+
+/* ---- Picker dialogs on the phone: a bottom sheet with a grabber ---- */
+
+@media (max-width: 767.98px) {
+  [role='presentation']:has(> [role='dialog']:not([data-shortcut-modal])[aria-modal='true'] :is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  [role='presentation']:has(> [role='dialog']:not([data-shortcut-modal])[aria-modal='true'] :is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > [role='dialog']:not([data-shortcut-modal]) {
+    width: 100%;
+    max-height: calc(100dvh - 48px);
+    padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.25);
+    animation-name: vesta-menu-rise;
+  }
+
+  [role='presentation']:has(> [role='dialog']:not([data-shortcut-modal])[aria-modal='true'] :is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > [role='dialog']:not([data-shortcut-modal])::before {
+    content: '';
+    flex: none;
+    width: 38px;
+    height: 5px;
+    margin: 8px auto -4px;
+    border-radius: 3px;
+    background: var(--vesta-fill);
+  }
+
+  [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div > div:first-child:has(> h2) {
+    padding-top: 6px;
+  }
+}
+
+/* ---- Vesta's Capabilities panel: per-chat switches in the picker sheet above. The groups are one inset grouped
+   list with hairlines, each row a squared tile, the name, one quiet line and a larger switch in the accent; a change
+   made while she replies reads in the accent. Locked groups follow under a quiet "Always on" heading, dimmed, with a
+   lock where a switch would be. "Reset to defaults" is a quiet accent action, not a large button. ---- */
+
+[data-vesta-capabilities][data-vesta-capabilities] {
+  gap: 6px;
+}
+
+[data-vesta-capabilities] > div:not([aria-live]) {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--vesta-radius-card);
+  background: var(--vesta-surface);
+}
+
+[data-vesta-capabilities] [data-capability] {
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 14px;
+  border-radius: 0;
+  color: var(--vesta-label-1);
+}
+
+[data-vesta-capabilities] [data-capability] + [data-capability] {
+  border-top: 0.5px solid var(--vesta-separator);
+}
+
+[data-vesta-capabilities] [data-capability] > span:first-child {
+  width: 32px;
+  height: 32px;
+  border-radius: 30%;
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+  color: var(--vesta-label-1);
+}
+
+[data-vesta-capabilities] [data-capability] > span:first-child svg {
+  width: 18px;
+  height: 18px;
+}
+
+[data-vesta-capabilities] [data-capability] > span:nth-child(2) > span:first-child {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--vesta-label-1);
+}
+
+[data-vesta-capabilities] [data-capability] > span:nth-child(2) > span:last-child {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--vesta-label-3);
+}
+
+[data-vesta-capabilities] [data-capability] > span:nth-child(2) > span[data-pending] {
+  color: var(--vesta-accent-text);
+}
+
+[data-vesta-capabilities] [data-capability][data-off] > span:first-child {
+  color: var(--vesta-label-3);
+}
+
+[data-vesta-capabilities] [data-capability][data-off] > span:nth-child(2) > span:first-child {
+  color: var(--vesta-label-2);
+}
+
+[data-vesta-capabilities] > h3 {
+  margin: 12px 14px 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--vesta-label-3);
+}
+
+/* Locked groups: dimmed, a lock in the switch's place. */
+[data-vesta-capabilities] [data-locked] [data-capability] {
+  position: relative;
+  padding-right: 52px;
+}
+
+[data-vesta-capabilities] [data-locked] [data-capability] > span {
+  opacity: 0.62;
+}
+
+[data-vesta-capabilities] [data-locked] [data-capability]::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 22px;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  background: var(--vesta-label-3);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* DSH's switch, a size up (44 by 26) on the theme's fill, the accent when on. */
+[data-vesta-capabilities] [data-capability] [role='switch'] {
+  width: 44px;
+  height: 26px;
+  padding: 2px;
+  background: var(--vesta-fill);
+}
+
+[data-vesta-capabilities] [data-capability] [role='switch'][aria-checked='true'] {
+  background: var(--vesta-accent);
+}
+
+[data-vesta-capabilities] [data-capability] [role='switch'] > span {
+  width: 22px;
+  height: 22px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+[data-vesta-capabilities] [data-capability] [role='switch'][aria-checked='true'] > span {
+  transform: translateX(18px);
+}
+
+/* The busy and failed notes under the lists. */
+[data-vesta-capabilities] > [aria-live] {
+  padding: 0 14px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--vesta-label-3);
+}
+
+[data-vesta-capabilities] > [aria-live] [role='alert'] {
+  color: var(--vesta-error);
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(div[data-vesta-capabilities]) > div:not(:first-child) button[class] {
+  width: auto;
+  min-height: 44px;
+  margin: 0 auto;
+  padding: 0 16px;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--vesta-accent-text);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+@media (hover: hover) {
+  [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(div[data-vesta-capabilities]) > div:not(:first-child) button[class]:hover:not(:disabled) {
+    background: var(--vesta-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-vesta-capabilities] [role='switch'] > span {
+    transition: none;
+  }
+}
+
+/* ---- DSH's suggestion list (the + menu; / and @ while typing): the sheet look ---- */
+
+/* A solid raised card  with the theme's corner and a faint floating shadow. */
+[data-composer-card] [data-trigger-menu] {
+  overflow: hidden;
+  cursor: default;
+  border-radius: 18px;
+  background: var(--vesta-raised);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+}
+
+[data-composer-card] [data-trigger-menu] > [aria-hidden='true']:first-child {
+  display: none;
+}
+
+[data-composer-card] [data-trigger-menu] [role='listbox'] {
+  box-sizing: border-box;
+  padding: 4px 10px 10px;
+}
+
+/* Section titles as on the theme's sheets. */
+[data-composer-card] [data-trigger-menu] [role='listbox'] > [role='presentation'] {
+  padding: 12px 6px 6px;
+  color: var(--vesta-label-3);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Each section's options as one inset grouped list: icon, name, and the description under the name. */
+[data-composer-card] [data-trigger-menu] [role='option'] {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+  align-content: center;
+  width: 100%;
+  min-height: 48px;
+  height: auto;
+  padding: 8px 14px;
+  border-radius: 0;
+  background: var(--vesta-surface);
+  color: var(--vesta-label-1);
+  text-align: left;
+  transition: background-color 100ms ease;
+}
+
+[data-composer-card] [data-trigger-menu] [role='option'] + [role='option'] {
+  border-top: 0.5px solid var(--vesta-separator);
+}
+
+[data-composer-card] [data-trigger-menu] :is([role='presentation'] + [role='option'], [role='listbox'] > [role='option']:first-child) {
+  border-top-left-radius: 14px;
+  border-top-right-radius: 14px;
+}
+
+[data-composer-card] [data-trigger-menu] [role='option']:is(:last-child, :has(+ [role='presentation'])) {
+  border-bottom-left-radius: 14px;
+  border-bottom-right-radius: 14px;
+}
+
+[data-composer-card] [data-trigger-menu] [role='option'] > span {
+  grid-column: 2;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-composer-card] [data-trigger-menu] [role='option'] > span[aria-hidden='true']:first-child {
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--vesta-label-2);
+}
+
+/* With a description under the name, the icon centres on both lines. */
+[data-composer-card] [data-trigger-menu] [role='option']:has(> span:not([aria-hidden]) ~ span) > span[aria-hidden='true']:first-child {
+  grid-row: 1 / span 2;
+}
+
+[data-composer-card] [data-trigger-menu] [role='option'] > span[aria-hidden='true']:first-child svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* The name, then the description (the span after the name). */
+[data-composer-card] [data-trigger-menu] [role='option'] > span:not([aria-hidden]) {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+[data-composer-card] [data-trigger-menu] [role='option'] > span:not([aria-hidden]) ~ span {
+  font-weight: 400;
+  margin: 0;
+  color: var(--vesta-label-3);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: left;
+}
+
+/* The keyboard's current option and the pointer's: the theme's hover shade. */
+[data-composer-card] [data-trigger-menu] [role='option'][aria-selected='true'] {
+  background: var(--vesta-hover);
+}
+
+@media (hover: hover) {
+  [data-composer-card] [data-trigger-menu] [role='option']:hover {
+    background: var(--vesta-hover);
+  }
+}
+
+[data-composer-card] [data-trigger-menu] [role='option']:active {
+  background: var(--vesta-pressed);
+}
+
+/* The + menu opened from an empty composer is a sheet, like the model and access pickers: a centred card over a dimmed
+   screen on wide windows, a bottom sheet with a grabber on the phone. The / and @ lists (the composer then holds the
+   typed trigger) stay above the composer, where what is typed shows. The dimming is the card's own spread shadow;
+   a tap on it closes the menu, as any tap outside it does. */
+/* DSH keeps the docked composer seat on its own layer (will-change: transform), which would make the seat, not the
+   screen, the box the sheet is placed in; while the sheet is open the seat gives up that hint. */
+[data-composer-seat]:has([data-composer-card] [data-trigger-menu]):not(:has([data-lexical-text])) {
+  will-change: auto;
+}
+
+[data-composer-card]:not(:has([data-lexical-text])) [data-trigger-menu] {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: min(520px, calc(100vw - 48px));
+  height: fit-content;
+  max-height: min(720px, calc(100dvh - 96px)) !important;
+  margin: auto;
+  border-radius: 22px;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45), 0 18px 50px rgba(0, 0, 0, 0.35);
+  animation: vesta-menu-pop var(--vesta-duration-slow, 0.38s) var(--vesta-ease-spring, cubic-bezier(0.2, 0.9, 0.3, 1)) both;
+}
+
+[data-composer-card]:not(:has([data-lexical-text])) [data-trigger-menu] [role='listbox'] {
+  max-height: min(720px, calc(100dvh - 96px));
+  padding: 6px 16px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+[data-composer-card]:not(:has([data-lexical-text])) [data-trigger-menu] [role='option'] {
+  min-height: 52px;
+}
+
+@media (max-width: 767.98px) {
+  [data-composer-card]:not(:has([data-lexical-text])) [data-trigger-menu] {
+    top: auto;
+    width: auto;
+    max-height: min(72dvh, 640px) !important;
+    margin: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45), 0 -8px 30px rgba(0, 0, 0, 0.25);
+    animation-name: vesta-menu-rise;
+  }
+
+  [data-composer-card]:not(:has([data-lexical-text])) [data-trigger-menu]::before {
+    content: '';
+    display: block;
+    width: 38px;
+    height: 5px;
+    margin: 8px auto 2px;
+    border-radius: 3px;
+    background: var(--vesta-fill);
+  }
+
+  [data-composer-card]:not(:has([data-lexical-text])) [data-trigger-menu] [role='listbox'] {
+    max-height: calc(min(72dvh, 640px) - 15px);
+    padding-top: 0;
+  }
+}
+
+/* ---- The composer statistics' panels: the sheet look ---- */
+
+/* The panels the statistics under the composer open (DSH's session statistics and token usage, and the context ring's
+   breakdown) are sheets like the composer's other menus: a centred card over a dimmed screen on wide windows, a bottom
+   sheet with a grabber on the phone, a centred title, and the figures as one inset grouped list. DSH portals each panel
+   to the page's body as a non-modal dialog and closes it on Escape or a press outside it; the dimming is the card's own
+   spread shadow, so a press there closes it as before. They are found by their figure lists: the statistics'
+   `data-session-stats-details` and `data-session-stats-usage`, the context breakdown's rows (a colour swatch in each
+   term). */
+body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) {
+  inset: 0;
+  z-index: 1100;
+  width: min(520px, calc(100vw - 48px));
+  min-width: 0;
+  max-width: none;
+  height: fit-content;
+  max-height: min(720px, calc(100dvh - 96px));
+  margin: auto;
+  padding: 18px 16px 16px;
+  border-radius: 22px;
+  background: var(--vesta-raised);
+  backdrop-filter: none;
+  color: var(--vesta-label-1);
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45), 0 18px 50px rgba(0, 0, 0, 0.35);
+  font-size: 15px;
+  line-height: 20px;
+  animation: vesta-menu-pop var(--vesta-duration-slow, 0.38s) var(--vesta-ease-spring, cubic-bezier(0.2, 0.9, 0.3, 1)) both;
+}
+
+/* The statistics' title: the name over its total, centred. */
+body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > div:first-child:not(:has(> span:empty)) {
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 14px;
+}
+
+body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > div:first-child:not(:has(> span:empty)) > span:first-child {
+  gap: 6px;
+  color: var(--vesta-label-1);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > div:first-child:not(:has(> span:empty)) > span:first-child > svg {
+  width: 18px;
+  height: 18px;
+}
+
+body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > div:first-child:not(:has(> span:empty)) > span:last-child:not(:first-child) {
+  color: var(--vesta-label-3);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > div[aria-hidden='true']:empty {
+  display: none;
+}
+
+/* The context breakdown's head: the share used as the title, the figures under it, the bar below. */
+body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > div:first-child:has(> span:empty) {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 5px;
+  margin-bottom: 12px;
+  color: var(--vesta-label-1);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > div:first-child:has(> span:empty) > span:last-child {
+  flex-basis: 100%;
+  margin-top: 2px;
+  color: var(--vesta-label-3);
+  font-size: 13px;
+  font-weight: 400;
+  text-align: center;
+}
+
+body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > div:nth-child(2):has(> div) {
+  height: 6px;
+  margin: 0 4px 14px;
+  border-radius: 3px;
+}
+
+/* The figures: one inset grouped list, a row per figure, its name left and value right. */
+body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0;
+  margin: 0;
+  padding: 0 14px;
+  border-radius: var(--vesta-radius-card);
+  background: var(--vesta-surface);
+  color: var(--vesta-label-1);
+}
+
+body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > dl > div {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > dl :is(dt, dd) {
+  margin: 0;
+  padding: 12px 0;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > dl dt {
+  color: var(--vesta-label-1);
+}
+
+body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > dl dd {
+  padding-left: 16px;
+  color: var(--vesta-label-2);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > dl > :is(dt, div):not(:first-child),
+body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > dl > dt:not(:first-child) + dd {
+  border-top: 0.5px solid var(--vesta-separator);
+}
+
+body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > dl > div:not(:first-child) > :is(dt, dd) {
+  border-top: 0;
+}
+
+@media (max-width: 767.98px) {
+  body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) {
+    top: auto;
+    width: 100%;
+    max-height: min(72dvh, 640px);
+    margin: 0;
+    padding: 0 16px max(16px, env(safe-area-inset-bottom, 0px));
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45), 0 -8px 30px rgba(0, 0, 0, 0.25);
+    animation-name: vesta-menu-rise;
+  }
+
+  body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child))::before {
+    content: '';
+    display: block;
+    width: 38px;
+    height: 5px;
+    margin: 8px auto 12px;
+    border-radius: 3px;
+    background: var(--vesta-fill);
+  }
+}
+
+/* The restyled sheets are dragged down from their top strip (src/client/sheets/drag.ts); a drag there is not a page
+   scroll. Their lists scroll on their own. */
+@media (max-width: 767.98px) {
+  [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])),
+  [data-composer-card]:not(:has([data-lexical-text])) [data-trigger-menu],
+  body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) {
+    touch-action: none;
+  }
+
+  [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) [role='radiogroup'],
+  [data-composer-card]:not(:has([data-lexical-text])) [data-trigger-menu] [role='listbox'] {
+    touch-action: pan-y;
+  }
+
+  /* The drag strip shows the grab hand, as on the theme's own sheets; the lists keep their own cursors. */
+  [role='presentation']:has(> [role='dialog']:not([data-shortcut-modal])[aria-modal='true'] :is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > [role='dialog']:not([data-shortcut-modal]),
+  [data-composer-card]:not(:has([data-lexical-text])) [data-trigger-menu],
+  body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) {
+    cursor: grab;
+  }
+
+  [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div > div:not(:first-child),
+  [data-composer-card]:not(:has([data-lexical-text])) [data-trigger-menu] [role='listbox'] {
+    cursor: default;
+  }
+}
+
+@keyframes vesta-menu-pop { from { opacity: 0; transform: scale(0.96); } }
+@keyframes vesta-menu-rise { from { transform: translateY(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])),
+  [data-composer-card] [data-trigger-menu],
+  body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) {
+    animation: none;
+  }
+}
+
+/* ---- The ⋯ menus in the pickers' look  ----
+   DSH's menus behind the chat header's ⋯ (More actions) and the views' ⋯ (More conversation views) are anchored
+   popovers (data-menu-material, portaled to body). Opened from those two buttons they become the pickers' card: one inset
+   grouped list of 50px rows with hairlines, DSH's separators a gap between groups; on desktop centred over a dimmed
+   screen with a title, on the phone the bottom sheet the theme gives every DSH menu (Frame.module.css). Menus opened
+   elsewhere (a right click) stay where DSH anchors them. */
+body:is(:has(button[data-context-menu-trigger][aria-expanded='true']), :has(button[aria-label='More conversation views'][aria-expanded='true'])) > [data-menu-material] > [aria-hidden='true']:first-child {
+  display: none;
+}
+
+body:is(:has(button[data-context-menu-trigger][aria-expanded='true']), :has(button[aria-label='More conversation views'][aria-expanded='true'])) > [data-menu-material] {
+  background: var(--vesta-raised);
+  color: var(--vesta-label-1);
+}
+
+body:is(:has(button[data-context-menu-trigger][aria-expanded='true']), :has(button[aria-label='More conversation views'][aria-expanded='true'])) > [data-menu-material] [role='menuitem'] {
+  gap: 12px;
+  min-height: 50px;
+  padding: 0 14px;
+  border-radius: 0;
+  background: var(--vesta-surface);
+  color: var(--vesta-label-1);
+  font-size: 15px;
+}
+
+/* The group's rounded ends and its hairlines. */
+body:is(:has(button[data-context-menu-trigger][aria-expanded='true']), :has(button[aria-label='More conversation views'][aria-expanded='true'])) > [data-menu-material] :is(:first-child, [role='separator'] + *) > [role='menuitem'] {
+  border-top-left-radius: var(--vesta-radius-card, 16px);
+  border-top-right-radius: var(--vesta-radius-card, 16px);
+}
+
+body:is(:has(button[data-context-menu-trigger][aria-expanded='true']), :has(button[aria-label='More conversation views'][aria-expanded='true'])) > [data-menu-material] :is(:last-child, :has(+ [role='separator']), :has(+ [data-slot='contextMenu.content']:empty)) > [role='menuitem'] {
+  border-bottom-left-radius: var(--vesta-radius-card, 16px);
+  border-bottom-right-radius: var(--vesta-radius-card, 16px);
+}
+
+body:is(:has(button[data-context-menu-trigger][aria-expanded='true']), :has(button[aria-label='More conversation views'][aria-expanded='true'])) > [data-menu-material] :has(> [role='menuitem']) + :has(> [role='menuitem']) > [role='menuitem'] {
+  box-shadow: inset 0 0.5px 0 var(--vesta-separator);
+}
+
+body:is(:has(button[data-context-menu-trigger][aria-expanded='true']), :has(button[aria-label='More conversation views'][aria-expanded='true'])) > [data-menu-material] [role='separator'] {
+  height: 12px;
+  margin: 0;
+  background: transparent;
+}
+
+@media (hover: hover) {
+  body:is(:has(button[data-context-menu-trigger][aria-expanded='true']), :has(button[aria-label='More conversation views'][aria-expanded='true'])) > [data-menu-material] [role='menuitem']:hover {
+    background: color-mix(in srgb, var(--vesta-surface), var(--vesta-label-1) 6%);
+  }
+}
+
+body:is(:has(button[data-context-menu-trigger][aria-expanded='true']), :has(button[aria-label='More conversation views'][aria-expanded='true'])) > [data-menu-material] [role='menuitem'] svg {
+  width: 18px;
+  height: 18px;
+  color: var(--vesta-label-2);
+}
+
+/* Desktop: centred, as the pickers, the page dimmed behind; a title over the list. */
+@media (min-width: 768px) {
+  body:is(:has(button[data-context-menu-trigger][aria-expanded='true']), :has(button[aria-label='More conversation views'][aria-expanded='true'])) > [data-menu-material] {
+    position: fixed !important;
+    inset: 0 !important;
+    width: min(420px, calc(100vw - 48px)) !important;
+    min-width: 0 !important;
+    height: fit-content !important;
+    max-height: min(72vh, 560px) !important;
+    margin: auto !important;
+    padding: 52px 16px 16px !important;
+    overflow: auto;
+    position-area: none !important;
+    position-anchor: none !important;
+    position-try: none !important;
+    translate: none;
+    border-radius: 22px !important;
+    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.42), 0 18px 50px rgba(0, 0, 0, 0.35) !important;
+  }
+
+  body:is(:has(button[data-context-menu-trigger][aria-expanded='true']), :has(button[aria-label='More conversation views'][aria-expanded='true'])) > [data-menu-material]::before {
+    position: absolute;
+    top: 18px;
+    left: 0;
+    right: 0;
+    color: var(--vesta-label-1);
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 22px;
+    text-align: center;
+  }
+
+  body:has(button[data-context-menu-trigger][aria-expanded='true']) > [data-menu-material]::before {
+    content: 'Actions';
+  }
+
+  body:has(button[aria-label='More conversation views'][aria-expanded='true']) > [data-menu-material]::before {
+    content: 'More views';
+  }
+}

@@ -1,0 +1,39 @@
+/* Settings as iOS grouped lists: DSH's Settings dialog takes the grouped background and each section's
+   rows sit in one rounded card, separated by hairlines. Keyed on DSH's settings slots (data-slot), not class names. */
+
+[data-shortcut-modal='settings'] {
+  background: var(--vesta-sidebar) !important;
+}
+
+/* Other plugins' setting buttons in the theme's control corner (the browser agent's bridge row draws pill buttons). */
+.dshBridgeAddressCopy {
+  border-radius: var(--vesta-radius-control) !important;
+  corner-shape: var(--dsw-corner-shape, round);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] > div {
+  box-sizing: border-box !important;
+  max-width: 100%;
+  gap: 0 !important;
+  padding: 0 16px !important;
+  border-radius: var(--vesta-radius-card);
+  background: var(--vesta-surface);
+}
+
+/* The last row of a card has no hairline under it. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] > div > :last-child > :last-child,
+[data-shortcut-modal='settings'] [data-slot='settings.section'] > div > :last-child:not([data-slot]) {
+  border-bottom: 0 !important;
+}
+
+/* Row selectors (DSH draws them on the card colour): a grey control instead, so they read on the card. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] button:not([role='radio']):not([role='switch']) {
+  background-color: var(--vesta-control);
+}
+
+/* Section navigation as pills. */
+[data-shortcut-modal='settings'] [data-slot='settings.header'] button[aria-current='page'],
+[data-shortcut-modal='settings'] [data-slot='settings.header'] button[aria-selected='true'] {
+  background: var(--vesta-selected);
+  color: var(--vesta-label-1);
+}

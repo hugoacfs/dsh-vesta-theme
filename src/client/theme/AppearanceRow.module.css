@@ -1,0 +1,40 @@
+/* Vesta Appearance row: title, hint, and an iOS-style segmented control. */
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 0;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 22px;
+  color: var(--vesta-label-1);
+}
+
+.hint {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--vesta-label-3);
+  margin-bottom: 6px;
+}
+
+/* The Icons row's sample strip: a few everyday icons in the chosen pack. */
+.iconSample {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 2px 0;
+  color: var(--vesta-label-2);
+}
+
+/* A choice that belongs to the one above it (Liquid glass's tint). */
+.subChoice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+}

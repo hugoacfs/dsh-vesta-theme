@@ -1,0 +1,4 @@
+*.tgz
+.compat/
+lib/
+node_modules/

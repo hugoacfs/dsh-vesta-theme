@@ -1,0 +1,129 @@
+.card {
+  border-radius: var(--vesta-radius-card, 16px);
+  background: var(--vesta-surface);
+  color: var(--vesta-label-1);
+}
+
+.padded { box-sizing: border-box; padding: 12px 14px; }
+.card-accent { background: var(--vesta-accent-soft); }
+.card-error { background: var(--vesta-error-soft); }
+
+.section { display: flex; flex-direction: column; gap: 6px; }
+
+.sectionLabel {
+  box-sizing: border-box;
+  padding: 0 16px;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--vesta-label-3);
+}
+
+.footer {
+  box-sizing: border-box;
+  padding: 0 16px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--vesta-label-3);
+}
+
+.group {
+  overflow: hidden;
+  border-radius: var(--vesta-radius-card, 16px);
+  background: var(--vesta-surface);
+}
+
+.row {
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: none;
+  background: transparent;
+  color: var(--vesta-label-1);
+  font: inherit;
+  text-align: left;
+}
+
+/* Hairline that stops short of the leading edge (under the text, not the icon). */
+.row + .row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 14px;
+  height: 0.5px;
+  background: var(--vesta-separator);
+}
+
+.withLead + .row::before,
+.row + .withLead::before { left: 56px; }
+
+.rowButton {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.12s ease;
+}
+
+@media (hover: hover) {
+  .rowButton:hover { background: var(--vesta-hover); }
+}
+
+.rowButton:active { background: var(--vesta-pressed); }
+.rowSelected { background: var(--vesta-pressed); }
+
+.rowButton:focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color, var(--vesta-accent));
+  outline-offset: -2px;
+}
+
+.leadIcon {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--vesta-raised);
+  color: var(--vesta-label-2);
+  font-size: 17px;
+}
+
+.text { box-sizing: border-box; display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 1px; }
+
+.title {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.subtitle {
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--vesta-label-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.trailing {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--vesta-label-3);
+}
+
+.chevron { flex: none; font-size: 14px; color: var(--vesta-label-4); }
+
+@media (pointer: coarse) {
+  .row { min-height: 52px; }
+}

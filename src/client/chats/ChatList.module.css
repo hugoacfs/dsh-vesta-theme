@@ -1,0 +1,919 @@
+/* The chat list: airy chrome and flat rows ("flat pills"): no cards, the open chat tinted amber. Colours from --vesta-*
+   tokens. --vesta-chat-row-tint is the open chat's tint; the hover is the composer controls' fill, over 100ms. */
+
+.list {
+  position: relative;
+  /* The rows lift themselves (z-index) over their swipe actions; isolation keeps that inside the list, so overlays
+     such as the composer's + menu cover the rows like the rest of the sidebar. */
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--vesta-sidebar);
+  color: var(--vesta-label-1);
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 6px 8px 6px 16px;
+  box-sizing: border-box;
+}
+
+/* On desktop the bar has two rows: the bar's buttons at the right of a 50px top row, its centre
+   line at 25px (the chat header's buttons sit on it too), and the brand, or a folder's back button, on the row below.
+   In DSH's macOS app (html[data-platform='darwin']) the window buttons sit in the top row's left end, centred on the
+   same line. The whole bar stays a DSH window-drag row, for moving the window. The phone keeps its one row. */
+.list:not([data-phone]) .bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 50px 44px;
+  align-items: center;
+  min-height: 0;
+  padding: 0 8px 4px 16px;
+  row-gap: 0;
+}
+
+.list:not([data-phone]) .bar > .barActions {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.list:not([data-phone]) .bar > :not(.barActions) {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+
+.brand {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  /* 6px, so a one-word badge such as "Production" fits whole beside the name and the three bar buttons in the 300px sidebar. */
+  gap: 6px;
+}
+
+.mark {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+}
+
+.brandName {
+  flex: none;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+/* The environment badge keeps to one line ("This Mac" wrapped in a narrow bar); only a long one is cut short. */
+.badge {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 12em;
+  overflow: hidden;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--vesta-fill);
+  color: var(--vesta-label-2);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* On desktop the logo sits in a square, as the rows' icons below it (30px, a third rounded). */
+.list:not([data-phone]) .brand {
+  gap: 10px;
+  /* The square lines up with the rows' icons below it, 18px from the edge (the bar's 16px and these 2px). */
+  padding-left: 2px;
+}
+
+.list:not([data-phone]) .brand .mark {
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  padding: 4px;
+  border-radius: 30%;
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+}
+
+/* The Vesta | This Mac switch (in the native wrapper): one button the size of New chat and Search,
+   the server always on the left and This Mac on the right; the side in use takes about three quarters, raised, with
+   its icon and name; the other shows its icon alone, faded. This Mac's icon sits in a blue square; the accent stays
+   the theme's. */
+.modeRow {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  height: 44px;
+  margin: 0 0 2px;
+  padding: 3px;
+  border: 0;
+  border-radius: 12px;
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-surface);
+  color: var(--vesta-label-1);
+  font: inherit;
+  cursor: pointer;
+}
+
+.modeRow:focus-visible {
+  outline: 2px solid var(--vesta-accent);
+  outline-offset: 2px;
+}
+
+.modePart {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 7px;
+  border-radius: 9px;
+  corner-shape: var(--dsw-corner-shape, round);
+  transition: flex-grow var(--vesta-duration, 0.3s) var(--vesta-ease-spring, ease), background-color var(--vesta-duration-fast, 0.15s) ease;
+}
+
+.modePart[data-on] {
+  flex-grow: 3;
+  justify-content: flex-start;
+  background: var(--vesta-fill);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.modePart:not([data-on]) .rowTile {
+  background: transparent;
+  color: var(--vesta-label-3);
+  opacity: 0.7;
+}
+
+@media (hover: hover) {
+  .modeRow:hover .modePart:not([data-on]) .rowTile {
+    opacity: 1;
+  }
+}
+
+.modePart .rowTile {
+  background: var(--vesta-control, var(--vesta-raised));
+  color: var(--vesta-label-2);
+}
+
+.modePart[data-on] [data-mode-tile='local'] {
+  background: color-mix(in srgb, var(--vesta-info) 20%, transparent);
+  color: var(--vesta-info);
+}
+
+.modePartName {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modePart {
+    transition: none;
+  }
+}
+
+/* The bar's small title appears once the large title has scrolled away. */
+.barTitle {
+  flex: 1;
+  overflow: hidden;
+  color: var(--vesta-label-1);
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity var(--vesta-duration-fast, 0.15s) ease;
+}
+
+.bar[data-title-collapsed] .barTitle {
+  opacity: 1;
+}
+
+/* Desktop has no large title to collapse, so the bar keeps its room for the brand (and the badge, whole). */
+.list:not([data-phone]) .barTitle {
+  display: none;
+}
+
+.barActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.level {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.controls {
+  flex: none;
+  padding-inline: 10px;
+}
+
+.list:not([data-phone]) .controls {
+  padding-inline: 8px;
+}
+
+.scroll {
+  --vesta-chat-row-tint: color-mix(in srgb, var(--vesta-accent) 16%, transparent);
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 10px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+.list:not([data-phone]) .scroll {
+  padding: 0 8px 12px;
+}
+
+.secondaryActions {
+  padding-bottom: 6px;
+}
+
+/* Sidebar actions use the folder row's height, hover and tinted icon tile. */
+.action {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 2px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  corner-shape: var(--dsw-corner-shape, round);
+  background: transparent;
+  color: var(--vesta-label-1);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 100ms ease;
+}
+
+.rowTile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 30%;
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-accent-soft);
+  color: var(--vesta-accent);
+  font-size: 18px;
+}
+
+.action[data-tone='blue'] .rowTile,
+.search:focus-within .rowTile {
+  background: color-mix(in srgb, var(--vesta-info) 18%, transparent);
+  color: var(--vesta-info);
+}
+
+/* Give the actions one visible ring on keyboard focus. */
+.action:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+.action:focus-visible {
+  outline: 2px solid var(--action-focus, var(--vesta-accent));
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.action[data-tone='blue'] {
+  --action-focus: var(--vesta-info);
+}
+
+/* A chat that never got a title reads "Untitled chat", a shade quieter than titled ones. */
+.rowWrap[data-untitled] .rowTitle {
+  color: var(--vesta-label-2);
+}
+
+@media (hover: hover) {
+  .action:hover {
+    background: var(--vesta-fill);
+  }
+}
+
+.action:active {
+  background: var(--vesta-pressed);
+}
+
+.largeTitle {
+  margin: 4px 6px 10px;
+  font-family: var(--vesta-font-display, inherit);
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.list:not([data-phone]) .largeTitle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.search {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 10px;
+  /* The same 44px as New chat and a folder row: the field inside takes no height of its own. */
+  height: 44px;
+  margin-bottom: 2px;
+  padding: 0 10px;
+  border-radius: 10px;
+  corner-shape: var(--dsw-corner-shape, round);
+  background: transparent;
+  color: var(--vesta-label-3);
+  transition: background-color 100ms ease;
+}
+
+.search .rowTile {
+  background: var(--vesta-fill);
+  color: var(--vesta-label-2);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--vesta-label-1);
+  font: inherit;
+  font-size: 16px;
+}
+
+.search input::placeholder {
+  color: var(--vesta-label-3);
+}
+
+@media (hover: hover) {
+  .search:hover {
+    background: var(--vesta-hover);
+  }
+}
+
+/* The whole Search row signals focus, with its blue tile and a tint. */
+.search:focus-within {
+  background: var(--vesta-fill);
+}
+
+.list .search input:is(:focus, :focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+.list:not([data-phone]) .search input {
+  font-size: 14px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-bottom: 6px;
+}
+
+.groupLabel {
+  margin: 12px 10px 4px;
+  color: var(--vesta-label-3);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.list:not([data-phone]) .groupLabel {
+  margin: 10px 10px 2px;
+  font-size: 12px;
+}
+
+.rowWrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  border-radius: inherit;
+  background: var(--vesta-sidebar);
+  transition: transform var(--vesta-duration, 0.3s) var(--vesta-ease-spring, ease), background-color 100ms ease;
+  touch-action: pan-y;
+}
+
+.row[data-swiping] {
+  transition: background-color 100ms ease;
+}
+
+/* The open chat: an amber tint over the sidebar (opaque, so a swipe never shows through it). */
+.rowWrap[data-current] .row {
+  background: linear-gradient(var(--vesta-chat-row-tint), var(--vesta-chat-row-tint)), var(--vesta-sidebar);
+}
+
+@media (hover: hover) {
+  .rowWrap:not([data-current]) .row:hover,
+  .showMore:hover,
+  .foot :global(button):hover {
+    background: var(--vesta-fill);
+  }
+}
+
+.rowMain {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.list:not([data-phone]) .rowMain {
+  min-height: 34px;
+  padding: 4px 4px 4px 10px;
+}
+
+.rowMain:active {
+  background: var(--vesta-pressed);
+}
+
+.list[data-phone] .rowMain {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.pin {
+  flex: none;
+  color: var(--vesta-label-3);
+  font-size: 14px;
+}
+
+.rowText {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.rowTitle,
+.rowSub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowTitle {
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.list:not([data-phone]) .rowTitle {
+  font-size: 14px;
+}
+
+.rowWrap[data-current] .rowTitle {
+  font-weight: 500;
+}
+
+.rowSub {
+  color: var(--vesta-label-3);
+  font-size: 12px;
+}
+
+.rowMeta {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--vesta-label-3);
+  font-size: 13px;
+}
+
+
+/* An archived chat: dimmed; it opens its sheet (Restore) instead of the chat. */
+.rowWrap[data-archived] .rowTitle {
+  color: var(--vesta-label-3);
+}
+
+/* The view button turns amber while the view differs from the default. */
+.barActions .viewChanged {
+  color: var(--vesta-accent);
+}
+
+.viewOptions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.viewLabel {
+  margin: 6px 2px 0;
+  color: var(--vesta-label-3);
+  font-size: 13px;
+}
+
+/* A working chat: a softly pulsing amber dot. */
+.running {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--vesta-accent);
+  animation: vestaChatWorking 1.6s ease-in-out infinite;
+}
+
+@keyframes vestaChatWorking {
+  50% { opacity: 0.35; }
+}
+
+/* Every row shows its time, on the phone and on desktop. On desktop the row menu takes the time's place while the
+   pointer is over the row or the row has keyboard focus (the kit's centred grid, so its icon stays centred). On the
+   phone a long press opens the same menu, and the swipe keeps Pin and Archive at hand. */
+.rowMenu {
+  flex: none;
+  margin-right: 2px;
+  display: none;
+}
+
+/* The hollow dots  read faint at the kit's small 15px; 17px matches the bar's. */
+.row .rowMenu {
+  font-size: 17px;
+}
+
+@media (hover: hover) {
+  .list:not([data-phone]) .row:is(:hover, :focus-within) .rowMenu {
+    display: inline-grid;
+  }
+
+  .list:not([data-phone]) .row:is(:hover, :focus-within) .rowTime {
+    display: none;
+  }
+}
+
+.list:not([data-phone]) .rowMeta {
+  min-height: 28px;
+  padding-right: 6px;
+}
+
+.list:not([data-phone]) .row:is(:hover, :focus-within) .rowMeta {
+  padding-right: 0;
+}
+
+.swipeActions {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  width: 148px;
+  visibility: hidden;
+}
+
+.rowWrap[data-swiped] .swipeActions {
+  visibility: visible;
+}
+
+.swipeActions button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 0;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.swipePin {
+  background: var(--vesta-info);
+}
+
+.swipeArchive {
+  background: var(--vesta-warn, #c77700);
+}
+
+.showMore {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--vesta-label-2);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 100ms ease;
+}
+
+.empty {
+  margin: 32px 8px;
+  color: var(--vesta-label-3);
+  text-align: center;
+}
+
+.foot {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 0.5px solid var(--vesta-separator);
+}
+
+.foot:empty {
+  display: none;
+}
+
+/* DSH's Settings entry and footer actions, drawn as flat rows like the chats. */
+.foot :global(button) {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--vesta-label-1);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background-color 100ms ease;
+}
+
+.list:not([data-phone]) .foot :global(button) {
+  min-height: 34px;
+  font-size: 14px;
+}
+
+.foot :global(button):active {
+  background: var(--vesta-pressed);
+}
+
+.notice {
+  position: absolute;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  left: 16px;
+  z-index: 6;
+  padding: 12px 14px;
+  border-radius: var(--vesta-radius-card, 16px);
+  background: var(--vesta-raised);
+  color: var(--vesta-label-1);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+
+.sheetActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sheetText {
+  margin: 0 0 4px;
+  color: var(--vesta-label-2);
+}
+
+.renameInput {
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  outline: none;
+  background: var(--vesta-fill);
+  color: var(--vesta-label-1);
+  font: inherit;
+  font-size: 16px;
+}
+
+.renameInput:focus {
+  box-shadow: 0 0 0 1.5px var(--vesta-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .barTitle {
+    transition: none;
+  }
+
+  .running {
+    animation: none;
+  }
+}
+
+/* ── Folders ──────────────────────────────────────────────────────────── */
+
+/* A folder row: a tinted folder tile, the name, a working dot while a chat in it works, its chat count and a chevron
+   (it opens rather than expands); the same height, hover and corner as a chat row. */
+.folderRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  corner-shape: var(--dsw-corner-shape, round);
+  background: transparent;
+  color: var(--vesta-label-1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 100ms ease;
+}
+
+@media (hover: hover) {
+  .folderRow:hover {
+    background: var(--vesta-fill);
+  }
+}
+
+.folderRow:active {
+  background: var(--vesta-pressed);
+}
+
+.folderTile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 30%;
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-accent-soft);
+  color: var(--vesta-accent);
+  font-size: 18px;
+}
+
+.folderName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list:not([data-phone]) .folderName {
+  font-size: 14px;
+}
+
+.folderCount {
+  flex: none;
+  color: var(--vesta-label-3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.folderChevron {
+  flex: none;
+  color: var(--vesta-label-4, var(--vesta-label-3));
+  font-size: 14px;
+}
+
+/* Inside a folder: "‹ Chats" back in the accent, the folder's name as the title. */
+.levelBack {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  margin-left: -8px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: var(--vesta-radius-control, 10px);
+  background: transparent;
+  color: var(--vesta-accent-text, var(--vesta-accent));
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .levelBack:hover {
+    background: var(--vesta-hover);
+  }
+}
+
+.levelBack svg {
+  font-size: 18px;
+}
+
+.folderTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 2px 6px 10px;
+  font-family: var(--vesta-font-display, inherit);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.list:not([data-phone]) .folderTitle {
+  margin: 0 6px 8px;
+  font-size: 22px;
+}
+
+.folderTitleIcon {
+  flex: none;
+  color: var(--vesta-accent);
+  font-size: 0.9em;
+}
+
+/* Going into a folder slides its contents in from the right; going back slides the top level in from the left. */
+.level[data-level-move='in'] {
+  animation: vesta-level-in var(--vesta-duration, 0.3s) var(--vesta-ease-spring, cubic-bezier(0.32, 0.72, 0, 1)) both;
+}
+
+.level[data-level-move='back'] {
+  animation: vesta-level-back var(--vesta-duration, 0.3s) var(--vesta-ease-spring, cubic-bezier(0.32, 0.72, 0, 1)) both;
+}
+
+@keyframes vesta-level-in { from { transform: translateX(24%); opacity: 0; } }
+@keyframes vesta-level-back { from { transform: translateX(-16%); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .level[data-level-move] {
+    animation: none;
+  }
+}
+
+/* Phone, inside a folder: a strip along the left edge, under the bar, that swipes back to the top level. While the
+   finger is down the folder's contents follow it (`--vesta-swipe`, 0 to 1, from the strip); let go short and they
+   spring back. */
+.levelSwipe {
+  position: absolute;
+  top: 52px;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  width: 18px;
+  touch-action: none;
+}
+
+.list[data-phone] .level {
+  transition: transform var(--vesta-duration, 0.3s) var(--vesta-ease-spring, cubic-bezier(0.32, 0.72, 0, 1)),
+    opacity var(--vesta-duration, 0.3s) ease;
+}
+
+.list[data-phone] .level[data-vesta-swiping] {
+  transform: translateX(calc(var(--vesta-swipe, 0) * 100%));
+  opacity: calc(1 - var(--vesta-swipe, 0) * 0.5);
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list[data-phone] .level {
+    transition: none;
+  }
+}

@@ -1,0 +1,74 @@
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.header {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: var(--vesta-radius-card, 16px);
+  background: var(--vesta-surface);
+  color: var(--vesta-label-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease;
+}
+
+.header:disabled { cursor: default; }
+
+@media (hover: hover) {
+  .header:hover:not(:disabled) { background: var(--vesta-raised); }
+}
+
+.header:focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color, var(--vesta-accent));
+  outline-offset: 2px;
+}
+
+/* Open: the header becomes the top of the timeline card below it. */
+.header[data-open] { border-radius: var(--vesta-radius-card, 16px) var(--vesta-radius-card, 16px) 0 0; }
+.header[data-outcome='failed'] { background: var(--vesta-error-soft); color: var(--vesta-label-1); }
+
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--vesta-label-1);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.duration {
+  flex: none;
+  font-size: 13px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--vesta-label-3);
+}
+
+.chevron {
+  flex: none;
+  font-size: 13px;
+  color: var(--vesta-label-3);
+  transition: transform var(--vesta-duration, 0.3s) var(--vesta-ease-spring, ease);
+}
+
+.header[data-open] .chevron { transform: rotate(180deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron, .header { transition: none; }
+}

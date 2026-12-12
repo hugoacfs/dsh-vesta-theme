@@ -1,0 +1,57 @@
+/* Configured tool row: DSH's disclosure row with the timeline's spacing; colours from --vesta-* tokens. */
+.root {
+  min-width: 0;
+}
+
+.sep::before {
+  content: '·';
+  margin: 0 6px;
+  color: var(--vesta-label-4);
+}
+
+.summary,
+.link {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--vesta-label-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link {
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--vesta-accent-text);
+  text-decoration: underline;
+}
+
+/* The open body: the timeline's shared panel (conversation.css, "Open blocks") gives it its place and colour; these are
+   its values outside a timeline card. */
+.body {
+  margin: 4px 0 6px 30px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--vesta-sidebar);
+}
+
+.detail {
+  margin-bottom: 6px;
+  color: var(--vesta-label-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.output {
+  max-height: 260px;
+  margin: 0;
+  overflow: auto;
+  color: var(--vesta-label-2);
+  font-family: var(--dsh-font-family-text-default);
+  font-size: 12.5px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

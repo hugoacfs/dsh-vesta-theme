@@ -1,0 +1,64 @@
+/* The folder crumb before the chat's title: quieter than the title, the folder icon in the accent. */
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 220px;
+  min-width: 0;
+  /* It clears the frame's top-left controls (shown while the sidebar is closed) as DSH's title row does, plus the 8px its
+     button reaches back for its hover fill; the title row then drops that clearance (src/styles/conversation.css). */
+  margin-inline: max(0px, calc(var(--dsh-frame-leading-clearance, 0px) - 12px)) 6px;
+}
+
+.folder {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  margin-inline-start: -8px;
+  border: 0;
+  border-radius: var(--vesta-radius-control, 10px);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: transparent;
+  color: var(--vesta-label-2, currentColor);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .folder:hover {
+    background: var(--vesta-hover);
+    color: var(--vesta-label-1, currentColor);
+  }
+}
+
+.folder:focus-visible {
+  outline: 2px solid var(--vesta-accent);
+  outline-offset: 1px;
+}
+
+.icon {
+  flex: none;
+  color: var(--vesta-accent);
+  font-size: 16px;
+}
+
+.name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.separator {
+  flex: none;
+  color: var(--vesta-label-3, currentColor);
+  font-size: 15px;
+}
+
+/* The phone's back button names the folder instead. */
+:global([data-vesta-phone]) .crumb {
+  display: none;
+}

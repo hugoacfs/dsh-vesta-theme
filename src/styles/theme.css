@@ -1,0 +1,84 @@
+/* Vesta theme, global sheet: the phone shell (safe areas, on-screen keyboard,
+   touch behaviour). Colours live in the token layer (palettes.ts); this sheet
+   carries only what a token cannot express. Fonts are the system stack by
+   default; uploaded fonts arrive through the customisation stylesheet. */
+
+/* Phone shell. apps/web/index.html sets viewport-fit=cover, and the manifest
+   asks for black-translucent status-bar text, so the page runs edge to edge
+   under the notch, the home indicator and, in landscape, the side cut-outs.
+   The safe-area insets are padding inside body's measured height; #root
+   fills its content area. The body background still paints
+   the canvas behind the padding. Every inset is 0 on a desktop browser, so
+   this does nothing there. position: fixed overlays ignore the padding. */
+body {
+  box-sizing: border-box;
+  overflow: hidden;
+  padding:
+    env(safe-area-inset-top, 0px)
+    env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+}
+
+/* While a phone keyboard is open (client/viewport.ts sets the attribute and the
+   property), the page is exactly the visible area: the header stays on screen
+   and the composer sits on the keyboard. The home indicator is under the
+   keyboard then, so the bottom inset goes. */
+html[data-vesta-keyboard] {
+  height: var(--vesta-visual-height, 100%);
+  overflow: hidden;
+}
+
+html[data-vesta-keyboard] body {
+  padding-bottom: 0;
+}
+
+/* Touch behaviour. None of this changes a mouse-and-keyboard browser.
+   - touch-action: manipulation keeps pan and pinch-zoom but drops the
+     double-tap-to-zoom gesture (and its tap delay), so two quick taps on a
+     control are two taps. It is set on the root because the gesture is decided
+     there: the effective value is the intersection along the touched element's
+     ancestors.
+   - overscroll-behavior: none stops the whole page rubber-banding in the
+     installed app; scrollable regions inside keep their own scrolling.
+   - -webkit-text-size-adjust: 100% stops iOS inflating text after a rotation.
+   - The tap highlight is off: the app draws its own hover and pressed states
+     (a tap latches:hover on touch), and the grey flash reads as a web page. */
+html {
+  height: 100dvh;
+  overflow: hidden;
+  touch-action: manipulation;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* iOS zooms the page when a field with a computed font size under 16px is
+   focused, and does not zoom back out. On a touch screen every editable field
+   is therefore at least 16px, and otherwise keeps the size it inherits (the
+   composer follows the Settings font-size preference, 14px by default).
+:root ahead of:is() lifts the rule above the components' single-class
+   font-size declarations without !important; an inline style still wins. */
+@media (pointer: coarse) {
+  :root :is(
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='button'], [type='submit'], [type='reset'], [type='file'], [type='color'], [type='image'], [type='hidden']),
+    textarea,
+    select,
+    [contenteditable]:not([contenteditable='false'])
+  ) {
+    font-size: max(16px, 1em);
+  }
+}
+
+/* Keyboard focus: the theme's own controls, in the frame and in its sheets, show an amber ring when reached
+   from the keyboard (never on a tap or click). */
+:where([data-vesta-shell], [role='dialog']) :is(button, a, input, [role='radio'], [role='button']):focus-visible {
+  outline: 2px solid var(--vesta-accent);
+  outline-offset: 2px;
+}
+
+/* Hidden workspaces: DSH's folder chip on the empty-chat screen (it opens DSH's workspace picker) is not shown. */
+html[data-vesta-hide-workspaces] button[aria-haspopup='menu']:has(> svg[data-icon^='dsw-icon-folder']) {
+  display: none !important;
+}

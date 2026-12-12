@@ -1,0 +1,190 @@
+.card {
+  box-sizing: border-box;
+  width: min(100%, 32rem);
+  border: 1px solid var(--vesta-separator);
+  border-radius: var(--vesta-radius-row, 12px);
+  background: var(--vesta-surface);
+  color: var(--vesta-label-1);
+  font-size: var(--dsh-content-font-size, 14px);
+  line-height: 1.4;
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 6px 12px;
+  border-radius: inherit;
+  list-style: none;
+  cursor: pointer;
+}
+
+.summary::-webkit-details-marker { display: none; }
+.summary:focus-visible { outline: 2px solid var(--dsw-focus-ring-color); outline-offset: 2px; }
+
+@media (hover: hover) {
+  .summary:hover { background: var(--vesta-hover); }
+}
+
+.summaryText {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tile, .smallTile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: 30%;
+  background: var(--vesta-fill);
+  color: var(--vesta-label-2);
+}
+
+.tile { width: 30px; height: 30px; }
+.smallTile { width: 24px; height: 24px; }
+
+.totals, .detail, .ids, .commandId {
+  color: var(--vesta-label-2);
+  font-size: 0.875em;
+}
+
+.totals, .detail { display: block; }
+.totals { margin-top: 2px; }
+
+.dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 0.12em;
+}
+
+.dot[data-state='on'] { color: var(--vesta-done); }
+.dot[data-state='off'] { color: var(--vesta-accent); }
+.chevron { color: var(--vesta-label-2); }
+.card[open] .chevron { transform: rotate(180deg); }
+
+.body {
+  padding: 12px 15px;
+  border-top: 1px solid var(--vesta-separator);
+}
+
+.group + .group { margin-top: 10px; }
+
+.entries {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 16px;
+  margin: 5px 0 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.group[data-state='locked'] .entries {
+  grid-template-columns: minmax(0, 1fr);
+  padding-top: 9px;
+  border-top: 1px solid var(--vesta-separator);
+}
+
+.group[data-state='locked'] li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 7px;
+}
+
+.group[data-state='locked'] li > .detail { margin-inline-start: auto; }
+.group[data-state='locked'] svg { color: var(--vesta-label-2); }
+
+.commandId { display: none; }
+.card:has(.ids input:checked) .commandId { display: block; }
+
+.ids {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  width: fit-content;
+  margin-top: 9px;
+  cursor: pointer;
+}
+
+.ids input { accent-color: var(--vesta-accent); }
+
+.change, .goalRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px;
+  color: var(--vesta-label-1);
+  font-size: var(--dsh-content-font-size-secondary, 13px);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.changeLine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+  font-weight: 500;
+}
+
+.badge {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--vesta-fill);
+  color: var(--vesta-label-2);
+  font-size: 0.875em;
+}
+
+.goal {
+  max-width: 32rem;
+}
+
+summary.goalRow {
+  min-height: 44px;
+  border-radius: var(--vesta-radius-row, 12px);
+  list-style: none;
+  cursor: pointer;
+}
+
+.goalRow::-webkit-details-marker { display: none; }
+.goalRow:focus-visible { outline: 2px solid var(--dsw-focus-ring-color); outline-offset: 2px; }
+.goal[open] .chevron { transform: rotate(180deg); }
+
+.goalRow .summaryText {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 9px;
+}
+
+.goalRow strong { font-weight: 600; }
+.goalRow[data-failed] .goalValue { color: var(--vesta-warn); }
+.goalValue { color: var(--vesta-label-2); }
+
+.goalBody {
+  margin: 3px 12px 5px 23px;
+  padding-inline-start: 15px;
+  border-inline-start: 1px solid var(--vesta-separator);
+  color: var(--vesta-label-2);
+  font-size: var(--dsh-content-font-size-secondary, 13px);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.goalBody p { margin: 0; }
+.goalBody code { display: block; font-size: 0.875em; }
+.goalBody p + code { margin-top: 7px; }
+
+.plain {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

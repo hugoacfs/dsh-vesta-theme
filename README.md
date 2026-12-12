@@ -1,0 +1,40 @@
+# Vesta
+
+Vesta is a phone-first theme for DeepSeek Harness Web. On a phone, swipe between the chat list and the conversation. On a desktop, keep the chat list, conversation and tools side by side. The same plugin supplies both layouts.
+
+![Vesta on a desktop, with the chat sidebar and a new conversation](docs/images/desktop.png)
+
+## Install the beta
+
+Use the Web profile of **DeepSeek Harness 0.2.2-rc.5** with **Node.js 24.9 or later**. Download the tarball from the [beta release](https://github.com/hugoacfs/dsh-vesta-theme/releases/tag/v0.1.0-beta.1). From the download directory, install it into your Web profile, restart the profile and reload the page.
+
+```sh
+dsh plugin --profile web add ./vesta-theme-0.1.0-beta.1.tgz
+```
+
+## Using Vesta
+
+- **Find a conversation.** New chat and Search stay at the top of the sidebar. Pin a chat, browse by date or open a workspace folder.
+- **Follow a reply.** A compact timeline groups thinking and tool activity. Expand a completed turn to review the steps.
+- **Write on a phone.** The composer grows with your draft. Opening the keyboard clears the recent-chat cards, and menus open as bottom sheets.
+- **Choose the look.** In Settings, choose System, Light, Dark or OLED, then pick a font and icon family. The bundle includes Phosphor, Solar and Liquid glass, plus three locally served font packs.
+
+<img src="docs/images/phone.png" width="320" alt="Appearance, font and icon choices in Vesta’s phone settings">
+
+## Optional integrations
+
+Stock Web provides the chat experience. If installed, companion plugins can add a voice control, working profiles or Capabilities history. A native wrapper can expose a server/local mode switch through its bridge. Operators can configure the brand, workspace folders and tool labels in the profile. [Theme settings](docs/settings.md)
+
+## Uninstall
+
+```sh
+dsh plugin --profile web remove vesta-theme
+```
+
+Restart the Web profile and reload to restore the stock interface. If you saved a theme setting, DSH may warn about an orphaned settings row. To discard those settings, stop the profile, back up `$DSH_HOME/profiles/web/cordis.patch.yml`, then remove only the list entry with `id: vesta-theme` and its nested configuration. Restart the profile.
+
+## Compatibility and credits
+
+The beta targets stock DSH Web 0.2.2-rc.5. The compatibility checks use desktop and phone-sized WebKit. Native DSH Desktop and physical iPhones have separate testing needs. DSH 0.3.0-alpha.1 falls outside the package's supported range.
+
+Vesta is MIT licensed. The bundled icons, libraries and fonts have their own notices. [Third-party credits](THIRD_PARTY_NOTICES.md) · [Development guide](docs/development.md)

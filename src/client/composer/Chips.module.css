@@ -1,0 +1,181 @@
+/* The composer's pills and their sheets. */
+.chip {
+  display: inline-flex;
+  max-width: 220px;
+  height: var(--vesta-composer-control, 34px);
+  align-items: center;
+  gap: 5px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--vesta-composer-control-radius, 10px);
+  /* Clear on the composer's band (conversation.css); the fill shows under a pointer. */
+  background: transparent;
+  color: var(--vesta-label-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .chip:hover:not(:disabled) {
+    background: var(--vesta-fill);
+    color: var(--vesta-label-1);
+  }
+}
+
+.chip[data-elevated] {
+  color: var(--vesta-warn);
+}
+
+@media (hover: hover) {
+  .chip[data-elevated]:hover:not(:disabled) {
+    background: var(--vesta-warn-soft);
+    color: var(--vesta-warn);
+  }
+}
+
+.chipLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chipDetail {
+  color: var(--vesta-label-3);
+}
+
+/* No trailing arrow: the pills are buttons (conversation.css). */
+.caret {
+  display: none;
+}
+
+/* When the composer's control row is narrow (a phone, or a chat column narrowed by the side panels), the pills keep
+   only their icons, so the controls stay on one line. The query reads the composer card's width (the card is the size
+   container, conversation.css), not the window's. Icon-only, a pill is square like the other controls. */
+@container (max-width: 560px) {
+  .chipLabel,
+  .chipDetail,
+  .caret {
+    display: none;
+  }
+
+  .chip {
+    width: var(--vesta-composer-control, 34px);
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+.failed {
+  color: var(--vesta-error);
+  font-size: 12px;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--vesta-radius-card, 16px);
+  background: var(--vesta-surface);
+}
+
+.option {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--vesta-label-1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.option + .option {
+  border-top: 0.5px solid var(--vesta-separator);
+}
+
+.option:active {
+  background: var(--vesta-pressed);
+}
+
+.optionText {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.optionName {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.optionDesc {
+  color: var(--vesta-label-3);
+  font-size: 13px;
+}
+
+.check {
+  flex: none;
+  color: var(--vesta-accent-text);
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.confirm p {
+  margin: 0;
+  color: var(--vesta-label-2);
+}
+
+.confirmNote {
+  font-size: 13px;
+}
+
+.modelSheet {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.effort {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.effortLabel,
+.groupName {
+  padding: 0 4px;
+  color: var(--vesta-label-3);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--vesta-label-3);
+}

@@ -1,0 +1,11 @@
+# The Vesta theme's layer: switches DSH's own page layout and sidebar off and mounts the theme, whose frame provides
+# the same layout service and page regions and whose chat list fills the sidebar region (re-declaring the seats it
+# renders: Settings, footer actions, panel entries). Its configuration belongs in the profile's own cordis.patch.yml,
+# which restates the row by id. Removing this bundle brings DSH's own UI back.
+- id: ui-layout
+  disabled: true
+- id: ui-sidebar
+  disabled: true
+- insert:
+    - id: vesta-theme
+      name: vesta-theme
