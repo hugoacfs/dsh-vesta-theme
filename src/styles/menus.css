@@ -1,8 +1,9 @@
 /* The composer's menus in the theme's sheet look. The model and
    access pickers are the theme's own Sheet; this stylesheet gives the same look to the menus other plugins draw:
    - picker dialogs: DSH's Modal (role="dialog" inside its role="presentation" layer) holding a single-choice list
-     (a radio group), a review (a definition list) or Vesta's Capabilities switches (`[data-vesta-capabilities]`), such as
-     Vesta's working-profile picker;
+     (a radio group) or a review (a definition list), such as Vesta's working-profile picker. The Capabilities
+     plugin's own panel (`[data-vesta-capabilities]`) gets the frame too, though the theme's control stands in for it
+     (composer/Capabilities.tsx) and its rows are no longer styled here;
    - DSH's suggestion list (the + menu, and the / and @ lists while typing).
    Only their look changes; what they do stays theirs. If their markup changes, they keep their own look.
    DSH's own app modals (Settings and the others opened by shortcut carry `data-shortcut-modal`) are never picker
@@ -11,47 +12,59 @@
 /* ---- Picker dialogs: the sheet frame ---- */
 
 [role='presentation']:has(> [role='dialog']:not([data-shortcut-modal])[aria-modal='true'] :is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > [role='dialog']:not([data-shortcut-modal]) {
-  gap: 12px;
-  width: min(520px, calc(100vw - 48px));
+  gap: var(--vesta-space-12);
+  width: min(520px, calc(100vw - var(--vesta-space-48)));
   max-height: 100%;
-  padding: 0 0 16px;
-  border-radius: 22px;
-  background: var(--vesta-raised);
+  padding: 0 0 var(--vesta-space-16);
+  border-radius: var(--vesta-radius-menu);
+  background: var(--vesta-sheet);
   color: var(--vesta-label-1);
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--vesta-finish), var(--vesta-shadow-menu);
   cursor: default;
-  animation: vesta-menu-pop var(--vesta-duration-slow, 0.38s) var(--vesta-ease-spring, cubic-bezier(0.2, 0.9, 0.3, 1)) both;
+  animation: vesta-menu-pop var(--vesta-dur-slow) var(--vesta-ease-spring) both;
 }
 
 /* The header: one centred title, as on the theme's sheets. Closing is the same as there: the backdrop or Escape. */
 [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div > div:first-child:has(> h2) {
   justify-content: center;
-  padding: 16px 16px 6px;
+  padding: var(--vesta-space-16) var(--vesta-space-16) var(--vesta-space-8);
 }
 
 [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) h2 {
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 22px;
+  font-family: var(--vesta-font-display);
+  font-size: var(--vesta-fs-headline);
+  font-weight: var(--vesta-fw-headline);
+  line-height: var(--vesta-lh-headline);
+  letter-spacing: var(--vesta-tr-headline);
   color: var(--vesta-label-1);
+  text-wrap: balance;
+}
+
+/* DSH's own Close, drawn as the kit Sheet's (05-a11y P0-2: without it VoiceOver had no way out of a full-height picker
+   on the phone). */
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div > div:first-child:has(> h2) {
+  position: relative;
 }
 
 [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) h2 + button[aria-label] {
-  display: none;
+  position: absolute;
+  top: calc(100% - var(--vesta-space-8) - var(--vesta-lh-headline) / 2 - var(--vesta-sheet-close) / 2);
+  right: var(--vesta-space-12);
 }
 
 /* The intro: one quiet centred line under the title. */
 [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div > p {
-  padding: 0 24px;
+  padding: 0 var(--vesta-space-24);
   color: var(--vesta-label-2);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
   text-align: center;
 }
 
 [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div > p + div {
-  margin-top: 14px;
-  padding: 0 16px;
+  margin-top: var(--vesta-space-12);
+  padding: 0 var(--vesta-space-16);
 }
 
 /* ---- Picker dialogs: the choices as one inset grouped list ---- */
@@ -60,6 +73,7 @@
   display: flex;
   flex-direction: column;
   gap: 0;
+  position: relative;
   padding: 0;
   overflow: hidden;
   border: 0;
@@ -67,60 +81,91 @@
   background: var(--vesta-surface);
 }
 
+/* A group's finish (hairline edge, top highlight), drawn over its rows so a hovered row does not paint the edge out.
+   The same on every grouped list in a sheet. */
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup']:has(> [role='radio'])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--vesta-finish);
+  pointer-events: none;
+}
+
+/* The one sheet row: 44, with or without a second line; the name is chrome body (15/20, or 17/24 on touch) at 400, the
+   second line a caption (12/16), the icon 20, hairlines between rows. */
 [role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'] {
   position: relative;
-  min-height: 52px;
-  gap: 2px;
-  padding: 10px 44px 10px 14px;
+  min-height: var(--vesta-h-44);
+  gap: 0;
+  padding: var(--vesta-space-4) var(--vesta-space-48) var(--vesta-space-4) var(--vesta-space-16);
   border-radius: 0;
   box-shadow: none;
   background: transparent;
   color: var(--vesta-label-1);
-  transition: background-color 100ms ease;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
 }
 
 [role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'] + [role='radio'] {
-  border-top: 0.5px solid var(--vesta-separator);
+  /* The hairline is painted, not a border: a border would add to the row's height. */
+  background-image: linear-gradient(var(--vesta-separator), var(--vesta-separator));
+  background-size: 100% var(--vesta-hairline);
+  background-repeat: no-repeat;
 }
 
 [role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'][aria-checked='true'] {
   box-shadow: none;
-  background: transparent;
+  background-color: transparent;
 }
 
 @media (hover: hover) {
   [role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio']:hover:not(:disabled) {
-    background: var(--vesta-hover);
+    background-color: var(--vesta-hover);
   }
 }
 
 [role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio']:active:not(:disabled) {
-  background: var(--vesta-pressed);
+  background-color: var(--vesta-pressed);
+  transition-duration: var(--vesta-dur-press);
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio']:disabled {
+  opacity: var(--vesta-disabled-opacity);
 }
 
 /* The name line (icon and name, with "Current" or "Pinned" on the right) and the description under it. */
 [role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'] > span:first-child {
-  font-size: 16px;
-  font-weight: 500;
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+  font-weight: var(--vesta-fw-body);
   color: var(--vesta-label-1);
 }
 
+/* The chosen row's name is at 600, with the check. */
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'][aria-checked='true'] > span:first-child {
+  font-weight: var(--vesta-fw-semibold);
+  --vesta-qa-exempt: "a selected row's label is at 600, whatever its size";
+}
+
 [role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'] > span:first-child svg {
-  width: 16px;
-  height: 16px;
+  width: var(--vesta-icon-20);
+  height: var(--vesta-icon-20);
   color: var(--vesta-label-2);
 }
 
 [role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'] > span:first-child > span:last-child:not(:first-child) {
   color: var(--vesta-label-3);
-  font-size: 13px;
-  font-weight: 400;
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+  letter-spacing: var(--vesta-tr-caption);
 }
 
 [role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'] > span:last-child {
   color: var(--vesta-label-3);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
 }
 
 /* The chosen row carries the theme's check mark (the same glyph as the model and access sheets). */
@@ -128,11 +173,13 @@
   content: '';
   position: absolute;
   top: 50%;
-  right: 16px;
-  width: 16px;
-  height: 16px;
-  margin-top: -8px;
-  background: var(--vesta-accent-text);
+  right: var(--vesta-space-16);
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+  margin-top: calc(var(--vesta-icon-16) / -2);
+  /* The check is the selection cue: the primary label colour (selection is neutral in Hearth), drawn as an outline in
+     forced colours, where masks lose their background. */
+  background: var(--vesta-label-1);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
@@ -140,22 +187,24 @@
 /* A review (the proposal the Auto profile makes) reads as a grouped card too. */
 [role='presentation'] > [role='dialog']:not([data-shortcut-modal]) div:has(> dl) {
   color: var(--vesta-label-1);
-  font-size: 15px;
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
 }
 
 [role='presentation'] > [role='dialog']:not([data-shortcut-modal]) dl {
   margin: 0;
-  padding: 4px 14px 12px;
+  padding: var(--vesta-space-4) var(--vesta-space-16) var(--vesta-space-12);
   border-radius: var(--vesta-radius-card);
   background: var(--vesta-surface);
+  box-shadow: var(--vesta-finish);
 }
 
 [role='presentation'] > [role='dialog']:not([data-shortcut-modal]) dl dt {
   color: var(--vesta-label-3);
-  font-size: 12.5px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+  letter-spacing: var(--vesta-tr-caption);
 }
 
 /* ---- Picker dialogs: the footer ---- */
@@ -170,8 +219,8 @@
 [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div:not(:first-child) > div {
   flex-direction: column-reverse;
   flex-wrap: nowrap;
-  gap: 8px;
-  padding: 0 16px;
+  gap: var(--vesta-space-8);
+  padding: 0 var(--vesta-space-16);
 }
 
 [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div:not(:first-child) {
@@ -181,11 +230,15 @@
 [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div:not(:first-child) button {
   box-sizing: border-box;
   width: 100%;
-  min-height: 50px;
-  border-radius: 15px;
-  font-size: 17px;
-  font-weight: 600;
+  min-height: var(--vesta-h-44);
+  border-radius: var(--vesta-radius-md);
+  box-shadow: var(--vesta-finish);
+  font-size: var(--vesta-fs-headline);
+  line-height: var(--vesta-lh-headline);
+  font-weight: var(--vesta-fw-headline);
+  letter-spacing: var(--vesta-tr-headline);
   corner-shape: var(--dsw-corner-shape, round);
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), transform var(--vesta-dur-fast) var(--vesta-ease-standard);
 }
 
 [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div:not(:first-child) button[class*='_primary'] {
@@ -196,6 +249,25 @@
 [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(dl) > div:not(:first-child) button:not([class*='_primary']) {
   background: var(--vesta-fill);
   color: var(--vesta-label-1);
+}
+
+@media (hover: hover) {
+  [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(dl) > div:not(:first-child) button:not([class*='_primary']):hover:not(:disabled) {
+    background: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--vesta-fill));
+  }
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(dl) > div:not(:first-child) button:not([class*='_primary']):active:not(:disabled) {
+  background: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--vesta-fill));
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl)) > div:not(:first-child) button:active:not(:disabled) {
+  transform: scale(var(--vesta-press-scale));
+  transition-duration: var(--vesta-dur-press);
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div:not(:first-child) button:disabled {
+  opacity: var(--vesta-disabled-opacity);
 }
 
 @media (hover: hover) {
@@ -214,197 +286,38 @@
 
   [role='presentation']:has(> [role='dialog']:not([data-shortcut-modal])[aria-modal='true'] :is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > [role='dialog']:not([data-shortcut-modal]) {
     width: 100%;
-    max-height: calc(100dvh - 48px);
-    padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
-    border-radius: 22px 22px 0 0;
-    box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.25);
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--vesta-space-12));
+    padding-bottom: max(var(--vesta-space-16), env(safe-area-inset-bottom, 0px));
+    border-radius: var(--vesta-radius-menu) var(--vesta-radius-menu) 0 0;
+    box-shadow: var(--vesta-finish), var(--vesta-shadow-sheet);
     animation-name: vesta-menu-rise;
   }
 
   [role='presentation']:has(> [role='dialog']:not([data-shortcut-modal])[aria-modal='true'] :is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > [role='dialog']:not([data-shortcut-modal])::before {
     content: '';
     flex: none;
-    width: 38px;
-    height: 5px;
-    margin: 8px auto -4px;
-    border-radius: 3px;
-    background: var(--vesta-fill);
+    width: 36px;
+    height: 4px;
+    margin: var(--vesta-space-8) auto calc(var(--vesta-space-4) * -1);
+    border-radius: var(--vesta-radius-full);
+    corner-shape: round;
+    background: var(--vesta-label-4);
   }
 
   [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div > div:first-child:has(> h2) {
-    padding-top: 6px;
-  }
-}
-
-/* ---- Vesta's Capabilities panel: per-chat switches in the picker sheet above. The groups are one inset grouped
-   list with hairlines, each row a squared tile, the name, one quiet line and a larger switch in the accent; a change
-   made while she replies reads in the accent. Locked groups follow under a quiet "Always on" heading, dimmed, with a
-   lock where a switch would be. "Reset to defaults" is a quiet accent action, not a large button. ---- */
-
-[data-vesta-capabilities][data-vesta-capabilities] {
-  gap: 6px;
-}
-
-[data-vesta-capabilities] > div:not([aria-live]) {
-  gap: 0;
-  padding: 0;
-  overflow: hidden;
-  border: 0;
-  border-radius: var(--vesta-radius-card);
-  background: var(--vesta-surface);
-}
-
-[data-vesta-capabilities] [data-capability] {
-  gap: 12px;
-  min-height: 56px;
-  padding: 10px 14px;
-  border-radius: 0;
-  color: var(--vesta-label-1);
-}
-
-[data-vesta-capabilities] [data-capability] + [data-capability] {
-  border-top: 0.5px solid var(--vesta-separator);
-}
-
-[data-vesta-capabilities] [data-capability] > span:first-child {
-  width: 32px;
-  height: 32px;
-  border-radius: 30%;
-  corner-shape: var(--dsw-corner-shape, round);
-  background: var(--vesta-fill);
-  color: var(--vesta-label-1);
-}
-
-[data-vesta-capabilities] [data-capability] > span:first-child svg {
-  width: 18px;
-  height: 18px;
-}
-
-[data-vesta-capabilities] [data-capability] > span:nth-child(2) > span:first-child {
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--vesta-label-1);
-}
-
-[data-vesta-capabilities] [data-capability] > span:nth-child(2) > span:last-child {
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--vesta-label-3);
-}
-
-[data-vesta-capabilities] [data-capability] > span:nth-child(2) > span[data-pending] {
-  color: var(--vesta-accent-text);
-}
-
-[data-vesta-capabilities] [data-capability][data-off] > span:first-child {
-  color: var(--vesta-label-3);
-}
-
-[data-vesta-capabilities] [data-capability][data-off] > span:nth-child(2) > span:first-child {
-  color: var(--vesta-label-2);
-}
-
-[data-vesta-capabilities] > h3 {
-  margin: 12px 14px 0;
-  font-size: 12.5px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--vesta-label-3);
-}
-
-/* Locked groups: dimmed, a lock in the switch's place. */
-[data-vesta-capabilities] [data-locked] [data-capability] {
-  position: relative;
-  padding-right: 52px;
-}
-
-[data-vesta-capabilities] [data-locked] [data-capability] > span {
-  opacity: 0.62;
-}
-
-[data-vesta-capabilities] [data-locked] [data-capability]::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  right: 22px;
-  width: 16px;
-  height: 16px;
-  margin-top: -8px;
-  background: var(--vesta-label-3);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-
-/* DSH's switch, a size up (44 by 26) on the theme's fill, the accent when on. */
-[data-vesta-capabilities] [data-capability] [role='switch'] {
-  width: 44px;
-  height: 26px;
-  padding: 2px;
-  background: var(--vesta-fill);
-}
-
-[data-vesta-capabilities] [data-capability] [role='switch'][aria-checked='true'] {
-  background: var(--vesta-accent);
-}
-
-[data-vesta-capabilities] [data-capability] [role='switch'] > span {
-  width: 22px;
-  height: 22px;
-  background: #ffffff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-}
-
-[data-vesta-capabilities] [data-capability] [role='switch'][aria-checked='true'] > span {
-  transform: translateX(18px);
-}
-
-/* The busy and failed notes under the lists. */
-[data-vesta-capabilities] > [aria-live] {
-  padding: 0 14px;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--vesta-label-3);
-}
-
-[data-vesta-capabilities] > [aria-live] [role='alert'] {
-  color: var(--vesta-error);
-}
-
-[role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(div[data-vesta-capabilities]) > div:not(:first-child) button[class] {
-  width: auto;
-  min-height: 44px;
-  margin: 0 auto;
-  padding: 0 16px;
-  border: 0;
-  box-shadow: none;
-  background: transparent;
-  color: var(--vesta-accent-text);
-  font-size: 15px;
-  font-weight: 500;
-}
-
-@media (hover: hover) {
-  [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(div[data-vesta-capabilities]) > div:not(:first-child) button[class]:hover:not(:disabled) {
-    background: var(--vesta-hover);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-vesta-capabilities] [role='switch'] > span {
-    transition: none;
+    padding-top: var(--vesta-space-8);
   }
 }
 
 /* ---- DSH's suggestion list (the + menu; / and @ while typing): the sheet look ---- */
 
-/* A solid raised card  with the theme's corner and a faint floating shadow. */
+/* A solid raised card with the theme's corner and a faint floating shadow. */
 [data-composer-card] [data-trigger-menu] {
   overflow: hidden;
   cursor: default;
-  border-radius: 18px;
+  border-radius: var(--vesta-radius-menu);
   background: var(--vesta-raised);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--vesta-finish), var(--vesta-shadow-menu);
 }
 
 [data-composer-card] [data-trigger-menu] > [aria-hidden='true']:first-child {
@@ -413,16 +326,19 @@
 
 [data-composer-card] [data-trigger-menu] [role='listbox'] {
   box-sizing: border-box;
-  padding: 4px 10px 10px;
+  padding: var(--vesta-space-4) var(--vesta-space-8) var(--vesta-space-8);
 }
 
-/* Section titles as on the theme's sheets. */
+/* Section captions ("Add", "Commands"): the one caption style of every sheet (kit/List.module.css .sectionLabel), the
+   overline. */
 [data-composer-card] [data-trigger-menu] [role='listbox'] > [role='presentation'] {
-  padding: 12px 6px 6px;
+  margin: 0;
+  padding: var(--vesta-space-12) var(--vesta-space-16) var(--vesta-space-8);
   color: var(--vesta-label-3);
-  font-size: 12.5px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
+  font-size: var(--vesta-fs-overline);
+  line-height: var(--vesta-lh-overline);
+  font-weight: var(--vesta-fw-overline);
+  letter-spacing: var(--vesta-tr-overline);
   text-transform: uppercase;
 }
 
@@ -430,33 +346,38 @@
 [data-composer-card] [data-trigger-menu] [role='option'] {
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
-  column-gap: 12px;
+  grid-template-columns: var(--vesta-icon-20) minmax(0, 1fr);
+  column-gap: var(--vesta-space-12);
+  row-gap: 0;
   align-items: center;
   align-content: center;
   width: 100%;
-  min-height: 48px;
+  /* 44 with or without a description: 20 + 16 of text and 4 either side (24 + 16 and none on touch). */
+  min-height: var(--vesta-h-44);
   height: auto;
-  padding: 8px 14px;
+  padding: var(--vesta-space-4) var(--vesta-space-16);
   border-radius: 0;
   background: var(--vesta-surface);
   color: var(--vesta-label-1);
   text-align: left;
-  transition: background-color 100ms ease;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
 }
 
 [data-composer-card] [data-trigger-menu] [role='option'] + [role='option'] {
-  border-top: 0.5px solid var(--vesta-separator);
+  /* The hairline is painted, not a border: a border would add to the row's height. */
+  background-image: linear-gradient(var(--vesta-separator), var(--vesta-separator));
+  background-size: 100% var(--vesta-hairline);
+  background-repeat: no-repeat;
 }
 
 [data-composer-card] [data-trigger-menu] :is([role='presentation'] + [role='option'], [role='listbox'] > [role='option']:first-child) {
-  border-top-left-radius: 14px;
-  border-top-right-radius: 14px;
+  border-top-left-radius: var(--vesta-radius-card);
+  border-top-right-radius: var(--vesta-radius-card);
 }
 
 [data-composer-card] [data-trigger-menu] [role='option']:is(:last-child, :has(+ [role='presentation'])) {
-  border-bottom-left-radius: 14px;
-  border-bottom-right-radius: 14px;
+  border-bottom-left-radius: var(--vesta-radius-card);
+  border-bottom-right-radius: var(--vesta-radius-card);
 }
 
 [data-composer-card] [data-trigger-menu] [role='option'] > span {
@@ -472,8 +393,8 @@
   grid-row: 1;
   display: grid;
   place-items: center;
-  width: 16px;
-  height: 16px;
+  width: var(--vesta-icon-20);
+  height: var(--vesta-icon-20);
   color: var(--vesta-label-2);
 }
 
@@ -483,45 +404,102 @@
 }
 
 [data-composer-card] [data-trigger-menu] [role='option'] > span[aria-hidden='true']:first-child svg {
-  width: 16px;
-  height: 16px;
+  width: var(--vesta-icon-20);
+  height: var(--vesta-icon-20);
 }
 
 /* The name, then the description (the span after the name). */
 [data-composer-card] [data-trigger-menu] [role='option'] > span:not([aria-hidden]) {
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 20px;
+  font-size: var(--vesta-fs-chrome);
+  font-weight: var(--vesta-fw-body);
+  line-height: var(--vesta-lh-chrome);
 }
 
 [data-composer-card] [data-trigger-menu] [role='option'] > span:not([aria-hidden]) ~ span {
-  font-weight: 400;
+  font-weight: var(--vesta-fw-caption);
   margin: 0;
   color: var(--vesta-label-3);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
   text-align: left;
 }
 
-/* The keyboard's current option and the pointer's: the theme's hover shade. */
+/* The keyboard's current option and the pointer's: the theme's hover shade. On touch DSH still marks its first option
+   current, which read as already chosen (06-ios P1-7): no shade there. */
 [data-composer-card] [data-trigger-menu] [role='option'][aria-selected='true'] {
-  background: var(--vesta-hover);
+  background-color: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--vesta-surface));
+}
+
+@media (pointer: coarse) {
+  [data-composer-card] [data-trigger-menu] [role='option'][aria-selected='true'] {
+    background-color: var(--vesta-surface);
+  }
+
+  [data-composer-card] [data-trigger-menu] [role='option'],
+  [role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'] {
+    padding-block: 0;
+  }
 }
 
 @media (hover: hover) {
   [data-composer-card] [data-trigger-menu] [role='option']:hover {
-    background: var(--vesta-hover);
+    background-color: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--vesta-surface));
   }
 }
 
+/* The washes are mixed over the row's own surface: the plain wash would replace it and show the sheet through. */
 [data-composer-card] [data-trigger-menu] [role='option']:active {
-  background: var(--vesta-pressed);
+  background-color: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--vesta-surface));
+  transition-duration: var(--vesta-dur-press);
+}
+
+/* ---- DSH's suggestion list: the folder rows and the path (the fallback's own corrections) ----
+   The theme draws these menus itself (composer/AddMenu.tsx); the rules in this part dress DSH's own list on a harness
+   where the theme's cannot mount. A folder row ends with DSH's "Browse folder", Tab key and arrow: they close the row
+   on its right instead of taking the description's line under the name, and the path above the list (DSH's nav of
+   crumbs) is drawn as the theme's breadcrumbs. */
+[data-composer-card] [data-trigger-menu] [role='option']:has(> span > [role='button']) {
+  grid-template-columns: var(--vesta-icon-20) minmax(0, 1fr) auto;
+}
+
+[data-composer-card] [data-trigger-menu] [role='option'] > span:not([aria-hidden]) ~ span:has(> [role='button']) {
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--vesta-space-8);
+  overflow: visible;
+}
+
+[data-composer-card] [data-trigger-menu] > nav {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--vesta-space-4);
+  min-height: var(--vesta-h-36);
+  padding: 0 var(--vesta-space-16);
+  box-shadow: inset 0 calc(-1 * var(--vesta-hairline)) 0 var(--vesta-separator);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+}
+
+[data-composer-card] [data-trigger-menu] > nav button {
+  color: var(--vesta-label-2);
+  font: inherit;
+}
+
+[data-composer-card] [data-trigger-menu] > nav button[aria-current] {
+  color: var(--vesta-label-1);
+  font-weight: var(--vesta-fw-semibold);
 }
 
 /* The + menu opened from an empty composer is a sheet, like the model and access pickers: a centred card over a dimmed
    screen on wide windows, a bottom sheet with a grabber on the phone. The / and @ lists (the composer then holds the
-   typed trigger) stay above the composer, where what is typed shows. The dimming is the card's own spread shadow;
-   a tap on it closes the menu, as any tap outside it does. */
+   typed trigger) stay above the composer, where what is typed shows. The dimming is the card's own spread shadow (the
+   scrim element cannot sit between the frame's layers and this sheet, which lives inside them); while it is open the
+   frame takes no pointer events (below), so a tap on the dim closes the menu and goes no further. */
 /* DSH keeps the docked composer seat on its own layer (will-change: transform), which would make the seat, not the
    screen, the box the sheet is placed in; while the sheet is open the seat gives up that hint. */
 [data-composer-seat]:has([data-composer-card] [data-trigger-menu]):not(:has([data-lexical-text])) {
@@ -531,25 +509,22 @@
 [data-composer-card]:not(:has([data-lexical-text])) [data-trigger-menu] {
   position: fixed;
   inset: 0;
-  z-index: 1000;
-  width: min(520px, calc(100vw - 48px));
+  z-index: var(--vesta-z-sheet);
+  width: min(520px, calc(100vw - var(--vesta-space-48)));
   height: fit-content;
-  max-height: min(720px, calc(100dvh - 96px)) !important;
+  max-height: min(720px, calc(100dvh - var(--vesta-space-48) * 2)) !important;
   margin: auto;
-  border-radius: 22px;
-  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45), 0 18px 50px rgba(0, 0, 0, 0.35);
-  animation: vesta-menu-pop var(--vesta-duration-slow, 0.38s) var(--vesta-ease-spring, cubic-bezier(0.2, 0.9, 0.3, 1)) both;
+  border-radius: var(--vesta-radius-menu);
+  background: var(--vesta-sheet);
+  box-shadow: var(--vesta-finish), 0 0 0 100vmax var(--dsw-alias-bg-mask-drop), var(--vesta-shadow-menu);
+  animation: vesta-menu-pop var(--vesta-dur-slow) var(--vesta-ease-spring) both;
 }
 
 [data-composer-card]:not(:has([data-lexical-text])) [data-trigger-menu] [role='listbox'] {
-  max-height: min(720px, calc(100dvh - 96px));
-  padding: 6px 16px 16px;
+  max-height: min(720px, calc(100dvh - var(--vesta-space-48) * 2));
+  padding: var(--vesta-space-8) var(--vesta-space-16) var(--vesta-space-16);
   overflow-y: auto;
   overscroll-behavior: contain;
-}
-
-[data-composer-card]:not(:has([data-lexical-text])) [data-trigger-menu] [role='option'] {
-  min-height: 52px;
 }
 
 @media (max-width: 767.98px) {
@@ -559,23 +534,24 @@
     max-height: min(72dvh, 640px) !important;
     margin: 0;
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    border-radius: 22px 22px 0 0;
-    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45), 0 -8px 30px rgba(0, 0, 0, 0.25);
+    border-radius: var(--vesta-radius-menu) var(--vesta-radius-menu) 0 0;
+    box-shadow: var(--vesta-finish), 0 0 0 100vmax var(--dsw-alias-bg-mask-drop), var(--vesta-shadow-sheet);
     animation-name: vesta-menu-rise;
   }
 
   [data-composer-card]:not(:has([data-lexical-text])) [data-trigger-menu]::before {
     content: '';
     display: block;
-    width: 38px;
-    height: 5px;
-    margin: 8px auto 2px;
-    border-radius: 3px;
-    background: var(--vesta-fill);
+    width: 36px;
+    height: 4px;
+    margin: var(--vesta-space-8) auto var(--vesta-space-4);
+    border-radius: var(--vesta-radius-full);
+    corner-shape: round;
+    background: var(--vesta-label-4);
   }
 
   [data-composer-card]:not(:has([data-lexical-text])) [data-trigger-menu] [role='listbox'] {
-    max-height: calc(min(72dvh, 640px) - 15px);
+    max-height: calc(min(72dvh, 640px) - var(--vesta-space-16));
     padding-top: 0;
   }
 }
@@ -585,55 +561,58 @@
 /* The panels the statistics under the composer open (DSH's session statistics and token usage, and the context ring's
    breakdown) are sheets like the composer's other menus: a centred card over a dimmed screen on wide windows, a bottom
    sheet with a grabber on the phone, a centred title, and the figures as one inset grouped list. DSH portals each panel
-   to the page's body as a non-modal dialog and closes it on Escape or a press outside it; the dimming is the card's own
-   spread shadow, so a press there closes it as before. They are found by their figure lists: the statistics'
+   to the page's body as a non-modal dialog and closes it on Escape or a press outside it; the dimming is the theme's
+   scrim (sheets/scrim.ts), so a press there closes it and goes no further. They are found by their figure lists: the statistics'
    `data-session-stats-details` and `data-session-stats-usage`, the context breakdown's rows (a colour swatch in each
    term). */
 body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) {
   inset: 0;
-  z-index: 1100;
-  width: min(520px, calc(100vw - 48px));
+  z-index: var(--vesta-z-sheet);
+  width: min(520px, calc(100vw - var(--vesta-space-48)));
   min-width: 0;
   max-width: none;
   height: fit-content;
-  max-height: min(720px, calc(100dvh - 96px));
+  max-height: min(720px, calc(100dvh - var(--vesta-space-48) * 2));
   margin: auto;
-  padding: 18px 16px 16px;
-  border-radius: 22px;
-  background: var(--vesta-raised);
+  padding: var(--vesta-space-20) var(--vesta-space-16) var(--vesta-space-16);
+  border-radius: var(--vesta-radius-menu);
+  background: var(--vesta-sheet);
   backdrop-filter: none;
   color: var(--vesta-label-1);
-  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45), 0 18px 50px rgba(0, 0, 0, 0.35);
-  font-size: 15px;
-  line-height: 20px;
-  animation: vesta-menu-pop var(--vesta-duration-slow, 0.38s) var(--vesta-ease-spring, cubic-bezier(0.2, 0.9, 0.3, 1)) both;
+  box-shadow: var(--vesta-finish), var(--vesta-shadow-menu);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+  animation: vesta-menu-pop var(--vesta-dur-slow) var(--vesta-ease-spring) both;
 }
 
 /* The statistics' title: the name over its total, centred. */
 body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > div:first-child:not(:has(> span:empty)) {
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  margin-bottom: 14px;
+  gap: 0;
+  margin-bottom: var(--vesta-space-12);
 }
 
 body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > div:first-child:not(:has(> span:empty)) > span:first-child {
-  gap: 6px;
+  gap: var(--vesta-space-8);
   color: var(--vesta-label-1);
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 22px;
+  font-size: var(--vesta-fs-headline);
+  font-weight: var(--vesta-fw-headline);
+  line-height: var(--vesta-lh-headline);
+  letter-spacing: var(--vesta-tr-headline);
 }
 
 body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > div:first-child:not(:has(> span:empty)) > span:first-child > svg {
-  width: 18px;
-  height: 18px;
+  width: var(--vesta-icon-20);
+  height: var(--vesta-icon-20);
 }
 
 body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > div:first-child:not(:has(> span:empty)) > span:last-child:not(:first-child) {
   color: var(--vesta-label-3);
-  font-size: 13px;
-  font-weight: 400;
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+  letter-spacing: var(--vesta-tr-caption);
 }
 
 body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > div[aria-hidden='true']:empty {
@@ -644,27 +623,30 @@ body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data
 body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > div:first-child:has(> span:empty) {
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0 5px;
-  margin-bottom: 12px;
+  gap: 0 var(--vesta-space-4);
+  margin-bottom: var(--vesta-space-12);
   color: var(--vesta-label-1);
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 22px;
+  font-size: var(--vesta-fs-headline);
+  font-weight: var(--vesta-fw-headline);
+  line-height: var(--vesta-lh-headline);
+  letter-spacing: var(--vesta-tr-headline);
 }
 
 body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > div:first-child:has(> span:empty) > span:last-child {
   flex-basis: 100%;
-  margin-top: 2px;
+  margin-top: 0;
   color: var(--vesta-label-3);
-  font-size: 13px;
-  font-weight: 400;
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+  letter-spacing: var(--vesta-tr-caption);
   text-align: center;
 }
 
 body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > div:nth-child(2):has(> div) {
-  height: 6px;
-  margin: 0 4px 14px;
-  border-radius: 3px;
+  height: var(--vesta-space-8);
+  margin: 0 var(--vesta-space-4) var(--vesta-space-16);
+  border-radius: var(--vesta-radius-xs);
 }
 
 /* The figures: one inset grouped list, a row per figure, its name left and value right. */
@@ -673,9 +655,10 @@ body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0;
   margin: 0;
-  padding: 0 14px;
+  padding: 0 var(--vesta-space-16);
   border-radius: var(--vesta-radius-card);
   background: var(--vesta-surface);
+  box-shadow: var(--vesta-finish);
   color: var(--vesta-label-1);
 }
 
@@ -688,9 +671,9 @@ body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data
 
 body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > dl :is(dt, dd) {
   margin: 0;
-  padding: 12px 0;
-  font-size: 15px;
-  line-height: 20px;
+  padding: var(--vesta-space-12) 0;
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
 }
 
 body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > dl dt {
@@ -698,7 +681,7 @@ body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data
 }
 
 body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > dl dd {
-  padding-left: 16px;
+  padding-left: var(--vesta-space-16);
   color: var(--vesta-label-2);
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -706,7 +689,7 @@ body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data
 
 body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > dl > :is(dt, div):not(:first-child),
 body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > dl > dt:not(:first-child) + dd {
-  border-top: 0.5px solid var(--vesta-separator);
+  border-top: var(--vesta-hairline) solid var(--vesta-separator);
 }
 
 body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > dl > div:not(:first-child) > :is(dt, dd) {
@@ -719,20 +702,21 @@ body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data
     width: 100%;
     max-height: min(72dvh, 640px);
     margin: 0;
-    padding: 0 16px max(16px, env(safe-area-inset-bottom, 0px));
-    border-radius: 22px 22px 0 0;
-    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45), 0 -8px 30px rgba(0, 0, 0, 0.25);
+    padding: 0 var(--vesta-space-16) max(var(--vesta-space-16), env(safe-area-inset-bottom, 0px));
+    border-radius: var(--vesta-radius-menu) var(--vesta-radius-menu) 0 0;
+    box-shadow: var(--vesta-finish), var(--vesta-shadow-sheet);
     animation-name: vesta-menu-rise;
   }
 
   body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child))::before {
     content: '';
     display: block;
-    width: 38px;
-    height: 5px;
-    margin: 8px auto 12px;
-    border-radius: 3px;
-    background: var(--vesta-fill);
+    width: 36px;
+    height: 4px;
+    margin: var(--vesta-space-8) auto var(--vesta-space-12);
+    border-radius: var(--vesta-radius-full);
+    corner-shape: round;
+    background: var(--vesta-label-4);
   }
 }
 
@@ -774,101 +758,539 @@ body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data
   }
 }
 
-/* ---- The ⋯ menus in the pickers' look  ----
+/* ---- The ⋯ menus in the pickers' look ----
    DSH's menus behind the chat header's ⋯ (More actions) and the views' ⋯ (More conversation views) are anchored
    popovers (data-menu-material, portaled to body). Opened from those two buttons they become the pickers' card: one inset
-   grouped list of 50px rows with hairlines, DSH's separators a gap between groups; on desktop centred over a dimmed
-   screen with a title, on the phone the bottom sheet the theme gives every DSH menu (Frame.module.css). Menus opened
-   elsewhere (a right click) stay where DSH anchors them. */
-body:is(:has(button[data-context-menu-trigger][aria-expanded='true']), :has(button[aria-label='More conversation views'][aria-expanded='true'])) > [data-menu-material] > [aria-hidden='true']:first-child {
+   grouped list of 44px rows with hairlines, DSH's separators a gap between groups; on desktop centred over the scrim
+   with a title, on the phone the bottom sheet the theme gives every DSH menu (Frame.module.css). Menus opened
+   elsewhere (a right click) stay where DSH anchors them. sheets/menus.ts tags the two (`data-vesta-card="actions"` or
+   `"views"`, from the expanded button) for as long as they are on the page, so the look holds through their exit,
+   when DSH has already cleared the button's aria-expanded. */
+body > [data-menu-material][data-vesta-card] > [aria-hidden='true']:first-child {
   display: none;
 }
 
-body:is(:has(button[data-context-menu-trigger][aria-expanded='true']), :has(button[aria-label='More conversation views'][aria-expanded='true'])) > [data-menu-material] {
-  background: var(--vesta-raised);
+body > [data-menu-material][data-vesta-card] {
+  background: var(--vesta-sheet);
   color: var(--vesta-label-1);
 }
 
-body:is(:has(button[data-context-menu-trigger][aria-expanded='true']), :has(button[aria-label='More conversation views'][aria-expanded='true'])) > [data-menu-material] [role='menuitem'] {
-  gap: 12px;
-  min-height: 50px;
-  padding: 0 14px;
+/* The one sheet row again: 44, the name 15/20, icon 20, hairlines. */
+body > [data-menu-material][data-vesta-card] [role='menuitem'] {
+  gap: var(--vesta-space-12);
+  min-height: var(--vesta-h-44);
+  padding: 0 var(--vesta-space-16);
   border-radius: 0;
   background: var(--vesta-surface);
   color: var(--vesta-label-1);
-  font-size: 15px;
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+  font-weight: var(--vesta-fw-body);
+}
+
+body > [data-menu-material][data-vesta-card] [role='menuitem'] > span {
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: inherit;
 }
 
 /* The group's rounded ends and its hairlines. */
-body:is(:has(button[data-context-menu-trigger][aria-expanded='true']), :has(button[aria-label='More conversation views'][aria-expanded='true'])) > [data-menu-material] :is(:first-child, [role='separator'] + *) > [role='menuitem'] {
-  border-top-left-radius: var(--vesta-radius-card, 16px);
-  border-top-right-radius: var(--vesta-radius-card, 16px);
+body > [data-menu-material][data-vesta-card] :is(:first-child, [role='separator'] + *) > [role='menuitem'] {
+  border-top-left-radius: var(--vesta-radius-card);
+  border-top-right-radius: var(--vesta-radius-card);
 }
 
-body:is(:has(button[data-context-menu-trigger][aria-expanded='true']), :has(button[aria-label='More conversation views'][aria-expanded='true'])) > [data-menu-material] :is(:last-child, :has(+ [role='separator']), :has(+ [data-slot='contextMenu.content']:empty)) > [role='menuitem'] {
-  border-bottom-left-radius: var(--vesta-radius-card, 16px);
-  border-bottom-right-radius: var(--vesta-radius-card, 16px);
+body > [data-menu-material][data-vesta-card] :is(:last-child, :has(+ [role='separator']), :has(+ [data-slot='contextMenu.content']:empty)) > [role='menuitem'] {
+  border-bottom-left-radius: var(--vesta-radius-card);
+  border-bottom-right-radius: var(--vesta-radius-card);
 }
 
-body:is(:has(button[data-context-menu-trigger][aria-expanded='true']), :has(button[aria-label='More conversation views'][aria-expanded='true'])) > [data-menu-material] :has(> [role='menuitem']) + :has(> [role='menuitem']) > [role='menuitem'] {
-  box-shadow: inset 0 0.5px 0 var(--vesta-separator);
+body > [data-menu-material][data-vesta-card] :has(> [role='menuitem']) + :has(> [role='menuitem']) > [role='menuitem'] {
+  box-shadow: inset 0 var(--vesta-hairline) 0 var(--vesta-separator);
 }
 
-body:is(:has(button[data-context-menu-trigger][aria-expanded='true']), :has(button[aria-label='More conversation views'][aria-expanded='true'])) > [data-menu-material] [role='separator'] {
-  height: 12px;
+body > [data-menu-material][data-vesta-card] [role='separator'] {
+  height: var(--vesta-space-12);
   margin: 0;
   background: transparent;
 }
 
 @media (hover: hover) {
-  body:is(:has(button[data-context-menu-trigger][aria-expanded='true']), :has(button[aria-label='More conversation views'][aria-expanded='true'])) > [data-menu-material] [role='menuitem']:hover {
-    background: color-mix(in srgb, var(--vesta-surface), var(--vesta-label-1) 6%);
+  body > [data-menu-material][data-vesta-card] [role='menuitem']:hover {
+    background: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--vesta-surface));
   }
 }
 
-body:is(:has(button[data-context-menu-trigger][aria-expanded='true']), :has(button[aria-label='More conversation views'][aria-expanded='true'])) > [data-menu-material] [role='menuitem'] svg {
-  width: 18px;
-  height: 18px;
+body > [data-menu-material][data-vesta-card] [role='menuitem']:active:not(:disabled):not([aria-disabled='true']) {
+  background: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--vesta-surface));
+}
+
+body > [data-menu-material][data-vesta-card] [role='menuitem'] svg {
+  width: var(--vesta-icon-20);
+  height: var(--vesta-icon-20);
   color: var(--vesta-label-2);
 }
 
 /* Desktop: centred, as the pickers, the page dimmed behind; a title over the list. */
 @media (min-width: 768px) {
-  body:is(:has(button[data-context-menu-trigger][aria-expanded='true']), :has(button[aria-label='More conversation views'][aria-expanded='true'])) > [data-menu-material] {
+  body > [data-menu-material][data-vesta-card] {
     position: fixed !important;
     inset: 0 !important;
-    width: min(420px, calc(100vw - 48px)) !important;
+    width: min(420px, calc(100vw - var(--vesta-space-48))) !important;
     min-width: 0 !important;
     height: fit-content !important;
     max-height: min(72vh, 560px) !important;
     margin: auto !important;
-    padding: 52px 16px 16px !important;
+    padding: 52px var(--vesta-space-16) var(--vesta-space-16) !important;
     overflow: auto;
     position-area: none !important;
     position-anchor: none !important;
     position-try: none !important;
     translate: none;
-    border-radius: 22px !important;
-    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.42), 0 18px 50px rgba(0, 0, 0, 0.35) !important;
+    border-radius: var(--vesta-radius-menu) !important;
+    box-shadow: var(--vesta-finish), var(--vesta-shadow-menu) !important;
   }
 
-  body:is(:has(button[data-context-menu-trigger][aria-expanded='true']), :has(button[aria-label='More conversation views'][aria-expanded='true'])) > [data-menu-material]::before {
+  body > [data-menu-material][data-vesta-card]::before {
     position: absolute;
-    top: 18px;
+    top: var(--vesta-space-16);
     left: 0;
     right: 0;
     color: var(--vesta-label-1);
-    font-size: 17px;
-    font-weight: 600;
-    line-height: 22px;
+    font-family: var(--vesta-font-display);
+    font-size: var(--vesta-fs-headline);
+    font-weight: var(--vesta-fw-headline);
+    line-height: var(--vesta-lh-headline);
+    letter-spacing: var(--vesta-tr-headline);
     text-align: center;
   }
 
-  body:has(button[data-context-menu-trigger][aria-expanded='true']) > [data-menu-material]::before {
+  body > [data-menu-material][data-vesta-card='actions']::before {
     content: 'Actions';
   }
 
-  body:has(button[aria-label='More conversation views'][aria-expanded='true']) > [data-menu-material]::before {
+  body > [data-menu-material][data-vesta-card='views']::before {
     content: 'More views';
+  }
+}
+
+/* ---- DSH's menus everywhere: every card DSH draws with its menu material (the ⋯ and
+   right-click menus, the composer's pickers, the dropdowns) on the theme's tokens. Solid raised grey, radius-lg (radius-md for DSH's compact menus), the menu shadow and the finish; rows 32 px with a
+   mouse and 44 px on touch, icons 16 and 20; separators as hairlines; destructive rows in an error ink that keeps
+   4.5:1 on the card and under the hover (tests/kit-contrast.spec.ts). It opens with a short scale and fade. The
+   rules sit at low specificity, so the ⋯ menus' card look above and the frame's phone sheets (frame/Frame.module.css)
+   still win where they apply. ---- */
+
+html [data-menu-material] {
+  --dsw-menu-backdrop-filter: none;
+  border-radius: var(--vesta-radius-menu);
+  box-shadow: var(--vesta-shadow-menu);
+  color: var(--vesta-label-1);
+}
+
+/* The finish (hairline edge, top highlight) sits on the material layer: it is the menu's ground, and an inset shadow on
+   the menu itself would be painted under it. */
+html [data-menu-material] > [aria-hidden='true']:first-child {
+  background: var(--vesta-raised);
+  box-shadow: var(--vesta-finish);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html [data-menu-material] :is([role='menuitem'], [role='menuitemradio'], [role='menuitemcheckbox']) {
+  min-height: var(--vesta-h-32);
+  gap: var(--vesta-space-8);
+  padding: 0 var(--vesta-space-8);
+  /* Inner corner = the card's corner minus its inset (DSH pads the card by 4 px). */
+  border-radius: calc(var(--vesta-radius-menu) - var(--vesta-space-4));
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+/* DSH sets the label's own size, line and weight; it follows the row here. */
+html [data-menu-material] :is([role='menuitem'], [role='menuitemradio'], [role='menuitemcheckbox']) > span:not([aria-hidden='true']) {
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: inherit;
+}
+
+/* Shortcut keys: captions, 4 apart. */
+html [data-menu-material] :is([role='menuitem'], [role='menuitemradio'], [role='menuitemcheckbox']) kbd {
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+html [data-menu-material] :is([role='menuitem'], [role='menuitemradio'], [role='menuitemcheckbox']) span:has(> kbd) {
+  gap: var(--vesta-space-4);
+}
+
+html [data-menu-material] :is([role='menuitem'], [role='menuitemradio'], [role='menuitemcheckbox']) svg {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+}
+
+html [data-menu-material] :is([role='menuitem'], [role='menuitemradio'], [role='menuitemcheckbox']):active:not(:disabled):not([aria-disabled='true']) {
+  background: var(--vesta-pressed);
+  transition-duration: var(--vesta-dur-press);
+}
+
+/* A chosen radio or check row: the label at 600 (its mark is DSH's). */
+html [data-menu-material] :is([role='menuitemradio'], [role='menuitemcheckbox'])[aria-checked='true'] {
+  font-weight: var(--vesta-fw-semibold);
+}
+
+html [data-menu-material] :is([role='menuitem'], [role='menuitemradio'], [role='menuitemcheckbox']):is(:disabled, [aria-disabled='true']) {
+  opacity: var(--vesta-disabled-opacity);
+}
+
+/* Separators: one hairline, inset like the rows' text. */
+html [data-menu-material] [role='separator'] {
+  height: var(--vesta-hairline);
+  margin: var(--vesta-space-4) var(--vesta-space-8);
+  background: var(--dsw-alias-border-l2);
+}
+
+/* Group captions ("Show", "Sort by", "Group by date"): the overline, as every section caption. */
+html [data-menu-material] [role='presentation']:not(:has([role='menuitem'], [role='menuitemradio'], [role='menuitemcheckbox'])) {
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-overline);
+  line-height: var(--vesta-lh-overline);
+  font-weight: var(--vesta-fw-overline);
+  letter-spacing: var(--vesta-tr-overline);
+  text-transform: uppercase;
+}
+
+/* Destructive rows (DSH marks them with its `danger` class): the error ink, softened towards the label so it keeps
+   4.5:1 on the card and on the hover wash in every palette; the hover stays the neutral wash. */
+html [data-menu-material] [role='menuitem'][class*='_danger'],
+html [data-menu-material] [role='menuitem'][class*='_danger'] svg,
+html [data-menu-material] [role='menuitem'][class*='_danger'] [aria-hidden='true'] {
+  color: color-mix(in srgb, var(--vesta-error) 65%, var(--vesta-label-1));
+}
+
+@media (hover: hover) {
+  html [data-menu-material] [role='menuitem'][class*='_danger']:hover:not(:disabled):not([aria-disabled='true']) {
+    background: var(--vesta-hover);
+  }
+}
+
+html [data-menu-material] [role='menuitem'][class*='_danger']:focus-visible:not(:disabled) {
+  background: var(--vesta-hover);
+}
+
+@media (pointer: coarse) {
+  html [data-menu-material] :is([role='menuitem'], [role='menuitemradio'], [role='menuitemcheckbox']) {
+    min-height: var(--vesta-target);
+    padding-inline: var(--vesta-space-12);
+    font-size: var(--vesta-fs-chrome);
+    line-height: var(--vesta-lh-chrome);
+    font-weight: var(--vesta-fw-body);
+  }
+
+  html [data-menu-material] :is([role='menuitem'], [role='menuitemradio'], [role='menuitemcheckbox']) svg {
+    width: var(--vesta-icon-20);
+    height: var(--vesta-icon-20);
+  }
+}
+
+/* The entrance: a short scale and fade from the anchor (03-motion), on wide screens; the phone's menus rise as sheets
+   (the frame). `scale` leaves DSH's own placement (translate, anchors) alone. */
+html:not(:has([data-vesta-phone])) [data-menu-material] {
+  transform-origin: top center;
+  animation: vesta-menu-in var(--vesta-dur-base) var(--vesta-ease-standard) both;
+}
+
+@keyframes vesta-menu-in { from { opacity: 0; scale: 0.98; } }
+
+/* On the phone DSH's menus are bottom sheets (the frame): their top strip drags them (sheets/drag.ts), their rows
+   still scroll. */
+@media (max-width: 767.98px) {
+  body:has([data-vesta-phone]) > [data-menu-material] {
+    touch-action: none;
+  }
+
+  body:has([data-vesta-phone]) > [data-menu-material] > :not([aria-hidden='true']) {
+    touch-action: pan-y;
+  }
+}
+
+/* ---- Toasts and tooltips on the tokens ---- */
+
+/* DSH's toast (a role="alert" banner): below the top safe area, the toast layer, radius-lg, the chrome body step and the
+   menu shadow. Its colours are DSH's toast tokens (theme/palettes.ts: dark in every palette); its timing stays DSH's. */
+[role='alert'][class*='_toast']:not([data-vesta-toast]) {
+  top: calc(env(safe-area-inset-top, 0px) + var(--vesta-space-12));
+  z-index: var(--vesta-z-toast);
+  gap: var(--vesta-space-8);
+  max-width: min(520px, calc(100vw - var(--vesta-space-32)));
+  min-height: var(--vesta-target);
+  box-sizing: border-box;
+  padding: var(--vesta-space-8) var(--vesta-space-16);
+  border-radius: var(--vesta-radius-lg);
+  box-shadow: var(--vesta-finish), var(--vesta-shadow-menu);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+  font-weight: var(--vesta-fw-body);
+}
+
+[role='alert'][class*='_toast']:not([data-vesta-toast]) button {
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+}
+
+/* Tooltips: radius-sm, the subhead step, a little more room, a faint float. */
+[role='tooltip'][class] {
+  padding: var(--vesta-space-4) var(--vesta-space-8);
+  border-radius: var(--vesta-radius-sm);
+  box-shadow: var(--vesta-finish), var(--vesta-shadow-float);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+}
+
+/* ---- Forced colours: the masked check and lock lose their background there; draw them in the system ink. ---- */
+@media (forced-colors: active) {
+  [role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'][aria-checked='true']::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  html [data-menu-material] {
+    border: 1px solid CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not(:has([data-vesta-phone])) [data-menu-material] {
+    animation: vesta-menu-fade var(--vesta-dur-base) linear both;
+  }
+
+  html [data-menu-material] :is([role='menuitem'], [role='menuitemradio'], [role='menuitemcheckbox']) {
+    transition: none;
+  }
+}
+
+@keyframes vesta-menu-fade { from { opacity: 0; } }
+
+/* ---- One sheet dialect: the theme-drawn DSH sheets take the kit Sheet's frame ----
+   Kit Sheet (kit/Sheet.module.css): a 36 by 4 grabber 8 px from the top, a header row with the title centred and a
+   28 px round Close on the right, radius-xl, the sheet shadow, the scrim behind; it rises in dur-slow with the spring and
+   leaves in dur-slow with the exit curve. The rules below bring DSH's sheets to the same frame. */
+
+/* The scrim (sheets/scrim.ts): one element behind every body-level sheet the theme draws, fading in as the kit Sheet's
+   backdrop does and out with the exit. While hidden it lingers for its fade, so the click that follows a press on it
+   still lands on it. */
+[data-vesta-scrim] {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--vesta-z-sheet) - 1);
+  background: var(--dsw-alias-bg-mask-drop);
+  opacity: 0;
+  visibility: hidden;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity var(--vesta-dur-slow) var(--vesta-ease-exit), visibility var(--vesta-dur-slow) step-end;
+}
+
+body:has([data-vesta-phone]):has(> [data-menu-material]:not([data-vesta-ghost]):not([data-menu-phase='dismiss']):not([data-vesta-leaving])) > [data-vesta-scrim],
+body:has(> [data-menu-material][data-vesta-card]:not([data-menu-phase='dismiss']):not([data-vesta-leaving])) > [data-vesta-scrim],
+body:has(> [role='dialog'] > dl[data-session-stats-details]) > [data-vesta-scrim],
+body:has(> [role='dialog'] > dl[data-session-stats-usage]) > [data-vesta-scrim],
+body:has(> [role='dialog'] > dl > div > dt > span[aria-hidden='true']:first-child) > [data-vesta-scrim] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--vesta-dur-base) var(--vesta-ease-standard), visibility var(--vesta-dur-base) step-start;
+}
+
+/* While one of those sheets (or the + sheet) is open, and until the click after a press on the dim has arrived, the
+   frame takes no pointer events: a tap on the dim reaches the scrim (or the page root behind the + sheet), never the
+   control drawn underneath (06-ios P0-2). The + sheet, which lives inside the frame, keeps them. */
+body:has([data-vesta-phone]):has(> [data-menu-material]:not([data-vesta-ghost])) [data-vesta-shell],
+body:has([data-vesta-phone]):has(> [data-menu-material]:not([data-vesta-ghost])) [data-vesta-shell] *,
+body:has(> [data-menu-material][data-vesta-card]) [data-vesta-shell],
+body:has(> [data-menu-material][data-vesta-card]) [data-vesta-shell] *,
+body:has(> [role='dialog'] > dl[data-session-stats-details]) [data-vesta-shell],
+body:has(> [role='dialog'] > dl[data-session-stats-details]) [data-vesta-shell] *,
+body:has(> [role='dialog'] > dl[data-session-stats-usage]) [data-vesta-shell],
+body:has(> [role='dialog'] > dl[data-session-stats-usage]) [data-vesta-shell] *,
+body:has(> [role='dialog'] > dl > div > dt > span[aria-hidden='true']:first-child) [data-vesta-shell],
+body:has(> [role='dialog'] > dl > div > dt > span[aria-hidden='true']:first-child) [data-vesta-shell] *,
+body:has([data-composer-card] [data-trigger-menu]):not(:has([data-composer-card] [data-lexical-text])) [data-vesta-shell],
+body:has([data-composer-card] [data-trigger-menu]):not(:has([data-composer-card] [data-lexical-text])) [data-vesta-shell] :not([data-trigger-menu], [data-trigger-menu] *),
+html[data-vesta-scrim-hold] [data-vesta-shell],
+html[data-vesta-scrim-hold] [data-vesta-shell] * {
+  pointer-events: none !important;
+}
+
+/* The + sheet itself (inside the frame) takes taps again: it would inherit the frame's none. */
+body:has([data-composer-card] [data-trigger-menu]) [data-vesta-shell] [data-trigger-menu] {
+  pointer-events: auto !important;
+}
+
+/* DSH's menus in the phone frame: the kit Sheet's shadow (the dim is the scrim now, not a spread shadow), above the
+   scrim, and the kit's grabber (36 by 4, 8 px from the top, fully round). */
+html body:has([data-vesta-phone]) > [data-menu-material] {
+  z-index: var(--vesta-z-sheet);
+  box-shadow: var(--vesta-shadow-sheet);
+}
+
+html body:has([data-vesta-phone]) > [data-menu-material]::before {
+  top: var(--vesta-space-8);
+  height: 4px;
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+}
+
+/* Their exit (03-motion P1-7): DSH removes a menu after an 80 ms fade, or at once. sheets/menus.ts puts an inert copy
+   in its place that leaves as the kit Sheet does; the menu itself hides as it starts to go. */
+html body:has([data-vesta-phone]) > [data-menu-material][data-menu-phase='dismiss']:not([data-vesta-ghost]) {
+  visibility: hidden;
+}
+
+html body > [data-menu-material][data-vesta-ghost] {
+  pointer-events: none;
+  animation: vesta-menu-exit var(--vesta-dur-slow) var(--vesta-ease-exit) forwards;
+}
+
+html body > [data-menu-material][data-vesta-ghost] > * {
+  animation: none;
+}
+
+@keyframes vesta-menu-exit { to { transform: translateY(100%); } }
+
+/* The Close button: the kit Sheet's (28 px round, a 44 px hit area, the fill with the finish, the bold cross), on the + sheet and the
+   statistics' panels (sheets/modal.ts adds it) and on the pickers (DSH's own, above). It sits in the header row: level
+   with the first section label on the + sheet, with the title elsewhere. */
+[data-vesta-sheet-close],
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) h2 + button[aria-label] {
+  --vesta-sheet-close: var(--vesta-h-28);
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: var(--vesta-sheet-close);
+  height: var(--vesta-sheet-close);
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  background: var(--vesta-fill);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-2);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), transform var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) h2 + button[aria-label] svg {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+}
+
+[data-vesta-sheet-close] {
+  position: absolute;
+  top: var(--vesta-space-12);
+  right: var(--vesta-space-12);
+  z-index: 1;
+}
+
+[data-vesta-sheet-close]::before {
+  content: '';
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+[data-vesta-sheet-close]::after,
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) h2 + button[aria-label]::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--vesta-sheet-close) - var(--vesta-target)) / 2);
+}
+
+@media (hover: hover) {
+  [data-vesta-sheet-close]:hover,
+  [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) h2 + button[aria-label]:hover {
+    background: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--vesta-fill));
+    color: var(--vesta-label-1);
+  }
+}
+
+[data-vesta-sheet-close]:active,
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) h2 + button[aria-label]:active {
+  background: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--vesta-fill));
+  transform: scale(var(--vesta-press-scale));
+  transition-duration: var(--vesta-dur-press);
+}
+
+[data-vesta-sheet-close]:focus-visible {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: var(--vesta-focus-offset);
+}
+
+/* The + list while typing (/ or @) is not a sheet: no Close. */
+[data-composer-card] [data-trigger-menu] > [data-vesta-sheet-close] {
+  display: none;
+}
+
+[data-composer-card]:not(:has([data-lexical-text])) [data-trigger-menu] > [data-vesta-sheet-close] {
+  display: grid;
+}
+
+/* The statistics' title is centred: room for the Close on both sides. */
+body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > div:first-child {
+  padding-inline: var(--vesta-space-32);
+}
+
+body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > [data-vesta-sheet-close] {
+  top: var(--vesta-space-16);
+}
+
+@media (max-width: 767.98px) {
+  /* Level with the title under the grabber. */
+  body > [role='dialog']:is(:has(> dl[data-session-stats-details]), :has(> dl[data-session-stats-usage]), :has(> dl > div > dt > span[aria-hidden='true']:first-child)) > [data-vesta-sheet-close] {
+    top: calc(var(--vesta-space-24) + var(--vesta-lh-headline) / 2 - var(--vesta-sheet-close) / 2);
+  }
+
+  /* Level with the + sheet's first section label, under the grabber. */
+  [data-composer-card]:not(:has([data-lexical-text])) [data-trigger-menu] > [data-vesta-sheet-close] {
+    top: calc(var(--vesta-space-16) + var(--vesta-space-12) + var(--vesta-lh-subhead) / 2 - var(--vesta-sheet-close) / 2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-vesta-scrim] {
+    transition-timing-function: linear;
+  }
+
+  html body > [data-menu-material][data-vesta-ghost] {
+    animation: vesta-menu-fade-out var(--vesta-dur-base) linear forwards;
+  }
+
+  [data-vesta-sheet-close],
+  [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) h2 + button[aria-label] {
+    transition: none;
+  }
+
+  [data-vesta-sheet-close]:active,
+  [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) h2 + button[aria-label]:active {
+    transform: none;
+  }
+}
+
+@keyframes vesta-menu-fade-out { to { opacity: 0; } }
+
+@media (forced-colors: active) {
+  [data-vesta-sheet-close]::before {
+    forced-color-adjust: none;
+    background: ButtonText;
   }
 }

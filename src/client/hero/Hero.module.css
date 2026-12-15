@@ -1,5 +1,10 @@
-/* The new-chat screen: the date, the greeting or the folder, and cards, centred over DSH's
-   composer, which sits at the bottom on every screen size, where it stays once the chat starts. */
+/* The new-chat screen, the "lit hearth": the date as an
+   overline, a very large rounded greeting in solid ink and a quiet prompt (or the folder and its count), then
+   the Now strip as rich cards and the starters as a two-by-two grid of cards, all on the one column the conversation
+   and the composer share (--vesta-column) and set from its left edge, over DSH's composer. The composer sits at the
+   bottom on every screen size, where it stays once the chat starts.
+   Every length is on the 4px grid and every text style is a role of the type table (theme/palettes.ts). The accent
+   appears only as life: the greeting's ember and the pilot light of a running chat. */
 .hero {
   position: relative;
   display: flex;
@@ -7,6 +12,13 @@
   min-height: 0;
   flex-direction: column;
   container-type: inline-size;
+
+  /* The column: the shared width, centred, never closer than 16px to the pane's edge. hero/layout.ts replaces the two
+     insets with the composer card's measured edges (DSH's scroll body keeps a scrollbar gutter, so the card is not
+     exactly centred in the pane), which is what puts the greeting, the cards and the composer on one left edge. */
+  --hero-inset: max(var(--vesta-space-16), calc((100% - var(--vesta-column, 720px)) / 2));
+  /* The finish of every raised surface: a hairline edge and a 1px top inner highlight, drawn inset. */
+  --hero-finish: var(--vesta-finish, inset 0 0 0 var(--vesta-hairline, 1px) var(--vesta-edge, var(--vesta-float-edge)), inset 0 1px 0 var(--vesta-highlight, rgba(255, 255, 255, 0.04)));
 }
 
 /* The screen floats over DSH's chat body, so the body keeps its full height: menus that open above the composer (the
@@ -21,210 +33,692 @@
   z-index: 1;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  justify-content: safe center;
-  gap: 6px;
-  padding: 56px 24px 0;
+  align-items: stretch;
+  padding: var(--vesta-space-24) var(--vesta-hero-column-right, var(--hero-inset)) 0 var(--vesta-hero-column-left, var(--hero-inset));
   overflow: hidden;
-  text-align: center;
+  text-align: left;
   pointer-events: none;
+  --vesta-qa-exempt: "the side padding is the composer card's measured edges (hero/layout.ts), which is what puts this screen on the column";
 }
 
+/* The block rests a little above the middle of the free height (38 : 62), so the screen does not read as a void
+   between the greeting and the composer; when the content needs the whole height the two spacers give way. */
+.greeting::before,
+.greeting::after {
+  content: '';
+  flex: 38 1 0;
+  min-height: 0;
+}
+
+.greeting::after {
+  flex-grow: 62;
+}
+
+.greeting > * {
+  flex: none;
+  max-width: 100%;
+}
+
+/* The configured mark, lit: a soft, still glow behind it. It blooms once, the first time the screen shows. */
+.mark {
+  position: relative;
+  display: grid;
+  width: var(--vesta-space-64);
+  height: var(--vesta-space-64);
+  margin-bottom: var(--vesta-space-24);
+  place-items: center;
+}
+
+.mark::before {
+  position: absolute;
+  inset: calc(var(--vesta-space-48) * -1);
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  background: radial-gradient(closest-side, var(--vesta-pilot-glow), transparent);
+  content: '';
+  opacity: 0.5;
+}
+
+.mark > img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.mark[data-bloom]::before {
+  animation: bloom var(--vesta-dur-linger) var(--vesta-ease-standard) both;
+}
+
+@keyframes bloom {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  60% {
+    opacity: 0.8;
+    transform: scale(1.06);
+  }
+
+  to {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+}
+
+/* The date: an overline (11/16, 600, 0.08em, capitals), as every section caption. */
 .date {
-  margin: 0;
+  margin: 0 0 var(--vesta-space-8);
   color: var(--vesta-label-3);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: var(--vesta-fs-overline);
+  font-weight: var(--vesta-fw-overline, 600);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--vesta-lh-overline);
+  letter-spacing: var(--vesta-tr-overline, 0.08em);
   text-transform: uppercase;
 }
 
+/* The greeting and a folder's name: title-1 (28/36, 700, -0.02em) in the rounded face. */
 .title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  max-width: 100%;
   margin: 0;
   color: var(--vesta-label-1);
-  font-family: var(--vesta-font-display, inherit);
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-family: var(--vesta-font-rounded, var(--vesta-font-display, inherit));
+  font-size: var(--vesta-fs-title-1);
+  font-weight: var(--vesta-fw-title-1, 700);
+  line-height: var(--vesta-lh-title-1);
+  letter-spacing: var(--vesta-tr-title-1, -0.02em);
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
+/* The greeting in solid ink. */
+.ember {
+  display: inline-block;
+  color: var(--vesta-label-1);
+}
+
+@media (forced-colors: active) {
+  .ember {
+    background: none;
+    color: CanvasText;
+    -webkit-text-fill-color: currentColor;
+  }
+
+  .mark::before {
+    display: none;
+  }
+}
+
+.prompt {
+  margin: var(--vesta-space-8) 0 0;
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-callout);
+  line-height: var(--vesta-lh-callout);
+}
+
+/* In a folder: its tile where the mark stands (neutral: the accent is not for folders), its name, its count. */
 .folderTile {
   display: grid;
-  flex: none;
-  width: 36px;
-  height: 36px;
+  width: var(--vesta-space-48);
+  height: var(--vesta-space-48);
+  margin-bottom: var(--vesta-space-16);
   place-items: center;
-  border-radius: 30%;
+  border-radius: var(--vesta-radius-lg);
   corner-shape: var(--dsw-corner-shape, round);
-  background: var(--vesta-accent-soft);
-  color: var(--vesta-accent-text);
-  font-size: 19px;
-}
-
-.pill {
-  display: inline-flex;
-  align-items: center;
-  height: 26px;
-  margin-top: 4px;
-  padding: 0 10px;
-  border-radius: 9px;
   background: var(--vesta-fill);
   color: var(--vesta-label-2);
-  font-size: 12.5px;
+  font-size: var(--vesta-icon-24);
 }
 
-/* Up to six cards in rows of three; on a narrow chat four, in two columns. */
+.count {
+  margin: var(--vesta-space-8) 0 0;
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-callout);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--vesta-lh-callout);
+}
+
+/* The strips: an overline label on the column's left edge, then the cards. The Now strip (what is in motion) stands
+   above the starters. */
+.stripLabel {
+  width: 100%;
+  margin: var(--vesta-space-32) 0 var(--vesta-space-8);
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-overline);
+  font-weight: var(--vesta-fw-overline, 600);
+  line-height: var(--vesta-lh-overline);
+  letter-spacing: var(--vesta-tr-overline, 0.08em);
+  text-transform: uppercase;
+}
+
+/* Up to three rich cards on the starters' two-column grid, so the two strips line up; an odd one out (one card, or
+   the first of three) takes the whole row. On a narrow chat they stack as rows. */
 .cards {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 214px));
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--vesta-space-12);
   width: 100%;
-  max-width: 662px;
-  margin-top: 20px;
-  justify-content: center;
+  margin-top: var(--vesta-space-32);
   pointer-events: auto;
+}
+
+.cards > :first-child:nth-last-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.stripLabel + .cards {
+  margin-top: 0;
+}
+
+/* The starters: a two-by-two grid of cards (one starter alone takes the row). */
+.starters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--vesta-space-12);
+  width: 100%;
+  margin-top: var(--vesta-space-32);
+  pointer-events: auto;
+}
+
+.starters:not(:has(> :nth-child(2))) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Under the Now strip the starters sit closer: one block of things to do. */
+.cards + .starters {
+  margin-top: var(--vesta-space-16);
 }
 
 .cards[hidden],
 .card[hidden],
-:global(html[data-vesta-keyboard]) .cards {
+.starters[hidden],
+.starter[hidden],
+.reading[hidden],
+.stripLabel:has(+ .cards[hidden]),
+.extraGroup:has(.readingsRow[hidden]),
+:global(html[data-vesta-keyboard]) :is(.cards, .starters, .stripLabel, .extra) {
   display: none;
 }
 
-.card {
+/* A card, Now or starter alike: the surface with the finish, the lg radius, 16px of padding all round, and the five
+   states every control has (hover +4%, pressed +8% with the press scale, the 2px focus ring at 2px). The wash is a
+   layer over the card, so the surface (and a running card's warmth) stays under it. A card is a surface, not a
+   control: its height is its padding plus its content (72px with a mouse), not one of the control heights. */
+.card,
+.starter {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  align-items: center;
+  gap: var(--vesta-space-12);
   min-width: 0;
-  padding: 12px 14px 13px;
+  padding: var(--vesta-space-16);
   border: 0;
-  border-radius: 16px;
+  border-radius: var(--vesta-radius-lg);
   corner-shape: var(--dsw-corner-shape, round);
   background: var(--vesta-surface);
+  box-shadow: var(--hero-finish);
   color: var(--vesta-label-1);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--vesta-duration-fast, 0.15s) ease;
+  transition: transform var(--vesta-dur-press, var(--vesta-dur-fast)) var(--vesta-ease-standard);
+  --vesta-qa-exempt: "a card is a surface, not a control: its height is 16px of padding around its content";
 }
 
+:is(.card, .starter)::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  corner-shape: inherit;
+  background-color: var(--hero-wash, transparent);
+  content: '';
+  pointer-events: none;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+/* One set of states for everything that can be pressed here: a card, a starter and a plugin's reading (below). */
 @media (hover: hover) {
-  .card:hover {
-    background: color-mix(in srgb, var(--vesta-surface), var(--vesta-label-1) 6%);
+  :is(.card, .starter, button.reading):hover {
+    --hero-wash: var(--vesta-hover);
   }
 }
 
-.card:focus-visible {
-  outline: 2px solid var(--vesta-accent);
-  outline-offset: 2px;
+:is(.card, .starter, button.reading):active {
+  --hero-wash: var(--vesta-pressed);
 }
 
-.cardHead {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  color: var(--vesta-label-3);
-  font-size: 12.5px;
-  font-weight: 600;
+/* The press scale is for cards; a reading is a cell of a surface, as a row of a list, and stays still. */
+:is(.card, .starter):active {
+  transform: scale(var(--vesta-press-scale, 0.98));
 }
 
-.tile {
+:is(.card, .starter):focus-visible {
+  outline: var(--vesta-focus-width, 2px) solid var(--vesta-focus);
+  outline-offset: var(--vesta-focus-offset, 2px);
+}
+
+/* A card's lead: its kind's icon, or the pilot light, in a quiet circle. The icon is the 20px size of every row and
+   composer icon; the circle is 40px on every card at every width. Neutral at rest (the accent is for what is alive,
+   and four amber circles would spend it on things that only wait). */
+.lead,
+.starterIcon {
   display: grid;
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: var(--vesta-space-40);
+  height: var(--vesta-space-40);
   place-items: center;
-  border-radius: 30%;
-  corner-shape: var(--dsw-corner-shape, round);
+  border-radius: var(--vesta-radius-full);
+  /* A circle in every browser: Chromium would otherwise draw the page's squircle corner here. */
+  corner-shape: round;
   background: var(--vesta-fill);
   color: var(--vesta-label-2);
-  font-size: 14px;
+  font-size: var(--vesta-icon-20);
 }
 
-.kind {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.when {
-  flex: none;
-  margin-left: auto;
-  color: var(--vesta-label-3);
-  font-weight: 500;
-}
-
-.live {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  margin-left: auto;
-  border-radius: 50%;
-  background: var(--vesta-accent);
-  box-shadow: 0 0 0 4px var(--vesta-accent-soft);
-}
-
-.cardTitle,
-.cardSub {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cardTitle {
-  font-size: 14.5px;
-}
-
-.cardSub {
-  color: var(--vesta-label-3);
-  font-size: 12.5px;
-}
-
-/* The kinds, told apart by their tile: the accent for a running chat, green for a job, blue for a task. */
-.card[data-kind='running'] .tile {
+.card[data-kind='running'] .lead {
   background: var(--vesta-accent-soft);
   color: var(--vesta-accent-text);
 }
 
-.card[data-kind='running'] .kind {
+.cardText,
+.starterText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--vesta-space-4);
+  min-width: 0;
+}
+
+/* The title: body (15/20, 400; the phone's 17/24 on a narrow chat, below). */
+.cardTitle,
+.starterTitle {
+  overflow: hidden;
+  font-size: var(--vesta-fs-callout);
+  font-weight: var(--vesta-fw-body, 400);
+  line-height: var(--vesta-lh-callout);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The line under it: caption (12/16, 400, 0.01em, figures of one width). */
+.cardMeta,
+.starterDesc {
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  font-weight: var(--vesta-fw-caption, 400);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption, 0.01em);
+}
+
+.cardMeta {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.state,
+.detail,
+.starterDesc {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The state always shows whole; its detail (the folder, the chat, how it repeats) gives way first. */
+.state {
+  flex: 0 1 auto;
+}
+
+.detail {
+  flex: 0 9999 auto;
+}
+
+.when {
+  flex: none;
+}
+
+/* The parts follow one another after a middle dot; a part alone needs none. */
+.cardMeta > * + *::before {
+  margin: 0 var(--vesta-space-4);
+  content: '\00b7';
+}
+
+/* A running chat: the card itself is warm, and its pilot light breathes. */
+.card[data-kind='running'] {
+  background: linear-gradient(var(--vesta-accent-soft), var(--vesta-accent-soft)), var(--vesta-surface);
+}
+
+.card[data-kind='running'] .state {
   color: var(--vesta-accent-text);
+  font-weight: 600;
 }
 
-.card[data-kind='job'] .tile {
-  background: var(--vesta-done-soft);
-  color: var(--vesta-done);
+/* The pilot light of a running chat: a steady ember with a slow breath around it. Only the first one breathes, so one
+   warm thing moves on the screen however many chats run. */
+.pilot {
+  position: relative;
+  flex: none;
+  width: var(--vesta-space-12);
+  height: var(--vesta-space-12);
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  background: var(--vesta-pilot);
 }
 
-.card[data-kind='task'] .tile {
-  background: color-mix(in srgb, var(--vesta-info) 16%, transparent);
-  color: var(--vesta-info);
+.pilot::after {
+  position: absolute;
+  inset: calc(var(--vesta-space-4) * -1);
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  background: var(--vesta-pilot-glow);
+  content: '';
+  opacity: 0.5;
 }
 
-@container (max-width: 640px) {
+.card:first-child .pilot::after {
+  animation: breathe calc(var(--vesta-dur-linger) * 3) var(--vesta-ease-standard) infinite alternate;
+}
+
+@keyframes breathe {
+  from {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+
+  to {
+    opacity: 0.7;
+    transform: scale(1.15);
+  }
+}
+
+/* Other plugins' readings (extra.tsx): each group a caption and ONE surface under the theme's own cards, divided into
+   cells by hairlines. Readings are quieter than things to open: no lead circle, the name a caption, the value the body
+   line, a 16px glyph. One row at every width: the cells share the column while each keeps its minimum, and the row
+   scrolls sideways when they cannot (a narrow chat), so no reading leaves the screen. The wrapper takes no pointer:
+   only the surface does, as on the other strips. */
+.extra {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+/* The surface: the card's own (fill, lg radius), its finish drawn over the cells so a cell's wash never paints the
+   edge out, as every grouped list. */
+.readings {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--vesta-radius-lg);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-surface);
+  pointer-events: auto;
+}
+
+.readings::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  corner-shape: inherit;
+  box-shadow: var(--hero-finish);
+  content: '';
+  pointer-events: none;
+}
+
+.readingsRow {
+  display: grid;
+  /* The minimum keeps a short value whole; six cells of it fill the column. */
+  grid-auto-columns: minmax(var(--home-reading-min, 120px), 1fr);
+  grid-auto-flow: column;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.readingsRow::-webkit-scrollbar {
+  display: none;
+}
+
+/* A cell: 12px above and below, 16px at the sides (a card's own padding), its three lines 4px apart. A cell is part
+   of a surface, as a row of a grouped list: it takes the wash, never the press scale. */
+.reading {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--vesta-space-4);
+  min-width: 0;
+  padding: var(--vesta-space-12) var(--vesta-space-16);
+  border: 0;
+  border-radius: var(--vesta-radius-lg);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: transparent;
+  color: var(--vesta-label-1);
+  font: inherit;
+  text-align: left;
+  scroll-snap-align: start;
+  --vesta-qa-exempt: "a reading is a cell of a surface, not a control: its height is 12px of padding around its three lines";
+}
+
+/* The hairline between two cells, the full height of the surface. */
+.reading + .reading::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--vesta-hairline, 1px);
+  background: var(--vesta-separator);
+  content: '';
+}
+
+button.reading {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The wash (the cards' own hover and pressed values, above) sits 4px inside the cell with the md radius, so the
+   hairlines and the surface's edge stay clear of it. */
+button.reading::after {
+  position: absolute;
+  inset: var(--vesta-space-4);
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background-color: var(--hero-wash, transparent);
+  content: '';
+  pointer-events: none;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+/* The ring sits inside the cell, on the wash's line: the surface clips anything outside it. */
+button.reading:focus-visible {
+  outline: var(--vesta-focus-width, 2px) solid var(--vesta-focus);
+  outline-offset: calc(var(--vesta-space-4) * -1);
+}
+
+/* The name and its glyph: caption (12/16, 400, 0.01em), the glyph at the line's end in the 16px meta size. */
+.readingHead {
+  display: flex;
+  align-items: center;
+  gap: var(--vesta-space-8);
+  min-width: 0;
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  font-weight: var(--vesta-fw-caption, 400);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption, 0.01em);
+}
+
+.readingTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.readingGlyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  font-size: var(--vesta-icon-16);
+}
+
+/* The value: body (15/20, 400; the phone's 17/24 on a narrow chat, below), figures of one width. The cell's minimum
+   width keeps a short value whole; one that is too long ends in an ellipsis inside its cell. */
+.readingValue {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--vesta-fs-callout);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--vesta-fw-body, 400);
+  line-height: var(--vesta-lh-callout);
+  white-space: nowrap;
+}
+
+/* The detail: caption; the first to give way. Its line stays when another cell of the group has one. */
+.readingDetail {
+  min-height: var(--vesta-lh-caption);
+  overflow: hidden;
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--vesta-fw-caption, 400);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption, 0.01em);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A share: a 32 by 4 bar, the used part in the secondary label colour over the quiet fill. A bar, not a ring: an open
+   ring at this size reads as something loading, and bars of one length compare at a glance. Decorative; the number is
+   in the cell's text. */
+.meter {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--vesta-space-32);
+  height: var(--vesta-space-4);
+  overflow: hidden;
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  background: var(--vesta-fill);
+}
+
+.meter::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--home-reading-share, 0) * 100%);
+  border-radius: inherit;
+  corner-shape: round;
+  background: var(--home-reading-tone, var(--vesta-label-2));
+  content: '';
+}
+
+/* Something to look at: the warning colour on the glyph and the value, as a state is shown everywhere. */
+.reading[data-tone='attention'] {
+  --home-reading-tone: var(--vesta-warn);
+}
+
+.reading[data-tone='critical'] {
+  --home-reading-tone: var(--vesta-error);
+}
+
+.reading:is([data-tone='attention'], [data-tone='critical']) :is(.readingGlyph, .readingValue) {
+  color: var(--home-reading-tone);
+}
+
+.reading:is([data-tone='attention'], [data-tone='critical']) .readingValue {
+  font-weight: 600;
+}
+
+/* Desktop and wide panes: the greeting at its large cut (48/56), a folder's name at the display size (34/40). */
+@container (min-width: 641px) {
+  .greeting {
+    padding-top: var(--vesta-space-48);
+  }
+
+  .title {
+    font-size: var(--vesta-fs-display);
+    font-weight: var(--vesta-fw-display, 700);
+    line-height: var(--vesta-lh-display);
+    letter-spacing: var(--vesta-tr-display, -0.022em);
+  }
+
+  .greeting[data-scope='top'] .title {
+    font-size: var(--vesta-fs-greeting, var(--vesta-space-48));
+    line-height: var(--vesta-lh-greeting, 56px);
+    letter-spacing: var(--vesta-tr-title-1, -0.02em);
+  }
+}
+
+/* A narrow chat (the phone): the Now cards stack as full-width rows; the starters stay two by two, each with its icon
+   above its text so the title has the card's whole width, and the title and its line may take two lines. */
+@container (max-width: 520px) {
+  /* Body is 17/24 on the phone. */
+  .prompt,
+  .count,
+  .cardTitle,
+  .starterTitle {
+    font-size: var(--vesta-fs-body);
+    line-height: var(--vesta-lh-body);
+  }
+
   .cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-width: 460px;
-    gap: 8px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--vesta-space-8);
   }
 
-  .cards > :nth-child(n + 5) {
-    display: none;
+  .starters {
+    gap: var(--vesta-space-8);
   }
 
-  /* The time takes the kind's place: the tile's colour already says which kind it is. */
-  .card:is([data-kind='task'], [data-kind='recent']) .kind {
-    display: none;
+  /* Readings: the value at the phone's body size, so a cell needs more room; the row scrolls sideways, the next cell
+     peeking in. */
+  .readingValue {
+    font-size: var(--vesta-fs-body);
+    line-height: var(--vesta-lh-body);
   }
 
-  .card:is([data-kind='task'], [data-kind='recent']) .when {
-    margin-left: 0;
+  .readingsRow {
+    --home-reading-min: 152px;
+  }
+
+  .starters:has(> :nth-child(2)) > .starter {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--vesta-space-8);
+  }
+
+  .starters:has(> :nth-child(2)) .starterText {
+    flex: none;
+    width: 100%;
+  }
+
+  .starters:has(> :nth-child(2)) :is(.starterTitle, .starterDesc) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark[data-bloom]::before,
+  .card:first-child .pilot::after {
+    animation: none;
+  }
+
+  .card,
+  .starter,
+  :is(.card, .starter)::after,
+  button.reading::after {
+    transition: none;
+  }
+
+  :is(.card, .starter):active {
+    transform: none;
   }
 }
 
@@ -235,16 +729,17 @@
   flex-direction: column;
 }
 
-/* DSH centres its blank home with `.root[data-phase='hero'].scrollBody` (weight 0,3,0); this selector weighs 0,4,0,
-   so the composer goes to the bottom whatever the stylesheet order. */
-.hero .body > [data-conversation-scroll][data-conversation-scroll] {
+/* DSH centres its blank home with `.root[data-phase='hero'] .scrollBody` (weight 0,3,0); this selector weighs 0,4,0,
+   so the composer goes to the bottom whatever the stylesheet order. A descendant, not a child: stock DSH puts a layer
+   between the frame's children and its scroll body. */
+.hero .body [data-conversation-scroll][data-conversation-scroll] {
   justify-content: flex-end;
 }
 
 /* The harness gives the centered hero 32px of bottom padding. When typing on
-   New chat, keep just enough space for the enlarged bubble and its focus marks. */
+   New chat, keep just enough space for the enlarged bubble and its focus glow. */
 :global(html[data-vesta-keyboard]) .hero [data-composer-seat] [class*='_composerHero']:has([data-composer-input]:focus) {
-  padding-bottom: 10px;
+  padding-bottom: var(--vesta-space-12);
 }
 
 /* While a composer menu is open (the add menu, a command list), the screen steps aside for it. */

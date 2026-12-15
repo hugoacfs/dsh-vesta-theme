@@ -12,33 +12,116 @@
   box-sizing: border-box;
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: var(--vesta-z-sticky);
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 52px;
-  padding: 0 12px;
+  gap: var(--vesta-space-8);
+  height: calc(var(--vesta-h-44) + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) var(--vesta-space-12) 0;
   background: var(--vesta-canvas);
-  border-bottom: 0.5px solid var(--vesta-separator);
+  border-bottom: var(--vesta-hairline) solid var(--vesta-separator);
 }
 
-.barTitle { flex: 1; font-size: 16px; font-weight: 600; text-align: center; }
+.barTitle { flex: 1; font-size: var(--vesta-fs-headline); line-height: var(--vesta-lh-headline); font-weight: var(--vesta-fw-headline); letter-spacing: var(--vesta-tr-headline); text-align: center; }
 
 .content {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 28px;
-  max-width: 720px;
+  gap: var(--vesta-space-32);
+  max-width: var(--vesta-column);
   margin: 0 auto;
-  padding: 12px 16px 60px;
+  padding: var(--vesta-space-12) var(--vesta-space-16) var(--vesta-space-64);
 }
 
-.block { display: flex; flex-direction: column; gap: 12px; }
-.wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.live { display: flex; align-items: center; gap: 10px; font-size: 14px; }
-.counter { margin-left: auto; font-size: 12.5px; color: var(--vesta-label-3); font-variant-numeric: tabular-nums; }
-.icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
-.iconCell { display: grid; place-items: center; height: 44px; border-radius: 10px; background: var(--vesta-surface); color: var(--vesta-label-2); }
-.gap { height: 14px; }
-.check { color: var(--vesta-accent); font-size: 17px; }
+.block { display: flex; flex-direction: column; gap: var(--vesta-space-12); }
+.wrap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--vesta-space-12); }
+
+.sample { display: flex; flex-direction: column; gap: var(--vesta-space-8); }
+
+.sampleLabel {
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-overline);
+  line-height: var(--vesta-lh-overline);
+  font-weight: var(--vesta-fw-overline);
+  letter-spacing: var(--vesta-tr-overline);
+  text-transform: uppercase;
+}
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--vesta-space-12); }
+
+.live { display: flex; align-items: center; gap: var(--vesta-space-12); font-size: var(--vesta-fs-chrome); line-height: var(--vesta-lh-chrome); }
+.counter { margin-left: auto; font-size: var(--vesta-fs-caption); line-height: var(--vesta-lh-caption); letter-spacing: var(--vesta-tr-caption); color: var(--vesta-label-3); font-variant-numeric: tabular-nums; }
+.icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: var(--vesta-space-8); }
+.iconCell { display: grid; place-items: center; height: var(--vesta-h-44); border-radius: var(--vesta-radius-md); background: var(--vesta-surface); color: var(--vesta-label-2); }
+.gap { height: var(--vesta-space-12); }
+.check { color: var(--vesta-label-1); font-size: var(--vesta-icon-20); }
+
+.field {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--vesta-target);
+  padding: 0 var(--vesta-space-12);
+  border: none;
+  border-radius: var(--vesta-radius-md);
+  background: var(--vesta-surface);
+  box-shadow: inset 0 0 0 1px var(--vesta-control-edge);
+  color: var(--vesta-label-1);
+  font: inherit;
+  transition: box-shadow var(--vesta-dur-fast) var(--vesta-ease-standard);
+  /* 16 px or more: iOS does not zoom into the field. */
+  font-size: var(--vesta-fs-body);
+}
+
+/* A text field's focus: the accent hairline and the soft glow, never a ring. */
+.field:focus-visible { outline: none; box-shadow: var(--vesta-field-focus); }
+
+.actions { display: flex; gap: var(--vesta-space-8); margin-top: var(--vesta-space-16); }
+.note { margin: 0 0 var(--vesta-space-4); color: var(--vesta-label-2); font-size: var(--vesta-fs-chrome); line-height: var(--vesta-lh-chrome); text-align: center; }
+
+/* The DSH menu sample: the base geometry DSH's own menu gives its card; the look comes from styles/menus.css. */
+.menuStage { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--vesta-space-24); padding: var(--vesta-space-8) 0; }
+
+.menu {
+  box-sizing: border-box;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  width: 220px;
+  padding: var(--vesta-space-4);
+}
+
+.menuMaterial {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .menuItem:hover:not([aria-disabled='true']) { background: var(--vesta-hover); }
+}
+
+.menuItem[aria-disabled='true'] { opacity: var(--vesta-disabled-opacity); cursor: not-allowed; }
+.menuLabel { padding: var(--vesta-space-8); }
+.menuSeparator { flex: none; }
+
+.tooltip {
+  width: max-content;
+  background: var(--vesta-inverse);
+  color: var(--vesta-on-inverse);
+}

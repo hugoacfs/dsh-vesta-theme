@@ -1,4 +1,4 @@
-// Generate the theme's icon packs  for every DSH product icon the theme replaces, every icon Vesta's
+// Generate the theme's icon packs for every DSH product icon the theme replaces, every icon Vesta's
 // own components draw, and the icons DSH and other plugins draw inline:
 // - src/client/kit/icons.generated.ts, bundled: Phosphor (@phosphor-icons/core, MIT) and Solar (@iconify-json/solar,
 //   CC BY 4.0, by 480 Design);
@@ -66,7 +66,7 @@ const KIT = [
   'user-circle', 'house', 'compass', 'books', 'flow-arrow', 'puzzle-piece', 'squares-four', 'swatches', 'text-aa',
   'upload-simple', 'check-circle', 'x-circle', 'arrow-square-out', 'cloud-sun', 'music-notes', 'graph',
   'sun', 'moon', 'moon-stars', 'circle-half', 'sliders-horizontal', 'arrow-counter-clockwise', 'dots-three-outline',
-  'laptop', 'desktop', 'hard-drives',
+  'laptop', 'desktop', 'hard-drives', 'eye', 'toolbox', 'radio', 'vinyl-record', 'git-branch',
 ]
 
 /**
@@ -117,7 +117,8 @@ const NAMES = {
   'sign-out': 'logout-2 log-out', 'shield-check': 'shield-check shield-check',
   'shield-star': 'shield-star shield-half', 'shield-slash': 'shield-cross shield-off',
   'hard-drives': 'server-2 server', 'minus': 'minus-circle minus', 'repeat': 'repeat repeat', 'file': 'file file',
-  'quotes': 'quote quote', 'wrench': 'wrench wrench', 'cube': 'cube box cube',
+  'quotes': 'quote quote', 'wrench': 'wrench wrench', 'toolbox': 'toolbox toolbox',
+  'radio': 'radio radio', 'vinyl-record': 'vinyl-record disc', 'git-branch': 'git-branch git-branch', 'cube': 'cube box cube',
   'graduation-cap': 'square-academic-cap graduation-cap',
   'archive-off': 'archive archive-minimalistic-x file-archive',
   'unarchive': 'box-arrow-up archive-up archive-restore', 'text-wrap': 'arrow-u-down-left undo-left wrap-text',
@@ -139,13 +140,16 @@ const inner = (file) => {
 }
 
 /**
- * Solar's style for each weight, each followed by the style used where Solar lacks it for an icon: two-tone solid for
- * regular (Solar's signature look), solid for bold and fill. Meanings that are only a line (chevrons, arrows, close,
- * tick, dot menus) take Solar's plain outline in every weight: its solid styles cut them into half shapes. Lists are not
- * among them: they are shapes in their own right (the Everyday profile is DSH's queue icon).
+ * Solar's style for each weight, each followed by the styles used where Solar lacks it for an icon. Every icon the theme
+ * draws sits at 12 to 24px (most at 16 to 20), where Solar's two-tone and solid styles fill to grey or brown blobs (the
+ * half-strength part merges with the line, and a solid shape loses its inner detail). So regular and bold take Solar's
+ * line style (Linear, 1.5 on the 24 grid: crisp at 16px), and only fill, the selected state, takes the solid style,
+ * where a filled shape is the meaning. One family per row: line icons and line-only icons now match. Bold is the same
+ * line drawn heavier (2 rather than 1.5 on the 24 grid), as Phosphor's bold is.
  */
-const SOLAR_STYLES = { regular: ['bold-duotone', 'bold'], bold: ['bold', 'bold-duotone'], fill: ['bold', 'bold-duotone'] }
+const SOLAR_STYLES = { regular: ['linear', 'line-duotone', 'bold-duotone'], bold: ['linear', 'line-duotone', 'bold'], fill: ['bold', 'bold-duotone', 'linear'] }
 const SOLAR_LINE_STYLES = { regular: ['linear'], bold: ['linear'], fill: ['linear'] }
+/** Meanings that are only a line (chevrons, arrows, close, tick, dot menus): Solar's solid styles cut them into half shapes. */
 const SOLAR_LINE = new Set([
   'caret-down', 'caret-left', 'caret-right', 'caret-up', 'caret-up-down', 'arrow-up', 'arrow-up-right', 'arrow-clockwise',
   'arrow-counter-clockwise', 'circle-notch', 'x', 'check', 'dots-three', 'dots-three-outline', 'dots-six-vertical',
@@ -217,7 +221,7 @@ for (const key of meanings) {
     packs.phosphor[`${key}:${weight}`] = must(file.phosphor(phosphor, weight), `Phosphor ${weight} "${phosphor}"`)
     const body = (SOLAR_LINE.has(key) ? SOLAR_LINE_STYLES : SOLAR_STYLES)[weight].map(style => solarBody(solar, style)).find(found => found !== undefined)
     if (body === undefined) throw new Error(`Solar ${weight} "${solar}" is missing`)
-    packs.solar[`${key}:${weight}`] = body
+    packs.solar[`${key}:${weight}`] = weight === 'bold' ? body.replace(/stroke-width="1\.5"/g, 'stroke-width="2"') : body
   }
   const line = withiconsBody(withicons.mono, glass)
   const gloss = withiconsBody(withicons.mono, `${glass}-gloss`)
@@ -264,7 +268,7 @@ const out = `/**
 /**
  * Each pack's drawings (inner SVG markup) keyed by \`meaning:variant\`. Phosphor: \`regular\`, \`bold\` and \`fill\` on a
  * 256 grid, filled with currentColor. Solar: \`regular\`, \`bold\` and \`fill\` on a 24 grid, each carrying its own paint
- * (currentColor, half-strength parts by opacity). Liquid glass is not here: it is fetched (ICON_PACK_FILES).
+ * (currentColor; regular and bold are lines, fill solid). Liquid glass is not here: it is fetched (ICON_PACK_FILES).
  */
 export const ICON_PACK_BODIES = ${JSON.stringify(packs, null, 2)} as const satisfies Record<string, Readonly<Record<string, string>>>
 

@@ -2,7 +2,7 @@
  * Pills, chips and badges. A pill is a compact rounded label
  * or toggle; a chip is the composer's control (icon, label, chevron); a badge
  * marks a state with its colour (amber running, green done, yellow warning,
- * red error) — the same meaning everywhere.
+ * red error) — the same meaning everywhere (LOOK-12).
  */
 import clsx from 'clsx'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'

@@ -1,0 +1,642 @@
+/* The model picker (ModelPicker.tsx), on the Hearth scale. One idea in two builds: a small widget anchored to the pill
+   on wide screens (the kit's popover, 320 wide: rows 36, controls 32), and a bottom sheet for the thumb on the phone
+   (rows and controls 44, the thinking control docked at the bottom).
+   The selection is neutral; the one warm element is the thinking meter. Boxes share one edge (12 from the panel's),
+   and so does text (12 in the widget, 24 in the sheet). */
+
+/* ── The panel: the kit's sheet on a phone, its popover at the pill on wider screens ───────────────────────────── */
+
+.panel {
+  /* The meter's ticks: how tall the lowest and the highest stand. */
+  --meter-min: var(--vesta-space-4);
+  --meter-max: var(--vesta-space-12);
+  /* Where boxes start (the field, the track) and where text does. */
+  --picker-edge: var(--vesta-space-12);
+}
+
+/* The sheet's body (the picker's parent) gives its padding and its scrolling to the picker: the current model and the
+   thinking control stay put, only the list scrolls. */
+.panel.panel :has(> .picker) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+@media (min-width: 768px) {
+  /* Wider than the kit's 280px menu popover, by the room five thinking efforts need; still a small widget. The class
+     is doubled to outweigh the kit's popover rule whatever order the two sheets load in. */
+  :global([data-vesta-sheet]) .panel.panel[role='dialog'] {
+    width: min(320px, calc(100vw - var(--vesta-space-16)));
+    max-height: min(480px, calc(100dvh - var(--vesta-space-32)));
+  }
+
+  /* A searchable catalogue keeps one height, so the widget does not jump while the list filters. */
+  :global([data-vesta-sheet]) .panel.panel.steady[role='dialog'] {
+    height: min(416px, calc(100dvh - var(--vesta-space-32)));
+  }
+}
+
+.picker {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+  /* Model names carry versions: every digit on the picker is tabular. */
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── The current model ─────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* The widget's name: the overline on the text edge, the same line at the same place as the access and profile menus'
+   (AccessPanel.module.css `.head`, styles/profile.css). On the phone the sheet's title bar says it. */
+.title {
+  flex: none;
+  padding: var(--vesta-space-12) var(--vesta-space-12) var(--vesta-space-4);
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-overline);
+  line-height: var(--vesta-lh-overline);
+  font-weight: var(--vesta-fw-overline);
+  letter-spacing: var(--vesta-tr-overline);
+  text-transform: uppercase;
+}
+
+/* The current model's lines, then (in the widget) its thinking control. */
+.head {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--vesta-space-12);
+  padding: var(--vesta-space-8) var(--picker-edge) var(--picker-edge);
+}
+
+/* What follows the head (the search field or the list) starts at a hairline, drawn inset so nothing moves. */
+.head + * {
+  box-shadow: inset 0 var(--vesta-hairline) 0 var(--vesta-separator);
+}
+
+.current {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.currentLine {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--vesta-space-8);
+}
+
+.currentName {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--vesta-fs-body-desktop);
+  line-height: var(--vesta-lh-body-desktop);
+  font-weight: var(--vesta-fw-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The tick closes the current model's line, in neutral ink, as on the access menu. */
+.currentCheck {
+  flex: none;
+  margin-left: auto;
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-icon-16);
+}
+
+/* A provider, wherever it is named (the current model's, every row's): one quiet caption. */
+.provider {
+  overflow: hidden;
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+  letter-spacing: var(--vesta-tr-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* As a tag it closes its line, on one right edge down the widget; a long model name gives way before it does. */
+.tag {
+  flex: 0 1 auto;
+  max-width: 50%;
+  margin-left: auto;
+  text-align: right;
+}
+
+.currentAbout {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+/* What the model is for: whole up to two lines. */
+.note {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+  letter-spacing: var(--vesta-tr-caption);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.unavailable {
+  color: var(--vesta-warn);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+/* ── The thinking control ──────────────────────────────────────────────────────────────────────────────────────── */
+
+.effort {
+  display: flex;
+  flex-direction: column;
+}
+
+.overline {
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-overline);
+  line-height: var(--vesta-lh-overline);
+  font-weight: var(--vesta-fw-overline);
+  letter-spacing: var(--vesta-tr-overline);
+  text-transform: uppercase;
+}
+
+/* The meter: fine ticks, the same number over each segment, rising from the lowest thinking effort to the highest.
+   It is a drawing (the segments under it are the control), so a press passes through to the segment's own hit area. */
+.meter {
+  display: flex;
+  height: var(--meter-max);
+  align-items: flex-end;
+  margin-top: var(--vesta-space-4);
+  pointer-events: none;
+}
+
+.tick {
+  display: flex;
+  flex: 1 1 0;
+  height: 100%;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+/* A tick is 2 wide whatever the control's width; `--at` (0 to 1, set by the control) is how far up the scale it
+   stands. Unlit it is the quiet mark colour. A change waits its share of one sweep (`--wait`, 0 to 1, set by the
+   control while a sweep runs): the light runs up the scale and back down, tick by tick. The change itself is sent on
+   the press; this only draws it, with transitions (nothing here can loop or restart). */
+.tick::before {
+  content: '';
+  width: var(--vesta-space-2);
+  height: calc(var(--meter-min) + (var(--meter-max) - var(--meter-min)) * var(--at, 0));
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  background-color: var(--vesta-label-4);
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), box-shadow var(--vesta-dur-fast) var(--vesta-ease-standard), opacity var(--vesta-dur-fast) var(--vesta-ease-standard);
+  transition-delay: calc(var(--wait, 0) * var(--vesta-dur-base));
+}
+
+/* Lit, a tick is the theme's ember, honey at the bottom of the scale and red-hot at its top: every colour on that
+   line is 3:1 on the widget's and the sheet's ground, as the unlit mark is (tests/model-picker.client.spec.tsx). It
+   carries the pilot light's glow, none at the bottom of the scale and the pilot's own at its top: the meter burns
+   brighter the harder the model thinks. (A glow, not a drop shadow: the picker's one live mark, as the pilot light is
+   the composer's.) The meter lights once it is live (the control sets that after the first, dark, style). */
+.meter[data-live] .tick[data-lit]::before {
+  background-color: color-mix(in srgb, var(--vesta-ember-3) calc(var(--at, 0) * 100%), var(--vesta-ember-1));
+  box-shadow: 0 0 calc(var(--at, 0) * var(--vesta-space-8)) var(--vesta-pilot-glow);
+}
+
+/* The highest lit tick, where the level stands, always has the glow whole. */
+.meter[data-live] .tick[data-lead]::before {
+  box-shadow: 0 0 var(--vesta-space-8) var(--vesta-pilot-glow);
+}
+
+/* Under a mouse the meter previews the level the pointer is on: the ticks it would light brighten, the ones it would
+   put out fade. A preview only; nothing here is information a touch screen lacks. */
+.tick[data-ghost]::before {
+  background-color: var(--vesta-label-2);
+}
+
+.tick[data-dim]::before {
+  opacity: 0.4;
+}
+
+/* The track: the kit's segmented look (fill track, raised neutral choice). */
+.track {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  margin-top: var(--vesta-space-4);
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+}
+
+.segment {
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--vesta-h-32);
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--vesta-space-4);
+  border: none;
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: transparent;
+  color: var(--vesta-label-2);
+  font: inherit;
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  letter-spacing: var(--vesta-tr-subhead);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+/* A segment's hit area reaches up over its share of the meter: a press on the scale chooses that level. */
+.segment::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * (var(--meter-max) + var(--vesta-space-4))) 0 0;
+}
+
+.segmentLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .segment:hover:not(.segmentOn) {
+    background: var(--vesta-hover);
+    color: var(--vesta-label-1);
+  }
+}
+
+.segment:active:not(.segmentOn) {
+  background: var(--vesta-pressed);
+  transition-duration: var(--vesta-dur-press);
+}
+
+/* The chosen effort: the kit's selected segment (raised, edged and lit from the top, the label at 600), drawn as one
+   chip that slides to its new place. Neutral: the meter above it says how much, the selection only which. `--place`
+   and `--count` are set by the control. */
+.thumb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(100% / var(--count, 1));
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-selected);
+  box-shadow: inset 0 0 0 1px var(--vesta-control-edge), inset 0 1px 0 var(--vesta-highlight);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(calc(var(--place, 0) * 100%));
+  transition: transform var(--vesta-dur-base) var(--vesta-ease-standard), opacity var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+.thumb[data-on] {
+  opacity: 1;
+}
+
+.segmentOn {
+  color: var(--vesta-label-1);
+  font-weight: var(--vesta-fw-semibold);
+}
+
+.segment:focus-visible {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: var(--vesta-focus-offset);
+}
+
+.effortNote {
+  margin: var(--vesta-space-8) 0 0;
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+/* The phone's dock: the thinking control at the bottom of the sheet, under the list, in the thumb's reach. */
+.dock {
+  flex: none;
+  padding: var(--vesta-space-12) var(--picker-edge);
+  box-shadow: inset 0 var(--vesta-hairline) 0 var(--vesta-separator);
+}
+
+/* ── Search ────────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.searchBand {
+  flex: none;
+  padding: var(--vesta-space-8) var(--picker-edge) var(--vesta-space-4);
+}
+
+/* The chat list's field family: a step up from its ground, the finish at rest; with the caret in it, the text-field
+   focus (an accent hairline and a soft glow), never a heavy ring. */
+.search {
+  display: flex;
+  box-sizing: border-box;
+  height: var(--vesta-h-36);
+  align-items: center;
+  gap: var(--vesta-space-8);
+  padding: 0 var(--vesta-space-12);
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-3);
+  cursor: text;
+  transition: box-shadow var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+.search:focus-within {
+  box-shadow: var(--vesta-field-focus);
+}
+
+.searchIcon {
+  flex: none;
+  font-size: var(--vesta-icon-16);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  color: var(--vesta-label-1);
+  font: inherit;
+  font-size: var(--vesta-fs-body-desktop);
+  line-height: var(--vesta-lh-body-desktop);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* The field draws the focus (above); the theme's global input ring would draw a second box inside it. */
+.picker .search input:is(:focus, :focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+.search input::placeholder {
+  color: var(--vesta-label-3);
+  opacity: 1;
+}
+
+.search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+/* ── The models ────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* The one part that scrolls. Rows start 4 inside it and hold 8 of their own, so their text stands on the text edge. */
+.list {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+  padding: var(--vesta-space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.section {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
+
+.section > .overline {
+  padding: var(--vesta-space-8) var(--vesta-space-8) var(--vesta-space-4);
+}
+
+.row {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  min-width: 0;
+  min-height: var(--vesta-h-36);
+  align-items: center;
+  gap: var(--vesta-space-12);
+  padding: var(--vesta-space-4) var(--vesta-space-8);
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: transparent;
+  color: var(--vesta-label-1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+@media (hover: hover) {
+  .row:hover {
+    background-color: var(--vesta-hover);
+  }
+}
+
+/* Rows press without scaling. */
+.row:active {
+  background-color: var(--vesta-pressed);
+  transition-duration: var(--vesta-dur-press);
+}
+
+.row:focus-visible {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: calc(-1 * var(--vesta-focus-width));
+}
+
+.rowText {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.rowLine {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--vesta-space-8);
+  font-size: var(--vesta-fs-body-desktop);
+  line-height: var(--vesta-lh-body-desktop);
+  font-weight: var(--vesta-fw-regular);
+}
+
+.rowName,
+.rowNote {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* With a description the row is two lines: 20 + 16 and its 4 above and below make 44. */
+.rowNote {
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+/* A capability the catalogue states, as a glyph at meta size beside the name. */
+.glyph {
+  display: inline-flex;
+  flex: none;
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-icon-16);
+}
+
+/* Loading, a failed load, no match. */
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--vesta-space-8);
+  margin: 0;
+  padding: var(--vesta-space-12) var(--vesta-space-8);
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  letter-spacing: var(--vesta-tr-subhead);
+}
+
+/* A provider whose catalogue failed: named under the list, its models missing. */
+.failure {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: var(--vesta-space-8);
+  margin: 0;
+  padding: var(--vesta-space-8);
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+.failureIcon {
+  flex: none;
+  color: var(--vesta-warn);
+  font-size: var(--vesta-icon-16);
+}
+
+/* ── Touch on a wide screen (a tablet): the widget keeps its shape, its targets grow to 44 ──────────────────────── */
+
+@media (pointer: coarse) {
+  .segment,
+  .row {
+    min-height: var(--vesta-h-44);
+  }
+
+  .search {
+    height: var(--vesta-h-44);
+  }
+
+  /* 17px: iOS zooms into a field under 16px. */
+  .search input {
+    font-size: var(--vesta-fs-body);
+    line-height: var(--vesta-lh-body);
+  }
+}
+
+/* ── The phone: the sheet for the thumb ────────────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 767.98px) {
+  .panel {
+    /* The meter is the sheet's one large drawing: twice the widget's. */
+    --meter-min: var(--vesta-space-8);
+    --meter-max: var(--vesta-space-24);
+  }
+
+  /* A long catalogue rests at two heights. The kit's medium is half the screen, which the model, the field and the
+     dock would leave three rows of; this sheet's medium is 64%, five or six rows on a phone. Large is the kit's. */
+  :global([data-vesta-sheet]) .panel.panel[data-detent='medium'] {
+    height: 64dvh;
+  }
+
+  .head {
+    padding: var(--vesta-space-12) var(--vesta-space-24);
+  }
+
+  .currentName {
+    font-size: var(--vesta-fs-body);
+    line-height: var(--vesta-lh-body);
+  }
+
+  .segment {
+    min-height: var(--vesta-h-44);
+  }
+
+  .search {
+    height: var(--vesta-h-44);
+  }
+
+  .search input {
+    font-size: var(--vesta-fs-body);
+    line-height: var(--vesta-lh-body);
+  }
+
+  .searchBand {
+    padding-top: var(--vesta-space-4);
+  }
+
+  .list {
+    padding: var(--vesta-space-4) var(--picker-edge) var(--vesta-space-8);
+  }
+
+  /* One line 44; with a description 24 + 16 = 40, centred in the 44. Text 12 inside the row: the sheet's text edge
+     (24), the sheet's text edge. */
+  .row {
+    min-height: var(--vesta-h-44);
+    padding: 0 var(--vesta-space-12);
+  }
+
+  .rowLine {
+    font-size: var(--vesta-fs-body);
+    line-height: var(--vesta-lh-body);
+  }
+
+  .section > .overline {
+    padding-inline: var(--vesta-space-12);
+  }
+
+  .status,
+  .failure {
+    padding-inline: var(--vesta-space-12);
+  }
+}
+
+/* Reduced motion: the meter, the chip and the states change at once. */
+@media (prefers-reduced-motion: reduce) {
+  .tick::before,
+  .thumb,
+  .segment,
+  .row,
+  .search {
+    transition: none;
+  }
+}

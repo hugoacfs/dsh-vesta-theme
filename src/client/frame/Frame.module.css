@@ -1,6 +1,22 @@
-/* The Vesta frame. Colours from the theme's --vesta-* tokens; motion from --vesta-ease-spring and --vesta-duration*. */
+/* The Vesta frame, on the Hearth tokens (theme/palettes.ts): colours from --vesta-*, motion from --vesta-dur-* and
+   --vesta-ease-*, sizes from --vesta-space-*, --vesta-target and --vesta-icon-*.
+
+   The frame's own measures, for the parts it draws and the bars it lines up:
+   --vesta-bar-height       the top bar of every screen (desktop 48px, phone 44px: a 4pt grid);
+   --vesta-chrome-button    the quiet icon buttons on those bars (desktop 32px, touch 44px), centred in the bar;
+   --vesta-chrome-radius    their corner, from the radius scale (8 at 32, 12 at 44: about 30% of the size);
+   --vesta-inset-top/bottom the safe areas each screen paints itself (0 on desktop browsers; bottom 0 while a phone
+                            keyboard is open, since the home indicator is under it then);
+   --vesta-push-time        how long a screen change takes: --vesta-dur-slow, scaled by --vesta-settle after a swipe. */
 
 .frame {
+  --vesta-bar-height: var(--vesta-space-48);
+  --vesta-chrome-button: var(--vesta-space-32);
+  --vesta-chrome-radius: var(--vesta-radius-sm);
+  --vesta-inset-top: env(safe-area-inset-top, 0px);
+  --vesta-inset-bottom: env(safe-area-inset-bottom, 0px);
+  --vesta-push-duration: var(--vesta-dur-slow);
+  --vesta-push-time: calc(var(--vesta-push-duration) * var(--vesta-settle, 1));
   position: relative;
   display: grid;
   grid-template-columns: var(--vesta-sidebar-width) minmax(0, 1fr) var(--vesta-rightbar-width);
@@ -9,7 +25,27 @@
   box-sizing: border-box;
   overflow: hidden;
   background: var(--vesta-canvas, var(--dsw-alias-bg-base));
-  transition: grid-template-columns var(--vesta-duration, 0.3s) var(--vesta-ease-spring, ease);
+  /* The sidebar opening and closing, and the right panel taking its room. */
+  transition: grid-template-columns var(--vesta-dur-slow) var(--vesta-ease-spring);
+}
+
+@media (pointer: coarse) {
+  .frame {
+    --vesta-chrome-button: var(--vesta-target);
+    --vesta-chrome-radius: var(--vesta-radius-md);
+  }
+}
+
+:global(html[data-vesta-keyboard]) .frame {
+  --vesta-inset-bottom: 0px;
+}
+
+/* The screens own their safe areas: body's top and bottom padding (styles/theme.css) goes while the frame is on
+   the page, and each region pads itself instead, in its own colour, so the status-bar and home-indicator strips match
+   the screen under them and move with it. The side insets (landscape cut-outs) stay on body. */
+:global(body:has([data-vesta-shell])) {
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
 .sidebar {
@@ -17,8 +53,44 @@
   grid-row: 1;
   min-width: 0;
   min-height: 0;
+  box-sizing: border-box;
   overflow: hidden;
+  /* The chat list pads its own scroll end by the bottom inset, so it scrolls under the home indicator. */
+  padding-top: var(--vesta-inset-top);
   background: var(--vesta-sidebar, var(--dsw-alias-bg-base));
+}
+
+/* Desktop: where the sidebar and the canvas are the same colour (OLED, both black) a hairline parts them. The token is
+   transparent in the other palettes, where the grey step does it. */
+.frame:not([data-vesta-phone]) .sidebar {
+  position: relative;
+}
+
+.frame:not([data-vesta-phone]) .sidebar::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: var(--vesta-z-sticky);
+  width: 1px;
+  background: var(--vesta-sidebar-edge, transparent);
+  pointer-events: none;
+}
+
+.sidebarInner {
+  height: 100%;
+  min-height: 0;
+}
+
+/* Desktop: the sidebar's contents keep the open width and slide out with the closing column (and in with the opening
+   one): at every moment their right edge is the column's edge, so nothing reflows or squeezes. */
+.frame:not([data-vesta-phone]) .sidebarInner {
+  width: var(--vesta-sidebar-full-width);
+  transition: transform var(--vesta-dur-slow) var(--vesta-ease-spring);
+}
+
+.frame:not([data-vesta-phone]):not([data-sidebar-open]) .sidebarInner {
+  transform: translateX(-100%);
 }
 
 .center {
@@ -28,7 +100,11 @@
   display: flex;
   min-width: 0;
   min-height: 0;
+  box-sizing: border-box;
   flex-direction: column;
+  padding-top: var(--vesta-inset-top);
+  padding-bottom: var(--vesta-inset-bottom);
+  background: var(--vesta-canvas, var(--dsw-alias-bg-base));
 }
 
 .main {
@@ -57,7 +133,7 @@
 .overlay {
   position: absolute;
   inset: 0;
-  z-index: 20;
+  z-index: var(--vesta-z-float);
   pointer-events: none;
 }
 
@@ -65,53 +141,133 @@
   pointer-events: auto;
 }
 
-/* DSH's top-left controls (reopen the sidebar, new chat) while the desktop sidebar is closed; centred on the chat
-   header's title row (y 25), like the header's buttons on the right. */
+/* ── Desktop chrome: the top bars and their quiet buttons ──────────────────────
+   Every top bar is --vesta-bar-height tall with its buttons centred on one line: the chat list's button row, the chat
+   header's title row and the top-left controls the frame shows while the sidebar is closed. The buttons (sidebar
+   toggle, View and More, the header's More actions and right-panel toggle) are one quiet kind: a label-2 glyph on
+   nothing, a fill on hover, a deeper fill and a small press when pressed. */
+
+/* DSH's top-left controls (reopen the sidebar, new chat) while the desktop sidebar is closed. They fade in once the
+   closing sidebar has slid out from under them. */
 .leading {
   position: absolute;
-  top: 7px;
-  left: 12px;
-  z-index: 30;
+  top: calc(var(--vesta-inset-top) + (var(--vesta-bar-height) - var(--vesta-chrome-button)) / 2);
+  left: var(--vesta-space-12);
+  z-index: calc(var(--vesta-z-float) + 1);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--vesta-space-8);
+  animation: vesta-frame-fade var(--vesta-dur-base) var(--vesta-ease-standard) var(--vesta-dur-base) backwards;
 }
 
-/* The chat header's title starts after them: 12px in, two 36px buttons 8px apart, then 12px of air (it touched the
-   second button when the clearance was DSH's 84px, sized for its 28px controls). */
+/* The chat header's title starts after them: 12px in, two buttons 8px apart, then 12px of air. */
 .frame:not([data-vesta-phone]):not([data-sidebar-open]) {
-  --dsh-frame-leading-clearance: 104px;
+  --dsh-frame-leading-clearance: calc(var(--vesta-space-12) * 2 + var(--vesta-chrome-button) * 2 + var(--vesta-space-8));
 }
 
 .frame:not([data-vesta-phone]):not([data-sidebar-open]) .main[data-global-panel] {
-  padding-top: 48px;
+  padding-top: var(--vesta-bar-height);
+}
+
+/* The chat header (DSH's): its title row is one button tall, centred in the bar. */
+.frame :global(header[data-window-drag]:has(> [data-conversation-header-leading])) {
+  padding-top: calc((var(--vesta-bar-height) - var(--vesta-chrome-button)) / 2);
+}
+
+.frame :global(header[data-window-drag] > :is([data-slot='conversation.session.header'] > :first-child, [data-conversation-header-leading] + div:not([data-slot]))) {
+  min-height: var(--vesta-chrome-button);
+}
+
+/* The chat list's button row (desktop), the same height as the chat header's bar. */
+.frame:not([data-vesta-phone]) :global([data-vesta-chats]:not([data-phone]) > header[data-window-drag]) {
+  grid-template-rows: var(--vesta-bar-height) var(--vesta-target);
+}
+
+.frame :is(.leading :global(button), :global([data-vesta-chats]:not([data-phone]) > header[data-window-drag] > span:last-child > button), :global([data-slot='conversation.session.header'] :is([data-conversation-header-corner] button, button[data-context-menu-trigger]))) {
+  box-sizing: border-box;
+  width: var(--vesta-chrome-button);
+  min-width: var(--vesta-chrome-button);
+  height: var(--vesta-chrome-button);
+  margin-block: 0;
+  padding: 0;
+  border: 0;
+  /* A rounded square, the scale's corner for its size. */
+  border-radius: var(--vesta-chrome-radius);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: transparent;
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-icon-20);
+  transition:
+    background-color var(--vesta-dur-fast) var(--vesta-ease-standard),
+    color var(--vesta-dur-fast) var(--vesta-ease-standard),
+    transform var(--vesta-dur-fast) var(--vesta-ease-spring);
+}
+
+.frame :is(.leading :global(button), :global([data-vesta-chats]:not([data-phone]) > header[data-window-drag] > span:last-child > button), :global([data-slot='conversation.session.header'] :is([data-conversation-header-corner] button, button[data-context-menu-trigger]))) :global(svg) {
+  width: var(--vesta-icon-20);
+  height: var(--vesta-icon-20);
+}
+
+@media (hover: hover) {
+  .frame :is(.leading :global(button), :global([data-vesta-chats]:not([data-phone]) > header[data-window-drag] > span:last-child > button), :global([data-slot='conversation.session.header'] :is([data-conversation-header-corner] button, button[data-context-menu-trigger]))):hover:not(:disabled) {
+    background: var(--vesta-hover);
+    color: var(--vesta-label-1);
+  }
+}
+
+/* Pressed, and while its menu is open. */
+.frame :is(.leading :global(button), :global([data-vesta-chats]:not([data-phone]) > header[data-window-drag] > span:last-child > button), :global([data-slot='conversation.session.header'] :is([data-conversation-header-corner] button, button[data-context-menu-trigger]))):is(:active, [aria-expanded='true']):not(:disabled) {
+  background: var(--vesta-pressed);
+  color: var(--vesta-label-1);
+}
+
+.frame :is(.leading :global(button), :global([data-vesta-chats]:not([data-phone]) > header[data-window-drag] > span:last-child > button), :global([data-slot='conversation.session.header'] :is([data-conversation-header-corner] button, button[data-context-menu-trigger]))):active:not(:disabled) {
+  transform: scale(0.92);
 }
 
 /* The macOS app (DSH Desktop): the title bar is hidden and the window buttons sit over the page's top-left corner, to
    x 68 and about y 38. DSH's preload marks html[data-platform='darwin'], and html[data-fullscreen] while fullscreen
-   hides the buttons. The top-left controls start after them (84px in, two 36px buttons, 12px of air); the chat header's
+   hides the buttons. The top-left controls start after them (84px in, two buttons, 12px of air); the chat header's
    clearance grows to match. The chat list makes its own room (chats/ChatList.module.css). */
 :global(html[data-platform='darwin']:not([data-fullscreen])) .leading {
   left: 84px;
 }
 
 :global(html[data-platform='darwin']:not([data-fullscreen])) .frame:not([data-vesta-phone]):not([data-sidebar-open]) {
-  --dsh-frame-leading-clearance: 176px;
+  --dsh-frame-leading-clearance: calc(84px + var(--vesta-chrome-button) * 2 + var(--vesta-space-8) + var(--vesta-space-12));
+}
+
+@keyframes vesta-frame-fade {
+  from { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .frame {
+  .frame,
+  .frame:not([data-vesta-phone]) .sidebarInner {
     transition: none;
+  }
+
+  .leading {
+    animation: none;
+  }
+
+  .frame :is(.leading :global(button), :global([data-vesta-chats]:not([data-phone]) > header[data-window-drag] > span:last-child > button), :global([data-slot='conversation.session.header'] :is([data-conversation-header-corner] button, button[data-context-menu-trigger]))):active:not(:disabled) {
+    transform: none;
   }
 }
 
 /* ── Phone: two screens ──────────────────────────────
-   The chat list (sidebar) is the first screen; the chat pushes in over it from the right, as an iOS navigation stack.
+   The chat list (sidebar) is the root screen; the chat pushes in over it from the right as an iOS navigation stack:
+   the list drifts 30% left and dims under it, the chat's leading edge casts a soft shadow, and back reverses it all.
    --vesta-p is the position: 0 shows the chat, 1 the list; the edge swipe drives it with --vesta-swipe while a finger
-   is down. */
+   is down (no transition then: the screens follow the finger), and its release settles in --vesta-push-time. Reduced
+   motion: the chat crossfades over the list instead. */
 .frame[data-vesta-phone] {
   --vesta-p: 0;
-  --dsh-frame-leading-clearance: 52px;
+  --vesta-bar-height: var(--vesta-target);
+  /* The room the bare back button takes; the chat header's clearance grows past it when the button names a folder. */
+  --vesta-back-clearance: calc(var(--vesta-space-4) * 2 + var(--vesta-target));
+  --dsh-frame-leading-clearance: var(--vesta-back-clearance);
   display: block;
   transition: none;
 }
@@ -126,37 +282,49 @@
   -webkit-user-select: none;
 }
 
-.frame[data-vesta-phone] .sidebar {
+.frame[data-vesta-phone] :is(.sidebar, .center, .rightbar, .bottom) {
   position: absolute;
   inset: 0;
-  z-index: 1;
-  transform: translateX(calc((var(--vesta-p) - 1) * 30%));
-  transition: transform var(--vesta-duration-slow, 0.38s) var(--vesta-ease-spring, ease);
+  transition:
+    transform var(--vesta-push-time) var(--vesta-ease-spring),
+    opacity var(--vesta-push-time) var(--vesta-ease-standard),
+    visibility 0s linear 0s;
 }
 
-.frame[data-vesta-phone]:not([data-list-open], [data-vesta-swiping]) .sidebar {
-  visibility: hidden;
-  transition:
-    transform var(--vesta-duration-slow, 0.38s) var(--vesta-ease-spring, ease),
-    visibility 0s linear var(--vesta-duration-slow, 0.38s);
+.frame[data-vesta-phone] .sidebar {
+  z-index: 1;
+  transform: translateX(calc((var(--vesta-p) - 1) * 30%));
+}
+
+/* The list dims as the chat covers it (the palette's own mask colour, at most 40% of it). */
+.frame[data-vesta-phone] .sidebar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: var(--vesta-z-sticky);
+  background: var(--dsw-alias-bg-mask-drop, var(--vesta-label-1));
+  opacity: calc((1 - var(--vesta-p)) * 0.4);
+  pointer-events: none;
+  transition: opacity var(--vesta-push-time) var(--vesta-ease-spring);
 }
 
 .frame[data-vesta-phone] :is(.center, .rightbar, .bottom) {
-  position: absolute;
-  inset: 0;
   z-index: 2;
-  background: var(--vesta-canvas, var(--dsw-alias-bg-base));
   transform: translateX(calc(var(--vesta-p) * 100%));
-  transition: transform var(--vesta-duration-slow, 0.38s) var(--vesta-ease-spring, ease);
 }
 
-.frame[data-vesta-phone] :is(.rightbar, .bottom) {
-  inset: auto 0 0;
-  background: none;
+/* The chat's leading edge shadow: off screen while the chat rests in front or out to the right, so it shows only while
+   the chat moves, through the whole push and settle. */
+.frame[data-vesta-phone] .center {
+  box-shadow: calc(-1 * var(--vesta-space-8)) 0 var(--vesta-space-24) color-mix(in srgb, var(--dsw-alias-bg-mask-drop, transparent) 60%, transparent);
+}
+
+.frame[data-vesta-phone] .bottom {
+  inset: auto 0 var(--vesta-inset-bottom);
 }
 
 .frame[data-vesta-phone] .rightbar {
-  inset: 0;
+  inset: var(--vesta-inset-top) 0 var(--vesta-inset-bottom);
   z-index: 3;
   pointer-events: none;
 }
@@ -165,55 +333,72 @@
   pointer-events: auto;
 }
 
-/* Once the chat has slid away it is hidden, as the list is when the chat shows. */
+/* The right panel follows the finger of its own back swipe, over the chat; past the point of going back it carries on
+   off the screen while DSH puts it away (frame/side-panel.ts). */
+.frame[data-vesta-phone] .rightbar[data-vesta-swiping] {
+  transform: translateX(calc(var(--vesta-swipe, 0) * 100%));
+  transition: none;
+}
+
+.frame[data-vesta-phone] .rightbar[data-vesta-panel-leaving] {
+  transform: translateX(100%);
+}
+
+/* The screen behind is hidden once the one in front has covered it (and is shown again at once when it moves). */
+.frame[data-vesta-phone]:not([data-list-open], [data-vesta-swiping]) .sidebar,
 .frame[data-vesta-phone][data-list-open]:not([data-vesta-swiping]) :is(.center, .rightbar, .bottom) {
   visibility: hidden;
-  transition:
-    transform var(--vesta-duration-slow, 0.38s) var(--vesta-ease-spring, ease),
-    visibility 0s linear var(--vesta-duration-slow, 0.38s);
+  transition-delay: 0s, 0s, var(--vesta-push-time);
 }
 
-.frame[data-vesta-phone][data-vesta-swiping] .center {
-  box-shadow: -10px 0 28px rgba(0, 0, 0, 0.28);
-}
-
-.frame[data-vesta-phone][data-vesta-swiping] :is(.sidebar, .center, .rightbar, .bottom) {
+.frame[data-vesta-phone][data-vesta-swiping] :is(.sidebar, .center, .rightbar, .bottom),
+.frame[data-vesta-phone][data-vesta-swiping] .sidebar::after {
   transition: none;
 }
 
 .frame[data-vesta-phone] .main[data-global-panel] {
-  padding-top: 48px;
+  padding-top: var(--vesta-bar-height);
 }
 
+/* The back button: one 44pt target in the bar's leading corner, with the chevron in the accent ink. It fades in as the
+   chat arrives, and out as the chat is pulled away. */
 .back {
   position: absolute;
-  top: 6px;
-  left: 6px;
-  z-index: 60;
+  top: var(--vesta-inset-top);
+  left: var(--vesta-space-4);
+  z-index: calc(var(--vesta-z-float) + 1);
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  box-sizing: border-box;
+  width: var(--vesta-target);
+  height: var(--vesta-target);
   padding: 0;
   border: 0;
-  /* A rounded square, about 30% of its size (the corner scale in theme/palettes.ts), not a circle. */
-  border-radius: 30%;
+  /* A rounded square, the scale's corner for a 44 target, not a circle. */
+  border-radius: var(--vesta-radius-md);
   corner-shape: var(--dsw-corner-shape, round);
   background: transparent;
-  color: var(--vesta-accent-text, currentColor);
-  font-size: 22px;
+  color: var(--vesta-accent-ink, var(--vesta-accent-text, currentColor));
+  font-size: var(--vesta-icon-24);
   cursor: pointer;
-  /* Fades as the chat is pulled away. */
   opacity: calc(1 - var(--vesta-p) * 2.5);
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
+  animation: vesta-frame-fade var(--vesta-dur-base) var(--vesta-ease-standard) calc(var(--vesta-push-duration) / 2) backwards;
 }
 
 .back:active {
-  background: var(--vesta-pressed, rgba(128, 128, 128, 0.2));
+  background: var(--vesta-pressed);
+  transition-duration: calc(var(--vesta-dur-fast) * 2 / 3);
+}
+
+.back:focus-visible {
+  outline: 2px solid var(--vesta-focus);
+  outline-offset: 2px;
 }
 
 /* The macOS app's window buttons (above): a narrow window shows the phone stack, whose back button moves after them. */
 :global(html[data-platform='darwin']:not([data-fullscreen])) .frame[data-vesta-phone] {
-  --dsh-frame-leading-clearance: 124px;
+  --vesta-back-clearance: 124px;
 }
 
 :global(html[data-platform='darwin']:not([data-fullscreen])) .back {
@@ -227,13 +412,20 @@
   gap: 0;
   width: auto;
   max-width: 38%;
-  padding: 0 10px 0 6px;
-  border-radius: var(--vesta-radius-control, 10px);
+  padding: 0 var(--vesta-space-12) 0 var(--vesta-space-6);
+  border-radius: var(--vesta-radius-control, var(--vesta-radius-md));
+}
+
+/* Over the right panel it returns to the chat and names nothing. DSH reports the panel once it has slid in; the name
+   goes as it starts. */
+.frame:has(:global([data-sidebar-right-open]:not([hidden] *))) .backTitle {
+  display: none;
 }
 
 .backTitle {
   overflow: hidden;
-  font-size: 17px;
+  font-size: var(--vesta-fs-body);
+  line-height: var(--vesta-lh-body);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -243,13 +435,14 @@
   -webkit-app-region: no-drag;
 }
 
+/* The swipe strip along the chat's left edge, under the bar (the back button owns the bar's corner). */
 .edgeSwipe {
   position: absolute;
-  top: 52px;
+  top: calc(var(--vesta-inset-top) + var(--vesta-bar-height));
   bottom: 0;
   left: 0;
-  z-index: 59;
-  width: 18px;
+  z-index: var(--vesta-z-float);
+  width: var(--vesta-space-20);
   touch-action: none;
 }
 
@@ -260,8 +453,28 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .frame[data-vesta-phone] {
+    --vesta-push-duration: var(--vesta-dur-base);
+  }
+
   .frame[data-vesta-phone] :is(.sidebar, .center, .rightbar, .bottom) {
-    transition: none;
+    transform: none;
+  }
+
+  .frame[data-vesta-phone] :is(.center, .rightbar, .bottom) {
+    opacity: calc(1 - var(--vesta-p));
+  }
+
+  .frame[data-vesta-phone] .center {
+    box-shadow: none;
+  }
+
+  .frame[data-vesta-phone] .sidebar::after {
+    display: none;
+  }
+
+  .back {
+    animation: none;
   }
 }
 
@@ -277,7 +490,7 @@
   max-width: none !important;
   max-height: min(72dvh, 560px) !important;
   margin: 0 !important;
-  padding: 20px 8px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: var(--vesta-space-20) var(--vesta-space-8) calc(var(--vesta-space-12) + env(safe-area-inset-bottom, 0px)) !important;
   overflow: auto;
   position-area: none !important;
   position-anchor: none !important;
@@ -285,28 +498,30 @@
   justify-self: stretch !important;
   align-self: end !important;
   translate: none;
-  border-radius: 16px 16px 0 0 !important;
-  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.42);
+  border-radius: var(--vesta-radius-menu) var(--vesta-radius-menu) 0 0 !important;
+  /* The scrim: the palette's own mask colour. */
+  box-shadow: 0 0 0 100vmax var(--dsw-alias-bg-mask-drop);
 }
 
 :global(body:has([data-vesta-phone]) > [data-menu-material])::before {
   content: '';
   position: absolute;
-  top: 7px;
+  top: var(--vesta-space-8);
   left: 50%;
   width: 36px;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--vesta-label-4, rgba(128, 128, 128, 0.5));
+  height: 4px;
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  background: var(--vesta-label-4);
   transform: translateX(-50%);
 }
 
 :global(body:has([data-vesta-phone]) > [data-menu-material][data-menu-phase='enter']) {
-  animation: vesta-sheet-in var(--vesta-duration, 0.3s) var(--vesta-ease-spring, ease-out);
+  animation: vesta-sheet-in var(--vesta-dur-slow) var(--vesta-ease-spring);
 }
 
 :global(body:has([data-vesta-phone]) > [data-menu-material] :is([role='menuitem'], [role='menuitemradio'], [role='menuitemcheckbox'], [role='option'])) {
-  min-height: 44px;
+  min-height: var(--vesta-target);
 }
 
 @keyframes vesta-sheet-in {
@@ -316,6 +531,98 @@
 
 @media (prefers-reduced-motion: reduce) {
   :global(body:has([data-vesta-phone]) > [data-menu-material][data-menu-phase='enter']) {
+    animation: vesta-frame-fade var(--vesta-dur-base) var(--vesta-ease-standard);
+  }
+}
+
+/* ── Phone: a page's own second screen (frame/sub-screen.ts) ──────────────────
+   DSH's Tasks page shows an open task alone on a narrow screen. The frame treats it as a screen pushed over the page's
+   list, as the chat over the chat list: --vesta-sp is the position (0 shows the screen, 1 the list); the edge swipe
+   drives it with --vesta-swipe, going back sets the leave phase (the screen slides out, then the frame presses its
+   close), opening sets the enter phase (the screen slides in). While anything moves the list shows under the screen,
+   drifting 30% and dimmed, and the screen casts the chat's leading shadow. DSH's own close button gives way to the
+   frame's back button, which does the same. */
+.center[data-vesta-sub] {
+  --vesta-sp: 0;
+}
+
+.center[data-vesta-sub][data-vesta-swiping] {
+  --vesta-sp: var(--vesta-swipe, 0);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.center[data-vesta-sub][data-vesta-sub-phase='leave'] {
+  --vesta-sp: 1;
+}
+
+.center[data-vesta-sub] :global(:has(> [data-vesta-sub-screen])) {
+  position: relative;
+}
+
+.center[data-vesta-sub] :global([data-vesta-sub-screen]) {
+  position: relative;
+  z-index: 1;
+  transform: translateX(calc(var(--vesta-sp) * 100%));
+  transition: transform var(--vesta-push-time) var(--vesta-ease-spring);
+}
+
+.center[data-vesta-sub]:is([data-vesta-swiping], [data-vesta-settling], [data-vesta-sub-phase]) :global([data-vesta-sub-screen]) {
+  box-shadow: calc(-1 * var(--vesta-space-8)) 0 var(--vesta-space-24) color-mix(in srgb, var(--dsw-alias-bg-mask-drop, transparent) 60%, transparent);
+}
+
+.center[data-vesta-sub]:is([data-vesta-swiping], [data-vesta-settling], [data-vesta-sub-phase]) :global([data-vesta-sub-list]) {
+  display: flex !important;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  transform: translateX(calc((var(--vesta-sp) - 1) * 30%));
+  transition: transform var(--vesta-push-time) var(--vesta-ease-spring);
+}
+
+.center[data-vesta-sub]:is([data-vesta-swiping], [data-vesta-settling], [data-vesta-sub-phase]) :global([data-vesta-sub-list])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: var(--vesta-z-sticky);
+  background: var(--dsw-alias-bg-mask-drop, var(--vesta-label-1));
+  opacity: calc((1 - var(--vesta-sp)) * 0.4);
+  pointer-events: none;
+  transition: opacity var(--vesta-push-time) var(--vesta-ease-spring);
+}
+
+.center[data-vesta-sub][data-vesta-swiping] :global(:is([data-vesta-sub-screen], [data-vesta-sub-list])),
+.center[data-vesta-sub][data-vesta-swiping] :global([data-vesta-sub-list])::after {
+  transition: none;
+}
+
+.center[data-vesta-sub][data-vesta-sub-phase='enter'] :global([data-vesta-sub-screen]) {
+  animation: vesta-sub-push var(--vesta-push-duration) var(--vesta-ease-spring) backwards;
+}
+
+.center[data-vesta-sub][data-vesta-sub-phase='enter'] :global([data-vesta-sub-list]) {
+  animation: vesta-sub-under var(--vesta-push-duration) var(--vesta-ease-spring) backwards;
+}
+
+.center[data-vesta-sub][data-vesta-sub-phase='enter'] :global([data-vesta-sub-list])::after {
+  animation: vesta-frame-fade var(--vesta-push-duration) var(--vesta-ease-spring) backwards;
+}
+
+.center[data-vesta-sub] :global([data-vesta-sub-close]) {
+  display: none;
+}
+
+@keyframes vesta-sub-push {
+  from { transform: translateX(100%); }
+}
+
+@keyframes vesta-sub-under {
+  from { transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .center[data-vesta-sub] :global(:is([data-vesta-sub-screen], [data-vesta-sub-list])) {
+    transition: none;
     animation: none;
   }
 }

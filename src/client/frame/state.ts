@@ -64,6 +64,21 @@ export function layoutOf(state: FrameState): FrameLayout {
   }
 }
 
+/** Which surface is at the top of the screen, under the status bar: the list's (sidebar) or the chat's (canvas). */
+export type StatusSurface = 'sidebar' | 'canvas'
+
+/**
+ * The surface the status bar sits over. On the phone it is the screen in front (the list or the chat), so the bar
+ * changes colour with a push, and Settings while its full-screen sheet covers both (it is drawn on the list's grouped
+ * background); on desktop the chat's canvas spans the window.
+ * @param state - frame state.
+ * @param settingsOpen - whether DSH's Settings window is open.
+ * @returns the surface whose colour the browser's theme colour should take.
+ */
+export function statusSurface(state: FrameState, settingsOpen = false): StatusSurface {
+  return state.width < PHONE_MAX && (state.listOpen || settingsOpen) ? 'sidebar' : 'canvas'
+}
+
 /** The frame's state holder, the single writer of `FrameState`. */
 export class FrameController {
   private state: FrameState
@@ -125,6 +140,12 @@ export class FrameController {
 
   /** Phone: show the chat list. */
   showList(): void { this.update({ listOpen: true }) }
+
+  /** Phone: show the chat (the browser went forward to it). */
+  showChat(): void { if (this.state.width < PHONE_MAX) this.update({ listOpen: false }) }
+
+  /** Desktop: open the sidebar. */
+  openSidebar(): void { if (this.state.width >= PHONE_MAX) this.update({ sidebarOpen: true }) }
 
   /**
    * Select the main panel (null: the conversation). On the phone, choosing anything leaves the list for it.

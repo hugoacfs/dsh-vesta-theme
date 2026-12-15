@@ -1,37 +1,62 @@
 .card {
-  border-radius: var(--vesta-radius-card, 16px);
+  border-radius: var(--vesta-radius-lg);
   background: var(--vesta-surface);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+  /* Every card is a raised surface: the hairline edge and the top highlight (the finish). */
+  box-shadow: var(--vesta-finish);
   color: var(--vesta-label-1);
 }
 
-.padded { box-sizing: border-box; padding: 12px 14px; }
+/* A floating card adds the one float shadow. `outlined` is kept for callers; every card has the edge now. */
+.level-raised { background: var(--vesta-raised); }
+.level-float,
+.level-float.outlined { background: var(--vesta-raised); box-shadow: var(--vesta-finish), var(--vesta-shadow-float); }
+.outlined { }
+
+.padded { box-sizing: border-box; padding: var(--vesta-space-12) var(--vesta-space-16); }
 .card-accent { background: var(--vesta-accent-soft); }
 .card-error { background: var(--vesta-error-soft); }
 
-.section { display: flex; flex-direction: column; gap: 6px; }
+.section { display: flex; flex-direction: column; gap: var(--vesta-space-8); }
 
+/* The one section-caption style of every sheet, menu and grouped list: the overline (11/16, 600, 0.08em, uppercase),
+   quiet. styles/menus.css gives DSH's sheets and menus the same. */
 .sectionLabel {
   box-sizing: border-box;
-  padding: 0 16px;
-  font-size: 12.5px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
+  padding: 0 var(--vesta-space-16);
+  font-size: var(--vesta-fs-overline);
+  line-height: var(--vesta-lh-overline);
+  font-weight: var(--vesta-fw-overline);
+  letter-spacing: var(--vesta-tr-overline);
   text-transform: uppercase;
   color: var(--vesta-label-3);
 }
 
 .footer {
   box-sizing: border-box;
-  padding: 0 16px;
-  font-size: 12.5px;
-  line-height: 1.4;
+  padding: 0 var(--vesta-space-16);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
   color: var(--vesta-label-3);
 }
 
 .group {
+  position: relative;
   overflow: hidden;
-  border-radius: var(--vesta-radius-card, 16px);
+  border-radius: var(--vesta-radius-lg);
   background: var(--vesta-surface);
+}
+
+/* The group's finish, drawn over its rows so a hovered or selected row does not paint the edge out. */
+.group::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--vesta-finish);
+  pointer-events: none;
 }
 
 .row {
@@ -39,10 +64,12 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--vesta-space-12);
   width: 100%;
-  min-height: 48px;
-  padding: 10px 14px;
+  /* The one row: 36 with a mouse, 44 on touch, and 44 with a second line on both. The title is chrome body (15/20, or
+     17/24 on touch) at 400, the second line a caption (12/16), the icon 20. */
+  min-height: var(--vesta-h-36);
+  padding: var(--vesta-space-4) var(--vesta-space-16);
   border: none;
   background: transparent;
   color: var(--vesta-label-1);
@@ -56,30 +83,39 @@
   position: absolute;
   top: 0;
   right: 0;
-  left: 14px;
-  height: 0.5px;
+  left: var(--vesta-space-16);
+  height: var(--vesta-hairline);
   background: var(--vesta-separator);
 }
 
 .withLead + .row::before,
-.row + .withLead::before { left: 56px; }
+.row + .withLead::before { left: calc(var(--vesta-space-16) + var(--vesta-h-28) + var(--vesta-space-12)); }
 
 .rowButton {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 0.12s ease;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
 }
 
 @media (hover: hover) {
   .rowButton:hover { background: var(--vesta-hover); }
 }
 
-.rowButton:active { background: var(--vesta-pressed); }
-.rowSelected { background: var(--vesta-pressed); }
+/* Rows take the pressed wash but never the press scale (that is for buttons and pills). */
+.rowButton:active { background: var(--vesta-pressed); transition-duration: var(--vesta-dur-press); }
+.rowButton[aria-expanded='true'] { background: var(--vesta-open); }
+.rowButton:disabled { opacity: var(--vesta-disabled-opacity); cursor: default; background: transparent; }
+.rowSelected,
+.rowSelected:hover { background: var(--vesta-selection); }
+.rowSelected .title {
+  font-weight: var(--vesta-fw-semibold);
+  --vesta-qa-exempt: "a selected row's label is at 600, whatever its size";
+}
 
+/* The ring sits inside the row: the group clips anything outside it. */
 .rowButton:focus-visible {
-  outline: 2px solid var(--dsw-focus-ring-color, var(--vesta-accent));
-  outline-offset: -2px;
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: calc(var(--vesta-focus-width) * -1);
 }
 
 .leadIcon {
@@ -87,27 +123,30 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
+  width: var(--vesta-h-28);
+  height: var(--vesta-h-28);
+  border-radius: var(--vesta-radius-sm);
   background: var(--vesta-raised);
   color: var(--vesta-label-2);
-  font-size: 17px;
+  font-size: var(--vesta-icon-20);
 }
 
-.text { box-sizing: border-box; display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 1px; }
+.text { box-sizing: border-box; display: flex; flex: 1; min-width: 0; flex-direction: column; }
 
 .title {
   overflow: hidden;
-  font-size: 15px;
-  font-weight: 500;
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+  font-weight: var(--vesta-fw-body);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .subtitle {
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
   color: var(--vesta-label-3);
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -117,13 +156,35 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 6px;
-  font-size: 13.5px;
+  gap: var(--vesta-space-8);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
   color: var(--vesta-label-3);
+  font-variant-numeric: tabular-nums;
 }
 
-.chevron { flex: none; font-size: 14px; color: var(--vesta-label-4); }
+.chevron { flex: none; font-size: var(--vesta-icon-16); color: var(--vesta-label-4); }
 
 @media (pointer: coarse) {
-  .row { min-height: 52px; }
+  /* 44 with one line or two: 24 + 16 of text fills it, so the row's own padding goes. */
+  .row { min-height: var(--vesta-h-44); padding-block: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rowButton { transition: none; }
+}
+
+/* Something removed for good (deleting a folder): the words and the icon in the error ink, the row itself plain. */
+.rowDestructive,
+.rowDestructive .leadIcon { color: var(--vesta-error); }
+
+/* A list in a popover is the menu itself (wide screens): the popover is already the card, so the group draws no second
+   one, the rows are flat with the menu's small corner, no hairlines, and the icon stands without its tile. */
+@media (min-width: 768px) {
+  :global([data-vesta-popover]) .group { border-radius: 0; background: transparent; overflow: visible; }
+  :global([data-vesta-popover]) .group::after { content: none; }
+  :global([data-vesta-popover]) .row { gap: var(--vesta-space-8); padding: var(--vesta-space-4) var(--vesta-space-8); border-radius: var(--vesta-radius-md); }
+  :global([data-vesta-popover]) .row + .row::before { content: none; }
+  :global([data-vesta-popover]) .leadIcon { background: transparent; }
 }

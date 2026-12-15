@@ -1,6 +1,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import sheet from '../../styles/theme.css?inline'
 import settingsSheet from '../../styles/settings.css?inline'
+import settingsPagesSheet from '../../styles/settings-pages.css?inline'
 
 /**
  * Mount the theme's global sheets (the phone shell, Settings as grouped lists) for exactly the theme's lifetime.
@@ -17,6 +18,11 @@ export function installThemeStyles(ctx: Context): void {
     settings.dataset.vestaCss = 'settings.css'
     settings.textContent = settingsSheet
     document.head.appendChild(settings)
-    return () => { tag.remove(); settings.remove() }
-  }, 'vesta-theme: theme.css and settings.css')
+    // Settings' pages other than General, after the sheet that draws the window they sit in.
+    const pages = document.createElement('style')
+    pages.dataset.vestaCss = 'settings-pages.css'
+    pages.textContent = settingsPagesSheet
+    document.head.appendChild(pages)
+    return () => { tag.remove(); settings.remove(); pages.remove() }
+  }, 'vesta-theme: theme.css, settings.css and settings-pages.css')
 }

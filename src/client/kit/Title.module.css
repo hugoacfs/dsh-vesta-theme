@@ -1,6 +1,6 @@
-.large { box-sizing: border-box; padding: 4px 20px 10px; }
+.large { box-sizing: border-box; padding: var(--vesta-space-4) var(--vesta-space-20) var(--vesta-space-12); }
 
-.row { display: flex; align-items: center; gap: 12px; }
+.row { display: flex; align-items: center; gap: var(--vesta-space-12); }
 
 .heading {
   box-sizing: border-box;
@@ -8,26 +8,29 @@
   min-width: 0;
   margin: 0;
   font-family: var(--vesta-font-display, inherit);
-  font-size: 34px;
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  font-size: var(--vesta-fs-display);
+  font-weight: var(--vesta-fw-display);
+  line-height: var(--vesta-lh-display);
+  letter-spacing: var(--vesta-tr-display);
+  text-wrap: balance;
   color: var(--vesta-label-1);
 }
 
-.actions { display: flex; flex: none; gap: 6px; }
+.actions { display: flex; flex: none; gap: var(--vesta-space-8); }
 
-.subtitle { margin-top: 2px; font-size: 15px; color: var(--vesta-label-3); }
+.subtitle { margin-top: var(--vesta-space-4); font-size: var(--vesta-fs-chrome); line-height: var(--vesta-lh-chrome); color: var(--vesta-label-3); }
 
 .section {
   margin: 0;
   font-family: var(--vesta-font-display, inherit);
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: var(--vesta-fs-title-2);
+  font-weight: var(--vesta-fw-title-2);
+  line-height: var(--vesta-lh-title-2);
+  letter-spacing: var(--vesta-tr-title-2);
+  text-wrap: balance;
   color: var(--vesta-label-1);
 }
 
 @media (min-width: 768px) {
-  .heading { font-size: 28px; }
+  .heading { font-size: var(--vesta-fs-title-1); line-height: var(--vesta-lh-title-1); letter-spacing: var(--vesta-tr-title-1); }
 }

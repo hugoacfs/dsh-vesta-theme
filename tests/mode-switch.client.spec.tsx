@@ -77,15 +77,18 @@ it('shows the mode still in use when a switch fails', async () => {
 })
 
 it('sizes it as New chat and Search, the side in use about three quarters, This Mac in a blue square only', () => {
-  expect(rule('.modeRow')).toMatch(/height: 44px;/)
+  // The switch is one row tall; New chat, the amber button under it, is the spec's 40.
+  expect(rule('.modeRow')).toMatch(/height: var\(--chats-row\);/)
+  expect(rule('.newChat')).toMatch(/height: var\(--vesta-space-40\);/)
   expect(rule('.modePart[data-on]')).toMatch(/flex-grow: 3;/)
   expect(rule(".modePart[data-on] [data-mode-tile='local']")).toMatch(/var\(--vesta-info\)/)
-  expect(rule('.list:not([data-phone]) .brand .mark')).toMatch(/width: 30px;[^}]*border-radius: 30%;/)
+  // The desktop mark fills the icon column's box (rule('.mark') sets its 32px), a rounded square on the fill.
+  expect(rule('.list:not([data-phone]) .brand .mark')).toMatch(/border-radius: var\(--vesta-radius-sm\);/)
   expect(sheet).not.toMatch(/\.badgeButton \{/)
 })
 
 it('on every desktop sidebar (the app and the web page alike): the buttons on a 50px top row, the brand below', () => {
-  expect(rule('.list:not([data-phone]) .bar')).toMatch(/grid-template-rows: 50px 44px;/)
+  expect(rule('.list:not([data-phone]) .bar')).toMatch(/grid-template-rows: var\(--chats-bar\) var\(--vesta-target\);/)
   expect(rule('.list:not([data-phone]) .bar > .barActions')).toMatch(/grid-row: 1;/)
   expect(rule('.list:not([data-phone]) .bar > :not(.barActions)')).toMatch(/grid-row: 2;/)
   // No macOS-only bar rule is left: the web and the app share it.

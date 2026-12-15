@@ -1,27 +1,36 @@
 /**
- * The chat list: the theme's own occupant of DSH's `sidebar` region. The first screen on
- * the phone, the sidebar on desktop. Flat rows: no grouped cards, the
- * open chat tinted amber, a pin mark on pinned chats and an amber dot while a chat works. It shows the theme's mark, name
- * and badge; on the phone a large "Chats" title that shrinks into the bar as you scroll. New chat and Search stay above
- * the scrolling list on both layouts. The other top-level actions scroll with the chats. Every row shows its time.
- * One actions sheet per chat (pin,
- * rename, archive), opened the same way in spirit on both: a press-and-hold on the phone, the ⋯ button (in the time's
- * place while the row is hovered or focused) or a right click on desktop; the phone's swipe keeps Pin and Archive at
- * hand. Search; chats grouped Pinned / Today / Yesterday / Previous 7 days / Earlier. A View sheet (the sliders button,
- * amber while the view is changed; kept per browser) chooses what shows (active, all, or archived chats), the sort (most
- * recent, oldest first, title A–Z) and grouping by date. Archived chats show dimmed and do not open: a tap, hold or ⋯
- * offers Restore or Restore and open. Plugins and Automation tasks have their own rows, with other DSH panels in More; and DSH's Settings
- * entry and footer actions at the foot (rendered from the seats DSH's plugins fill).
+ * The chat list: the theme's own occupant of DSH's `sidebar` region. The first screen on the phone, the sidebar on desktop.
+ *
+ * Phone (an iOS root screen): a slim bar (the mark and name · Settings · ⋯ · compose), then the large "Chats" title, which folds
+ * into the bar as you scroll, then a search field that stays at the top once the title has gone, then the chats.
+ * Settings is the bar's gear; Tasks and Plugins are quiet rows under the search field, as on desktop; the View options, Archived and DSH's other panels live in the ⋯ sheet.
+ *
+ * Desktop: the brand row; the large "Chats" title; New chat, a full-width amber button (the accent means "act here");
+ * a search field; quiet rows for Tasks and Plugins (plain line icons, no coloured tiles); the chats; DSH's Settings
+ * entry and footer actions pinned at the foot. The ⋯ button holds the View options and DSH's other panels.
+ *
+ * Chats are grouped Pinned / Folders / Today / Yesterday / Previous 7 days / Earlier, each row one line on the list's
+ * text line (48px; every row, caption, title and button sits on the icon column at 24 and the text line at 48), the
+ * title taking the whole row up to a fixed column for its time (09:12 today, Fri this week, 29 Nov before). Pinned
+ * rows carry no pin mark (the section says it), but keep their time. The open chat is a raised, edged row in the
+ * neutral selection; a working chat shows the pilot light, a small ember dot that breathes, in the icon column.
+ *
+ * One actions sheet per chat (pin, rename, archive): a press-and-hold on the phone, the ⋯ button (always drawn after
+ * the time on desktop, quiet until the row is pointed at or focused: nothing shows on hover alone) or a right click on
+ * desktop; the phone's swipe keeps Pin and Archive at hand.
+ * The View sheet chooses what shows (active, all, or archived chats), the sort (most recent, oldest first, title A–Z)
+ * and grouping by date; the ⋯ button carries a small mark while the view is changed (kept per browser). Archived chats
+ * show dimmed and do not open: a tap, hold or ⋯ offers Restore or Restore and open.
  *
  * Folders: a Folders section between Pinned and
- * the dated groups, each folder a row that opens rather than expands. Opening one replaces the list with its contents:
- * a back bar ("‹ Chats"), the folder's name, its own New chat and search, and its chats; ⋯ renames or deletes it. The
- * top level has a New folder action and never names the workspace it shows.
+ * the dated groups, its header carrying "+" (New folder), each folder a row that opens rather than expands. Opening
+ * one replaces the list with its contents: a back bar ("‹ Chats"), the folder's name, its own New chat and search, and
+ * its chats; ⋯ renames or deletes it. The top level never names the workspace it shows.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, PointerEvent } from 'react'
 import type { Observable, RenderProps, SelectorHook, Translate } from '../dsh.ts'
-import { Button, Icon, IconButton, ListGroup, ListRow, Segmented, Sheet, useTitleCollapsed } from '../kit/index.ts'
+import { Button, Icon, IconButton, ListGroup, ListRow, Segmented, Sheet, pointAnchor, useTitleCollapsed, type IconName, type SheetAnchor } from '../kit/index.ts'
 import { EARLIER_FIRST, EARLIER_PAGE, groupChats, isDefaultView, levelRows, parseView, rowTime, showRows, type ChatGroup, type ChatRow, type ChatView, type FolderRow } from './model.ts'
 import type { VestaChatsKey } from './locales.ts'
 import { EdgeSwipe } from '../frame/EdgeSwipe.tsx'
@@ -45,10 +54,16 @@ export interface ChatListData {
   localIcon?: 'laptop' | 'desktop'
 }
 
+/**
+ * What making a folder answers when the harness cannot make a directory itself: a DSH on the person's own computer uses
+ * the system's folder chooser, where the folder is picked or made by hand.
+ */
+export const CHOOSE_FOLDER = Symbol('choose the folder')
+
 /** What the list can do with folders, where the harness allows it. */
 export interface FolderActions {
-  /** Make a folder; resolves its id, or null when it could not be made. Absent: folders cannot be made here. */
-  create?: ((title: string) => Promise<string | null>) | undefined
+  /** Make a folder; resolves its id, null when it could not be made, or {@link CHOOSE_FOLDER}. Absent: folders cannot be made here. */
+  create?: ((title: string) => Promise<string | null | typeof CHOOSE_FOLDER>) | undefined
   rename?: ((id: string, title: string) => Promise<boolean>) | undefined
   /** Archive the folder's chats, then remove it; its files stay on the server. */
   remove?: ((id: string) => Promise<boolean>) | undefined
@@ -74,11 +89,40 @@ export interface PanelEntry {
   label: string
 }
 
-// The ids of the registered DSH sidebar panels promoted to top-level rows.
+// The ids of the registered DSH sidebar panels promoted to their own quiet rows, on desktop and phone.
 const PANEL_ACTIONS = [
-  { id: 'plugins', label: 'pluginsExplorer', icon: 'puzzle-piece' },
   { id: 'schedules', label: 'automationTasks', icon: 'calendar-blank' },
+  { id: 'plugins', label: 'pluginsExplorer', icon: 'puzzle-piece' },
 ] as const
+
+/** Optional themed navigation row for Web entries in `sidebar.footer.action`. */
+export interface SidebarNavigationAction {
+  label: string
+  icon: IconName
+  /** Kept for plugins written against earlier versions; every navigation row now draws the same quiet line icon. */
+  tone: 'blue' | 'purple'
+  current?: boolean
+  onClick: () => void
+}
+
+export function renderNavigationAction({ label, icon, tone, current, onClick }: SidebarNavigationAction) {
+  return (
+    <button type="button" className={css.navRow} data-vesta-sidebar-navigation="" data-tone={tone}
+      aria-current={current ? 'page' : undefined} onClick={onClick}>
+      <Icon name={icon} className={css.navIcon} />{label}
+    </button>
+  )
+}
+
+/** The contents of Harness's own Settings button. The shell owns its label, focus and behavior. */
+export function SettingsTrigger({ wide, t }: { wide: boolean; t: Translate<'trigger'> }) {
+  return (
+    <>
+      <span className={css.navIcon} data-vesta-settings-tile=""><Icon name="gear-six" /></span>
+      {wide ? <span>{t('trigger')}</span> : null}
+    </>
+  )
+}
 
 /** The theme's brand, from its settings and customisation. */
 export interface BrandData {
@@ -143,17 +187,28 @@ export const LONG_PRESS_MS = 450
 /** A row's actions as a sheet or behind the swipe. */
 interface RowActions {
   onOpen: (row: ChatRow) => void
-  onMenu: (row: ChatRow) => void
+  /** Open the row's menu; on wide screens it is a popover at the anchor (⋯, or where a right click landed). */
+  onMenu: (row: ChatRow, anchor: SheetAnchor) => void
   onPin: (row: ChatRow) => void
   onArchive: (row: ChatRow) => void
 }
 
 /**
+ * The pilot light on a row: a small ember dot that breathes while a chat works.
+ * @param props - the accessible name.
+ * @returns the dot.
+ */
+function Pilot({ label }: { label: string }) {
+  return <span className={css.pilot} data-vesta-pilot="working" role="img" aria-label={label} />
+}
+
+/**
  * One chat row; on touch screens it swipes left to show Pin and Archive.
- * @param props - the row, the time base, copy and actions.
+ * @param props - the row, the time base, copy and actions; `inPinned` for a row in the Pinned section (no pin mark: the
+ * section says it).
  * @returns the row.
  */
-function ChatRowView({ row, now, t, actions, touch, unnamed = false }: { row: ChatRow; now: number; t: Translate<VestaChatsKey>; actions: RowActions; touch: boolean; unnamed?: boolean }) {
+function ChatRowView({ row, now, t, actions, touch, unnamed = false, inPinned = false }: { row: ChatRow; now: number; t: Translate<VestaChatsKey>; actions: RowActions; touch: boolean; unnamed?: boolean; inPinned?: boolean }) {
   const [offset, setOffset] = useState(0)
   const drag = useRef<{ id: number; x0: number; y0: number; base: number; horizontal: boolean | null } | null>(null)
   const hold = useRef<{ timer: ReturnType<typeof setTimeout> | undefined; fired: boolean }>({ timer: undefined, fired: false })
@@ -168,12 +223,13 @@ function ChatRowView({ row, now, t, actions, touch, unnamed = false }: { row: Ch
     hold.current.fired = false
     cancelHold()
     if (!open) {
+      const held = e.currentTarget
       hold.current.timer = setTimeout(() => {
         hold.current.timer = undefined
         hold.current.fired = true
         drag.current = null
         navigator.vibrate?.(10)
-        actions.onMenu(row)
+        actions.onMenu(row, held)
       }, LONG_PRESS_MS)
     }
   }
@@ -197,10 +253,12 @@ function ChatRowView({ row, now, t, actions, touch, unnamed = false }: { row: Ch
     setOffset(offset < -SWIPE_ACTIONS / 2 ? -SWIPE_ACTIONS : 0)
   }
 
+  // Every row shows when it was last active, Pinned too. Only the pin mark is left out in Pinned: the section says it.
   const time = rowTime(row.updatedAt, now)
   return (
     // The swipe actions are only drawn while the row is moved aside, so nothing of them shows round a resting row.
-    <div className={css.rowWrap} data-current={row.current || undefined} data-swiped={open || undefined} data-archived={row.archived || undefined} data-untitled={row.untitled || undefined}>
+    <div className={css.rowWrap} data-current={row.current || undefined} data-swiped={open || undefined} data-archived={row.archived || undefined} data-untitled={row.untitled || undefined}
+      data-running={row.running || undefined}>
       <div className={css.swipeActions} aria-hidden={!open}>
         <button type="button" className={css.swipePin} tabIndex={open ? 0 : -1} onClick={() => { setOffset(0); actions.onPin(row) }}>
           <Icon name="push-pin" />{t(row.pinned ? 'action.unpin' : 'action.pin')}
@@ -223,26 +281,28 @@ function ChatRowView({ row, now, t, actions, touch, unnamed = false }: { row: Ch
           className={css.rowMain}
           aria-current={row.current ? 'page' : undefined}
           aria-description={row.archived ? t('row.archived') : undefined}
-          onClick={() => {
+          onClick={(e) => {
             // The click that ends a press-and-hold belongs to the menu it opened, not to the chat.
             if (hold.current.fired) { hold.current.fired = false; return }
             if (open) setOffset(0)
-            else if (row.archived) actions.onMenu(row)
+            else if (row.archived) actions.onMenu(row, e.currentTarget)
             else actions.onOpen(row)
           }}
-          onContextMenu={(e) => { e.preventDefault(); if (!hold.current.fired) actions.onMenu(row) }}
+          onContextMenu={(e) => { e.preventDefault(); if (!hold.current.fired) actions.onMenu(row, pointAnchor(e)) }}
         >
-          {row.pinned ? <Icon name="push-pin" className={css.pin} /> : null}
+          {/* The icon column: a chat row has no icon of its own; the pilot light shows there while it works. */}
+          <span className={css.rowLead}>{row.running ? <Pilot label={t('row.working')} /> : null}</span>
           <span className={css.rowText}>
-            <span className={css.rowTitle}>{row.untitled ? t('row.untitled') : row.title}</span>
+            <span className={css.rowTitle} title={row.untitled ? undefined : row.title}>{row.untitled ? t('row.untitled') : row.title}</span>
             {row.workspace === undefined || unnamed ? null : <span className={css.rowSub}>{row.workspace}</span>}
           </span>
           <span className={css.rowMeta}>
-            {row.running ? <span className={css.running} role="img" aria-label={t('row.working')} /> : null}
+            {/* A pinned chat seen outside Pinned (a search's results) keeps a small mark beside its time. */}
+            {row.pinned && !inPinned ? <Icon name="push-pin" className={css.pin} label={t('row.pinned')} /> : null}
             <span className={css.rowTime}>{time}</span>
           </span>
         </button>
-        <IconButton icon="dots-three-outline" label={t('row.actions')} size="small" className={css.rowMenu} onClick={() => { actions.onMenu(row) }} />
+        <IconButton icon="dots-three-outline" label={t('row.actions')} size="small" className={css.rowMenu} onClick={(e) => { actions.onMenu(row, e.currentTarget) }} />
       </div>
     </div>
   )
@@ -257,11 +317,15 @@ export function ChatList(props: ChatListProps) {
   const { drawer: phone, t, renderSlot, useChats, usePanels, useBrand } = props
   const data = useChats(value => value)
   const panels = usePanels(value => value)
+  const shortcutPanels = PANEL_ACTIONS.filter(action => panels.some(panel => panel.id === action.id))
   const morePanels = panels.filter(panel => !PANEL_ACTIONS.some(action => action.id === panel.id))
   const brand = useBrand(value => value)
   const [query, setQuery] = useState('')
   const [earlierShown, setEarlierShown] = useState(EARLIER_FIRST)
   const [menuFor, setMenuFor] = useState<ChatRow | null>(null)
+  // Every menu of the list opens where it was asked for on wide screens;
+  // on the phone each is the bottom sheet.
+  const [menuAnchor, setMenuAnchor] = useState<SheetAnchor | null>(null)
   const [renaming, setRenaming] = useState<ChatRow | null>(null)
   const [confirmArchive, setConfirmArchive] = useState<ChatRow | null>(null)
   const [moreOpen, setMoreOpen] = useState(false)
@@ -269,9 +333,12 @@ export function ChatList(props: ChatListProps) {
   const [view, setView] = useState<ChatView>(readView)
   const [viewOpen, setViewOpen] = useState(false)
   // In a native app's server view the server's settings are not offered (see the foot below).
-  const serverPage = useMemo(() => nativePage() === 'server', [])
+  const page = useMemo(() => nativePage(), [])
+  const bridge = useMemo(() => nativeBridge(), [])
+  const serverPage = page === 'server'
+  const webNavigation = page === undefined && bridge === undefined && !globalThis.document?.documentElement.hasAttribute('data-platform')
   // The native app's view in use (null in a browser): the brand's look and the badge follow it.
-  const [nativeMode] = useNativeMode(useMemo(() => nativeBridge(), []))
+  const [nativeMode] = useNativeMode(bridge)
   // The open folder: the harness's store when it passes one (so New chat elsewhere follows it), else the list's own.
   const [localLevel, setLocalLevel] = useState<string | null>(null)
   const storedLevel = props.useLevel === undefined ? undefined : props.useLevel(value => value)
@@ -281,13 +348,20 @@ export function ChatList(props: ChatListProps) {
   // DSH's folder picker, open for "Add an existing folder…", and busy while the picked folder is registered.
   const [picking, setPicking] = useState(false)
   const [adopting, setAdopting] = useState(false)
+  // The name typed for a new folder whose place is still to be chosen (CHOOSE_FOLDER).
+  const [choosingFor, setChoosingFor] = useState<string | null>(null)
   const [folderMenu, setFolderMenu] = useState(false)
   const [renamingFolder, setRenamingFolder] = useState(false)
   const [deletingFolder, setDeletingFolder] = useState(false)
+  // The phone's bar offers Settings when DSH's own Settings button is there to press (see the foot).
+  const settingsSeat = useRef<HTMLDivElement | null>(null)
+  const [settingsOffered, setSettingsOffered] = useState(false)
   const folders = data.folders
   const folder = folders === undefined || level === null ? undefined : folders.find(f => f.id === level)
   const fa = props.folderActions
   const addExisting = addExistingOf(data, fa)
+  const adopt = addExisting ?? (choosingFor === null ? undefined : fa?.addExisting)
+  const endPicking = (): void => { setPicking(false); setChoosingFor(null); setNotice(null) }
   // Which way the list moved last: into a folder, or back out (for the slide).
   const lastLevel = useRef<string | undefined>(folder?.id)
   const direction = folder?.id === lastLevel.current ? undefined : folder === undefined ? 'back' : 'in'
@@ -295,6 +369,7 @@ export function ChatList(props: ChatListProps) {
   const enter = (id: string | null): void => { setQuery(''); setEarlierShown(EARLIER_FIRST); setLevel(id) }
   useEffect(() => { try { localStorage.setItem(VIEW_KEY, JSON.stringify(view)) } catch { /* private mode: the view lasts this visit */ } }, [view])
   const change = (next: Partial<ChatView>): void => { setView(current => ({ ...current, ...next })) }
+  const viewChanged = !isDefaultView(view)
   const title = folder !== undefined ? folder.title : t(view.show === 'archived' ? 'archivedTitle' : 'title')
   const titleRef = useRef<HTMLHeadingElement | null>(null)
   const levelRef = useRef<HTMLDivElement | null>(null)
@@ -303,10 +378,13 @@ export function ChatList(props: ChatListProps) {
   const everywhere = query.trim() !== '' || view.show === 'archived'
   const rows = folders === undefined ? data.rows : levelRows(data.rows, folder?.id ?? null, data.rootId, everywhere)
   const groups = useMemo(() => groupChats(showRows(rows, view.show), data.pinned, now, query, view), [rows, data.pinned, query, now, view])
-  // At the top level the folders sit between Pinned and the dated groups (not in a search or the archived view).
-  const showFolders = folders !== undefined && folders.length > 0 && folder === undefined && !everywhere
   const canOpenNewFolder = folders !== undefined && (fa?.create !== undefined || addExisting !== undefined)
+  // At the top level the Folders section sits between Pinned and the dated groups (not in a search or the archived
+  // view); it shows while there are folders, or while one can be made (its header's + is the way to make one).
+  const showFolders = folders !== undefined && folder === undefined && !everywhere && (folders.length > 0 || canOpenNewFolder)
   const newChatHere = (): void => { if (folder !== undefined && fa !== undefined) fa.newChatIn(folder.id); else props.newChat() }
+  const newChatLabel = folder === undefined ? t('newChat') : t('folder.newChat', { name: folder.title })
+  const searchLabel = folder === undefined ? t('search') : t('folder.search', { name: folder.title })
   const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
 
   const archive = (row: ChatRow, stopWork: boolean): void => {
@@ -317,7 +395,7 @@ export function ChatList(props: ChatListProps) {
   }
   const actions: RowActions = {
     onOpen: (row) => { props.open(row.id) },
-    onMenu: (row) => { setMenuFor(row) },
+    onMenu: (row, anchor) => { setMenuAnchor(anchor); setMenuFor(row) },
     onPin: (row) => { void props.setPinned(row.id, !row.pinned).then(ok => { if (!ok) setNotice(t('notice.pinFailed')) }) },
     onArchive: (row) => { archive(row, false) },
   }
@@ -327,6 +405,51 @@ export function ChatList(props: ChatListProps) {
       else if (open) props.open(row.id)
     })
   }
+  /** DSH's own Settings button in the foot (the theme's gear marks it), if it is drawn. */
+  const settingsButton = (): HTMLButtonElement | null =>
+    settingsSeat.current?.querySelector('[data-vesta-settings-tile]')?.closest('button') ?? null
+  // On desktop ⋯ holds only the View options unless DSH adds panels: then the button opens them at once (no menu of one
+  // row) and says so.
+  const viewOnly = !phone && morePanels.length === 0
+  // With more than one row, wide screens show the menu as a popover under ⋯ (kit Sheet `anchor`), not a centred panel.
+  const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null)
+  const openMore = (event: { currentTarget: HTMLElement }): void => {
+    setMoreAnchor(event.currentTarget)
+    if (viewOnly) { setViewOpen(true); return }
+    setMoreOpen(true)
+  }
+  // The phone's bar offers Settings while DSH's own
+  // Settings button is drawn in the foot to press.
+  useEffect(() => {
+    const offered = phone && settingsButton() !== null
+    if (offered !== settingsOffered) setSettingsOffered(offered)
+  })
+  const openSettings = (): void => { settingsButton()?.click() }
+
+  const searchField = (
+    <label className={css.search}>
+      <Icon name="magnifying-glass" className={css.searchIcon} />
+      <input type="search" value={query} placeholder={searchLabel} aria-label={searchLabel} enterKeyHint="search"
+        onChange={(event) => { setQuery(event.target.value) }}
+        onKeyDown={(event) => { if (event.key === 'Escape' && query !== '') { event.preventDefault(); setQuery('') } }} />
+    </label>
+  )
+  const largeTitle = folder === undefined
+    ? <h1 ref={titleRef} className={css.largeTitle}>{title}</h1>
+    : <h1 ref={titleRef} className={css.folderTitle}>{title}</h1>
+  // DSH's Settings entry and footer actions. Settings stays drawn on the phone too (hidden: the bar's gear presses it), so
+  // its window and its shortcut keep working; on desktop the foot is pinned under the list.
+  const foot = (
+    <div className={css.foot} data-vesta-chat-foot="">
+      {/* The server's settings change only from the web: in a native app's server view DSH's
+          Settings seat is not drawn, and with it go its entry, its window and what ⌘, or a link would open. */}
+      {serverPage ? null : <div ref={settingsSeat} className={css.settingsSeat}>{renderSlot('sidebar.settings', { wide: true })}</div>}
+      {renderSlot('sidebar.footer.action', {
+        wide: true,
+        ...(webNavigation ? { renderNavigationAction } : {}),
+      })}
+    </div>
+  )
 
   return (
     <nav className={css.list} data-vesta-chats="" data-phone={phone || undefined} aria-label={title}>
@@ -336,65 +459,67 @@ export function ChatList(props: ChatListProps) {
             <Icon name="caret-left" weight="bold" />{t('folder.back')}
           </button>
           <span className={css.barTitle} aria-hidden="true">{title}</span>
-          <span className={css.barActions}>
+          <span className={css.barActions} data-vesta-bar-actions="">
             {fa?.rename !== undefined || fa?.remove !== undefined
-              ? <IconButton icon="dots-three-outline" label={t('folder.actions')} onClick={() => { setFolderMenu(true) }} />
+              ? <IconButton icon="dots-three-outline" label={t('folder.actions')} onClick={(e) => { setMenuAnchor(e.currentTarget); setFolderMenu(true) }} />
               : null}
-            {phone ? null : <IconButton icon="sidebar-simple" label={t('hideSidebar')} onClick={props.toggleSidebar} />}
+            {phone
+              ? <IconButton icon="note-pencil" label={newChatLabel} tone="accent" className={css.compose} onClick={newChatHere} />
+              : <IconButton icon="sidebar-simple" label={t('hideSidebar')} onClick={props.toggleSidebar} />}
           </span>
         </header>
       ) : (
-      <header className={css.bar} data-window-drag="" data-title-collapsed={titleCollapsed || undefined}>
-        {/* In a native app the switch row below says which view is in use; the server's badge (Stage) shows on its view. */}
-        <span className={css.brand}>
-          <img className={css.mark} src={brand.mark} alt="" />
-          <span className={css.brandName}>{brand.name}</span>
-          {brand.badge === '' || nativeMode === 'local' ? null : <span className={css.badge}>{brand.badge}</span>}
-        </span>
-        <span className={css.barTitle} aria-hidden="true">{title}</span>
-        <span className={css.barActions}>
-          <IconButton icon="sliders-horizontal" label={t(isDefaultView(view) ? 'view' : 'view.changed')}
-            className={isDefaultView(view) ? undefined : css.viewChanged} onClick={() => { setViewOpen(true) }} />
-          <IconButton icon="dots-three-outline" label={t('more')} onClick={() => { setMoreOpen(true) }} />
-          {phone ? null : <IconButton icon="sidebar-simple" label={t('hideSidebar')} onClick={props.toggleSidebar} />}
-        </span>
-      </header>
+        <header className={css.bar} data-window-drag="" data-title-collapsed={titleCollapsed || undefined}>
+          {/* In a native app the switch row below says which view is in use; the server's badge (Stage) shows on its view. */}
+          <span className={css.brand}>
+            <img className={css.mark} src={brand.mark} alt="" />
+            <span className={css.brandName}>{brand.name}</span>
+            {brand.badge === '' || nativeMode === 'local' ? null : <span className={css.badge}>{brand.badge}</span>}
+          </span>
+          <span className={css.barTitle} aria-hidden="true">{title}</span>
+          <span className={css.barActions} data-vesta-bar-actions="">
+            {settingsOffered ? <IconButton icon="gear-six" label={t('settings')} onClick={openSettings} /> : null}
+            <IconButton icon={viewOnly ? 'sliders-horizontal' : 'dots-three-outline'}
+              label={t(viewOnly ? viewChanged ? 'view.changed' : 'view.options' : viewChanged ? 'more.viewChanged' : 'more')}
+              className={css.moreButton} data-view-changed={viewChanged || undefined} onClick={openMore} />
+            {phone
+              ? <IconButton icon="note-pencil" label={newChatLabel} tone="accent" className={css.compose} onClick={newChatHere} />
+              : <IconButton icon="sidebar-simple" label={t('hideSidebar')} onClick={props.toggleSidebar} />}
+          </span>
+        </header>
       )}
       {/* Phone: a swipe from the left edge leaves the folder, as the chat's swipe returns to the list. */}
       {phone && folder !== undefined ? <EdgeSwipe target={levelRef} onBack={() => { enter(null) }} className={css.levelSwipe} /> : null}
       <div ref={levelRef} className={css.level} key={folder?.id ?? 'top'} data-level-move={direction}>
-        <div className={css.controls}>
-          {!phone && folder !== undefined ? (
-            <h1 className={css.folderTitle}><Icon name="folder" className={css.folderTitleIcon} />{folder.title}</h1>
-          ) : null}
-          {phone || folder !== undefined ? null : <ModeRow t={t} localIcon={data.localIcon} />}
-          <button type="button" className={css.action} aria-current={data.newChatOpen === true && folder === undefined ? 'page' : undefined}
-            onClick={(e) => { if (e.detail > 0) e.currentTarget.blur(); newChatHere() }}>
-            <span className={css.rowTile}><Icon name="note-pencil" /></span>{folder === undefined ? t('newChat') : t('folder.newChat', { name: folder.title })}
-          </button>
-          <label className={css.search}>
-            <span className={css.rowTile}><Icon name="magnifying-glass" /></span>
-            <input type="search" value={query} placeholder={folder === undefined ? t('search') : t('folder.search', { name: folder.title })}
-              aria-label={folder === undefined ? t('search') : t('folder.search', { name: folder.title })} onChange={(event) => { setQuery(event.target.value) }} />
-          </label>
-        </div>
+        {phone ? null : (
+          <div className={css.controls}>
+            {/* The large title leads the sidebar too, under the brand row. */}
+            {largeTitle}
+            {folder !== undefined ? null : <ModeRow t={t} localIcon={data.localIcon} />}
+            {/* New chat: the sidebar's one prominent action, a full-width amber button. */}
+            <button type="button" className={css.newChat} data-vesta-new-chat="" aria-current={data.newChatOpen === true && folder === undefined ? 'page' : undefined}
+              onClick={(e) => { if (e.detail > 0) e.currentTarget.blur(); newChatHere() }}>
+              <Icon name="note-pencil" weight="bold" className={css.newChatIcon} /><span className={css.newChatLabel}>{newChatLabel}</span>
+            </button>
+            {searchField}
+          </div>
+        )}
         <div className={css.scroll} data-vesta-chat-scroll="">
-          {folder === undefined ? (
-            <div className={css.secondaryActions}>
-              {PANEL_ACTIONS.map(({ id, label, icon }) => panels.some(panel => panel.id === id) && (
-                <button key={id} type="button" className={css.action} data-tone="blue" onClick={() => { props.openPanel(id) }}>
-                  <span className={css.rowTile}><Icon name={icon} /></span>{t(label)}
+          {phone ? (
+            <>
+              {largeTitle}
+              {/* The search field stays at the top of the list once the large title has scrolled away. */}
+              <div className={css.searchBand}>{searchField}</div>
+            </>
+          ) : null}
+          {folder === undefined && shortcutPanels.length > 0 ? (
+            <div className={css.quietRows}>
+              {shortcutPanels.map(({ id, label, icon }) => (
+                <button key={id} type="button" className={css.navRow} data-vesta-panel-shortcut={id} onClick={() => { props.openPanel(id) }}>
+                  <Icon name={icon} className={css.navIcon} />{t(label)}
                 </button>
               ))}
-              {canOpenNewFolder ? (
-                <button type="button" className={css.action} onClick={() => { setNewFolder(true) }}>
-                  <span className={css.rowTile}><Icon name="folder-plus" /></span>{t('folder.new')}
-                </button>
-              ) : null}
             </div>
-          ) : null}
-          {folder === undefined ? <h1 ref={titleRef} className={css.largeTitle}>{title}</h1> : phone ? (
-            <h1 ref={titleRef} className={css.folderTitle}><Icon name="folder" className={css.folderTitleIcon} />{folder.title}</h1>
           ) : null}
           {groups.length === 0 && !showFolders
             ? <p className={css.empty}>{query !== '' ? t('noResults') : view.show === 'archived' ? t('emptyArchived') : folder !== undefined ? t('folder.empty', { name: folder.title }) : t('empty')}</p>
@@ -403,7 +528,7 @@ export function ChatList(props: ChatListProps) {
               const section = (
                 <section key={group.id} className={css.group} aria-labelledby={`vesta-chats-${group.id}`}>
                   <h2 id={`vesta-chats-${group.id}`} className={css.groupLabel}>{t(group.id === 'all' && view.show === 'archived' ? 'archivedTitle' : GROUP_LABEL[group.id])}</h2>
-                  {shown.map(row => <ChatRowView key={row.id} row={row} now={now} t={t} actions={actions} touch={touch} unnamed={folder !== undefined} />)}
+                  {shown.map(row => <ChatRowView key={row.id} row={row} now={now} t={t} actions={actions} touch={touch} unnamed={folder !== undefined} inPinned={group.id === 'pinned'} />)}
                   {group.id === 'earlier' && group.rows.length > earlierShown
                     ? <button type="button" className={css.showMore} onClick={() => { setEarlierShown(n => n + EARLIER_PAGE) }}>{t('showMore')}</button>
                     : null}
@@ -412,35 +537,34 @@ export function ChatList(props: ChatListProps) {
               // The folders follow Pinned, or lead when nothing is pinned.
               const foldersHere = showFolders && (group.id === 'pinned' || (group === groups[0]))
               if (!foldersHere) return [section]
-              const list = <FolderList key="folders" folders={folders ?? []} t={t} onOpen={enter} />
+              const list = <FolderList key="folders" folders={folders ?? []} t={t} onOpen={enter} onNew={canOpenNewFolder ? () => { setNewFolder(true) } : undefined} />
               return group.id === 'pinned' ? [section, list] : [list, section]
             })}
           {showFolders && groups.length === 0
-            ? <FolderList folders={folders ?? []} t={t} onOpen={enter} />
+            ? <FolderList folders={folders ?? []} t={t} onOpen={enter} onNew={canOpenNewFolder ? () => { setNewFolder(true) } : undefined} />
             : null}
-          <div className={css.foot}>
-            {/* The server's settings change only from the web: in a native app's server view DSH's
-                Settings seat is not drawn, and with it go its entry, its window and what ⌘, or a link would open. */}
-            {serverPage ? null : renderSlot('sidebar.settings', { wide: true })}
-            {renderSlot('sidebar.footer.action', { wide: true })}
-          </div>
+          {phone ? foot : null}
         </div>
       </div>
+      {phone ? null : foot}
       {notice === null ? null : <div className={css.notice} role="status" onClick={() => { setNotice(null) }}>{notice}</div>}
 
-      <Sheet open={menuFor !== null} onClose={() => { setMenuFor(null) }} title={menuFor === null ? undefined : menuFor.untitled ? t('row.untitled') : menuFor.title} label={t('row.actions')}>
+      <Sheet open={menuFor !== null} onClose={() => { setMenuFor(null) }} title={menuFor === null ? undefined : menuFor.untitled ? t('row.untitled') : menuFor.title} label={t('row.actions')} anchor={menuAnchor}>
         {menuFor === null ? null : menuFor.archived ? (
           <div className={css.sheetActions}>
             <p className={css.sheetText}>{t('archived.note')}</p>
-            <Button block tone="primary" icon="arrow-counter-clockwise" onClick={() => { restore(menuFor, true); setMenuFor(null) }}>{t('action.restoreOpen')}</Button>
-            <Button block icon="arrow-counter-clockwise" onClick={() => { restore(menuFor, false); setMenuFor(null) }}>{t('action.restore')}</Button>
+            <ListGroup>
+              <ListRow icon="chat-circle" title={t('action.restoreOpen')} onClick={() => { restore(menuFor, true); setMenuFor(null) }} />
+              <ListRow icon="arrow-counter-clockwise" title={t('action.restore')} onClick={() => { restore(menuFor, false); setMenuFor(null) }} />
+            </ListGroup>
           </div>
         ) : (
-          <div className={css.sheetActions}>
-            <Button block icon="push-pin" onClick={() => { actions.onPin(menuFor); setMenuFor(null) }}>{t(menuFor.pinned ? 'action.unpin' : 'action.pin')}</Button>
-            <Button block icon="pencil-simple" onClick={() => { setRenaming(menuFor); setMenuFor(null) }}>{t('action.rename')}</Button>
-            <Button block tone="destructive" icon="archive" onClick={() => { archive(menuFor, false); setMenuFor(null) }}>{t('action.archive')}</Button>
-          </div>
+          // Rows, as every ⋯ menu. Archive is an ordinary row: an archived chat can be restored, so nothing warns.
+          <ListGroup>
+            <ListRow icon="push-pin" title={t(menuFor.pinned ? 'action.unpin' : 'action.pin')} onClick={() => { actions.onPin(menuFor); setMenuFor(null) }} />
+            <ListRow icon="pencil-simple" title={t('action.rename')} onClick={() => { setRenaming(menuFor); setMenuFor(null) }} />
+            <ListRow icon="archive" title={t('action.archive')} onClick={() => { archive(menuFor, false); setMenuFor(null) }} />
+          </ListGroup>
         )}
       </Sheet>
 
@@ -469,7 +593,7 @@ export function ChatList(props: ChatListProps) {
         )}
       </Sheet>
 
-      <Sheet open={viewOpen} onClose={() => { setViewOpen(false) }} title={t('view')}>
+      <Sheet open={viewOpen} onClose={() => { setViewOpen(false) }} title={t('view')} anchor={moreAnchor}>
         <div className={css.viewOptions}>
           <span className={css.viewLabel}>{t('view.show')}</span>
           <Segmented label={t('view.show')} value={view.show} onChange={(show) => { change({ show }) }}
@@ -489,7 +613,11 @@ export function ChatList(props: ChatListProps) {
             onCancel={() => { setNewFolder(false) }}
             onSave={(name) => {
               setNewFolder(false)
-              void fa?.create?.(name).then((id) => { if (id === null) setNotice(t('notice.folderCreateFailed')); else enter(id) })
+              void fa?.create?.(name).then((id) => {
+                if (id === CHOOSE_FOLDER && fa.addExisting !== undefined) { setChoosingFor(name); setPicking(true); setNotice(t('notice.folderChoose')) }
+                else if (typeof id === 'string') enter(id)
+                else setNotice(t('notice.folderCreateFailed'))
+              })
             }} />
         )}
         {!newFolder || addExisting === undefined ? null : (
@@ -502,28 +630,32 @@ export function ChatList(props: ChatListProps) {
 
       {/* DSH's folder picker (its directory flow: the native chooser in the desktop app, its own browser on the web). With
           none installed, the request ends at once as a failure. */}
-      {addExisting === undefined ? null : props.renderSlot('sidebar.workspaces.directoryFlow', {
+      {adopt === undefined ? null : props.renderSlot('sidebar.workspaces.directoryFlow', {
         open: picking,
         busy: adopting,
         onPicked: (path: string) => {
           setAdopting(true)
-          void addExisting(path).then((id) => {
+          void adopt(path).then(async (id) => {
+            // The typed name goes to a folder that is new here; one already in the list keeps its own.
+            if (choosingFor !== null && id !== null && id !== data.rootId && folders?.some(f => f.id === id) !== true) await fa?.rename?.(id, choosingFor)
             setAdopting(false)
-            setPicking(false)
+            endPicking()
             if (id === null) setNotice(t('notice.folderAddFailed')); else enter(id === data.rootId ? null : id)
           })
         },
-        onCancel: () => { setPicking(false) },
-        onError: () => { setPicking(false); setNotice(t('notice.folderAddFailed')) },
-      }, { fallback: picking ? <NoPicker onMissing={() => { setPicking(false); setNotice(t('notice.folderAddFailed')) }} /> : null })}
+        onCancel: endPicking,
+        onError: () => { endPicking(); setNotice(t('notice.folderAddFailed')) },
+      }, { fallback: picking ? <NoPicker onMissing={() => { endPicking(); setNotice(t('notice.folderAddFailed')) }} /> : null })}
 
-      <Sheet open={folderMenu && folder !== undefined} onClose={() => { setFolderMenu(false) }} title={folder?.title} label={t('folder.actions')}>
+      <Sheet open={folderMenu && folder !== undefined} onClose={() => { setFolderMenu(false) }} title={folder?.title} label={t('folder.actions')} anchor={menuAnchor}>
         {folder === undefined ? null : (
           <div className={css.sheetActions}>
             <p className={css.sheetText}>{t('folder.count', { count: folder.count })}</p>
-            <Button block icon="note-pencil" onClick={() => { setFolderMenu(false); newChatHere() }}>{t('folder.newChat', { name: folder.title })}</Button>
-            {fa?.rename === undefined ? null : <Button block icon="pencil-simple" onClick={() => { setFolderMenu(false); setRenamingFolder(true) }}>{t('folder.rename')}</Button>}
-            {fa?.remove === undefined ? null : <Button block tone="destructive" icon="trash" onClick={() => { setFolderMenu(false); setDeletingFolder(true) }}>{t('folder.delete')}</Button>}
+            <ListGroup>
+              <ListRow icon="note-pencil" title={t('folder.newChat', { name: folder.title })} onClick={() => { setFolderMenu(false); newChatHere() }} />
+              {fa?.rename === undefined ? null : <ListRow icon="pencil-simple" title={t('folder.rename')} onClick={() => { setFolderMenu(false); setRenamingFolder(true) }} />}
+              {fa?.remove === undefined ? null : <ListRow icon="trash" destructive title={t('folder.delete')} onClick={() => { setFolderMenu(false); setDeletingFolder(true) }} />}
+            </ListGroup>
           </div>
         )}
       </Sheet>
@@ -556,15 +688,20 @@ export function ChatList(props: ChatListProps) {
         )}
       </Sheet>
 
-      <Sheet open={moreOpen} onClose={() => { setMoreOpen(false) }} title={t('more')}>
+      <Sheet open={moreOpen} onClose={() => { setMoreOpen(false) }} title={t('more')} anchor={moreAnchor}>
         {/* One grouped list, as the pickers draw theirs. */}
-        {morePanels.length === 0 ? <p className={css.sheetText}>{t('noPanels')}</p> : (
-          <ListGroup>
-            {morePanels.map(panel => (
-              <ListRow key={panel.id} title={panel.label} chevron onClick={() => { setMoreOpen(false); props.openPanel(panel.id) }} />
-            ))}
-          </ListGroup>
-        )}
+        <ListGroup>
+          <ListRow icon="sliders-horizontal" title={t('view.options')} trailing={viewChanged ? t('view.changedShort') : undefined} chevron
+            onClick={() => { setMoreOpen(false); setViewOpen(true) }} />
+          {/* The phone's way to the archive in one step (not three: More ▸ View options ▸ Show ▸ Archived), and back. */}
+          {phone ? view.show === 'archived'
+            ? <ListRow icon="chat-circle" title={t('view.showActive')} onClick={() => { setMoreOpen(false); change({ show: 'active' }) }} />
+            : <ListRow icon="archive" title={t('archivedTitle')} onClick={() => { setMoreOpen(false); change({ show: 'archived' }) }} />
+            : null}
+          {morePanels.map(panel => (
+            <ListRow key={panel.id} title={panel.label} chevron onClick={() => { setMoreOpen(false); props.openPanel(panel.id) }} />
+          ))}
+        </ListGroup>
       </Sheet>
     </nav>
   )
@@ -593,19 +730,22 @@ function RenameForm({ initial, t, onSave, onCancel }: { initial: string; t: Tran
 }
 
 /**
- * The Folders section: a heading and one row per folder, each opening it.
+ * The Folders section: a heading with + (New folder, where folders can be made) and one row per folder, each opening it.
  * @param props - the folders, copy and actions.
  * @returns the section.
  */
-function FolderList({ folders, t, onOpen }: { folders: readonly FolderRow[]; t: Translate<VestaChatsKey>; onOpen: (id: string) => void }) {
+function FolderList({ folders, t, onOpen, onNew }: { folders: readonly FolderRow[]; t: Translate<VestaChatsKey>; onOpen: (id: string) => void; onNew?: (() => void) | undefined }) {
   return (
     <section className={css.group} aria-labelledby="vesta-chats-folders" data-vesta-folders="">
-      <h2 id="vesta-chats-folders" className={css.groupLabel}>{t('folders')}</h2>
+      <div className={css.groupHead}>
+        <h2 id="vesta-chats-folders" className={css.groupLabel}>{t('folders')}</h2>
+        {onNew === undefined ? null : <IconButton icon="plus" label={t('folder.new')} size="small" className={css.groupAdd} onClick={onNew} />}
+      </div>
       {folders.map(f => (
         <button key={f.id} type="button" className={css.folderRow} aria-label={t('folder.open', { name: f.title })} onClick={() => { onOpen(f.id) }}>
-          <span className={css.folderTile}><Icon name="folder" /></span>
+          <Icon name="folder" className={css.folderIcon} />
           <span className={css.folderName}>{f.title}</span>
-          {f.running ? <span className={css.running} role="img" aria-label={t('row.working')} /> : null}
+          {f.running ? <Pilot label={t('row.working')} /> : null}
           <span className={css.folderCount}>{f.count}</span>
           <Icon name="caret-right" className={css.folderChevron} />
         </button>
@@ -646,3 +786,4 @@ function NameForm({ initial, hint, label, submit, t, onSave, onCancel }: { initi
     </form>
   )
 }
+

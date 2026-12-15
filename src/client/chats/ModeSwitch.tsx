@@ -1,9 +1,9 @@
 /**
  * The Vesta | This Mac switch, inside a desktop app that offers the theme its mode bridge (`window.vestaNative`, a
- * native wrapper holding two views: the server's harness and a local one). One row the
+ * native wrapper holding two views: the server's harness and a local one). A row the
  * size of New chat and Search under the brand, one button in two parts, the server always on the left and This Mac on
  * the right; the side in use takes about three quarters with its icon and name, the other shows its icon alone, faded;
- * clicking anywhere on the button switches modes. This Mac's icon (a laptop or a desktop, the `localIcon`
+ * "Clicking anywhere in the button should make the swap". This Mac's icon (a laptop or a desktop, the `localIcon`
  * setting) sits in a blue square; the accent stays the theme's. The app's own menu and shortcuts switch too; the bridge
  * reports every switch, so the row always shows the mode in use. In a browser there is no bridge and nothing shows.
  */

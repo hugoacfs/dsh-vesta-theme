@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
-/** The composer's layout: one bubble line (add, text, call, send) and a band above it with the working profile, access and
- * model controls, every control clear; the text one line tall when empty. The markup mirrors DSH's composer (InputBar): a
+/** The composer's layout: one floating card, the text on top (two lines tall when empty on a desktop) and
+ * a foot inside the card with add and the pills (working profile, access, model) on the left and the trailing button
+ * (call or send) on the right. The markup mirrors DSH's composer (InputBar): a
  * card holding the text's scrollport and a row of two groups, its seats rendered as `data-slot` wrappers. */
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { PALETTES, paletteTokens } from '../src/client/theme/palettes.ts'
 
 beforeAll(() => {
   const style = document.createElement('style')
@@ -48,6 +50,7 @@ function composer({ toolsHidden = false, standardHidden = false, draft = false, 
 }
 
 const style = (id: string) => getComputedStyle(document.getElementById(id)!)
+const sheet = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/styles/conversation.css'), 'utf8')
 
 /** DSH's statistics dock under the composer: two reading pills (one a button, one a plain reading) and the context ring. */
 function dock(): void {
@@ -63,26 +66,42 @@ function dock(): void {
 const clear = ['transparent', 'rgba(0, 0, 0, 0)']
 
 describe('the composer', () => {
-  it('lays every control out on the card itself: the row, its groups and the seats lose their boxes', () => {
+  it('lays every control out on the card\'s foot: the row keeps its box, one line that never wraps; its groups and the seats lose theirs', () => {
     composer()
-    for (const id of ['row', 'tools', 'modes', 'trailing', 'standard']) expect(style(id).display).toBe('contents')
+    expect(style('row').display).toBe('flex')
+    expect(style('row').flexWrap).toBe('nowrap')
+    expect(style('row').flexBasis).toBe('100%')
+    for (const id of ['tools', 'modes', 'trailing', 'standard']) expect(style(id).display).toBe('contents')
     for (const slot of document.querySelectorAll('[data-slot]:not([data-slot="conversation.input.attachments"], [data-slot="conversation.input.activity"])'))
       expect(getComputedStyle(slot).display).toBe('contents')
   })
 
-  it('puts profile, access and model on the band first, then add, the text, the call button and send on the bubble\'s line', () => {
+  it('puts the text on top and the foot under it: add, profile, access, model, then the call button and send at the right', () => {
     const card = composer()
     const order = (element: Element) => Number(getComputedStyle(element).order)
-    const line = [document.getElementById('add')!, card.querySelector('[data-input-scroll]')!, document.getElementById('activity')!, document.getElementById('send')!]
-    const band = [document.getElementById('profile-wrap')!, document.getElementById('access')!, document.getElementById('model')!]
-    expect(band.map(order)).toEqual([1, 2, 5])
-    expect(line.map(order)).toEqual([8, 9, 10, 10])
-    expect(Math.max(...band.map(order))).toBeLessThan(Math.min(...line.map(order)))
+    expect(order(card.querySelector('[data-input-scroll]')!)).toBeLessThan(order(document.getElementById('row')!))
+    const foot = ['add', 'profile-wrap', 'access', 'model', 'activity', 'send'].map(id => order(document.getElementById(id)!))
+    expect(foot).toEqual([1, 2, 3, 6, 7, 7])
+    // The trailing button is pushed to the right edge.
+    expect(style('send').marginInlineStart).toBe('auto')
   })
 
-  it('leaves room above the bubble for the band only while a band control shows', () => {
-    expect(getComputedStyle(composer()).getPropertyValue('--vesta-composer-band').trim()).not.toBe('0px')
-    expect(getComputedStyle(composer({ toolsHidden: true, standardHidden: true })).getPropertyValue('--vesta-composer-band').trim()).toBe('0px')
+  it('lets a pill\'s label give way before the foot wraps, never its icon', () => {
+    composer()
+    for (const id of ['profile-wrap', 'access', 'model']) {
+      expect(style(id).flexShrink).toBe('1')
+      expect(style(id).minWidth).toBe('var(--vesta-composer-pill)')
+    }
+    for (const id of ['add', 'send', 'activity']) expect(style(id).flexShrink).toBe('0')
+  })
+
+  it('never cuts a pill\'s label on a card wider than a phone\'s: the foot wraps and every pill keeps its whole width', () => {
+    const wide = sheet.split('@container (min-width: 561px) {')[1]!.split('\n}\n')[0]!
+    expect(wide).toMatch(/\[data-composer-card\] > div:last-child \{\s*flex-wrap: wrap;/)
+    expect(wide).toMatch(/> \* \{\s*flex: none;/)
+    expect(wide).toMatch(/:is\(button, button \*\) \{\s*max-width: none;/)
+    const chips = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/client/composer/Chips.module.css'), 'utf8')
+    expect(chips.split('.chip {')[1]!.split('}')[0]).toContain('max-width: none;')
   })
 
   it('keeps a group DSH hides hidden', () => {
@@ -91,27 +110,38 @@ describe('the composer', () => {
     expect(style('standard').display).toBe('none')
   })
 
-  it('draws the card itself clear: the bubble is its ::before', () => {
-    expect(clear).toContain(getComputedStyle(composer()).backgroundColor)
-  })
-
-  it('draws every control clear', () => {
-    composer()
-    for (const id of ['add', 'profile', 'voice', 'send']) expect(clear).toContain(style(id).backgroundColor)
-  })
-
-  it('makes the empty text one control tall', () => {
+  it('draws the card itself clear: its warm raised surface is its ::before, with the 24px corner', () => {
     const card = composer()
-    expect(getComputedStyle(card.querySelector('[data-composer-input]')!).minHeight).toBe('var(--vesta-composer-control)')
+    expect(clear).toContain(getComputedStyle(card).backgroundColor)
+    expect(sheet).toMatch(/\[data-composer-card\]::before \{[^}]*inset: 0;[^}]*background: var\(--vesta-raised\);/)
+    expect(getComputedStyle(document.body).getPropertyValue('--vesta-composer-bubble-radius').trim()).toBe('var(--vesta-radius-2xl)')
+  })
+
+  it('draws the icon controls clear and the pills one step up from the card, while there is nothing to send', () => {
+    composer()
+    for (const id of ['add', 'voice', 'send']) expect(clear).toContain(style(id).backgroundColor)
+    expect(style('profile').backgroundColor).toBe('var(--vesta-fill)')
+  })
+
+  it('makes the empty text two lines tall on a desktop and one on a touch screen', () => {
+    const card = composer()
+    expect(getComputedStyle(card.querySelector('[data-composer-input]')!).minHeight).toBe('calc(var(--vesta-composer-lines) * var(--vesta-composer-lh) + 2 * var(--vesta-composer-text-pad))')
+    expect(getComputedStyle(document.body).getPropertyValue('--vesta-composer-lines').trim()).toBe('2')
+    const touch = sheet.split('@media (pointer: coarse) {\n  body {')[1]!.split('}')[0]!
+    expect(touch).toContain('--vesta-composer-lines: 1;')
   })
 })
 
 describe('the call button and send', () => {
   const shown = (id: string) => style(id).visibility === 'visible'
 
-  it('share one seat: the call button lays the next control over itself', () => {
+  it('share one seat: the call button lies over send, at the right end of the foot\'s last line, however the foot wraps', () => {
     composer()
-    expect(style('activity').marginRight).toBe('calc(-1 * var(--vesta-composer-control) - 6px)')
+    expect(style('activity').position).toBe('absolute')
+    expect(style('activity').bottom).toBe('0px')
+    expect(style('activity').insetInlineEnd || style('activity').getPropertyValue('inset-inline-end')).toBe('0px')
+    expect(style('row').position).toBe('relative')
+    expect(style('send').marginInlineStart).toBe('auto')
   })
 
   it('show the call button, not send, while the composer is idle and empty', () => {
@@ -137,7 +167,7 @@ describe('the call button and send', () => {
   it('leave send as DSH draws it without a call button', () => {
     composer({ voice: false })
     expect(shown('send')).toBe(true)
-    expect(style('activity').marginRight).not.toBe('calc(-1 * var(--vesta-composer-control) - 6px)')
+    expect(style('send').marginInlineStart).toBe('auto')
   })
 
   it('leave the call alone while it runs in the composer (DSH hides the left group)', () => {
@@ -147,38 +177,91 @@ describe('the call button and send', () => {
 })
 
 
-describe('the composer\'s icons', () => {
-  it('fill about two thirds of a control', () => {
-    const root = getComputedStyle(document.documentElement)
-    expect(root.getPropertyValue('--vesta-composer-control').trim()).toBe('34px')
-    expect(root.getPropertyValue('--vesta-composer-icon').trim()).toBe('22px')
+describe('the composer\'s sizes', () => {
+  const root = () => getComputedStyle(document.body)
+
+  it('come from the allowed heights: a 36px control with a 20px icon, 32px pills, an 8px gap, one inner line 16px in', () => {
+    const value = (name: string) => root().getPropertyValue(name).replace(/\s+/g, '')
+    expect(value('--vesta-composer-control')).toBe('var(--vesta-h-36,36px)')
+    expect(value('--vesta-composer-icon')).toBe('var(--vesta-icon-20)')
+    expect(value('--vesta-composer-pill')).toBe('var(--vesta-h-32,32px)')
+    expect(value('--vesta-composer-gap')).toBe('var(--vesta-space-8)')
+    expect(value('--vesta-composer-inset')).toBe('var(--vesta-space-8)')
+    expect(value('--vesta-composer-line')).toBe('var(--vesta-space-16)')
+  })
+
+  it('stands the pilot light and add\'s glyph on the inner line, and the text 8px after the light', () => {
+    // The light: the card's inset plus its margin is the line.
+    expect(sheet).toMatch(/\[data-composer-card\] > \[data-vesta-pilot\] \{[^}]*height: var\(--vesta-composer-lh\);\s*margin: var\(--vesta-composer-text-pad\) 0 0 calc\(var\(--vesta-composer-line\) - var\(--vesta-composer-inset\)\);/)
+    // Add: its box hangs out by what is left of its own inset, so the glyph is on the line at either size.
+    expect(sheet).toContain('margin-inline-start: calc(var(--vesta-composer-line) - var(--vesta-composer-inset) - (var(--vesta-composer-control) - var(--vesta-composer-icon)) / 2);')
+    expect(sheet).toMatch(/\[data-composer-input\] \{\s*min-height: [^;]*;\s*padding: var\(--vesta-composer-text-pad\) var\(--vesta-space-8\);/)
+  })
+
+  it('make a control one touch target on a touch screen', () => {
+    const touch = sheet.split('@media (pointer: coarse) {\n  body {')[1]!.split('}')[0]!
+    expect(touch).toContain('--vesta-composer-control: var(--vesta-h-44, 44px);')
+    // The icon is 20px on every screen.
+    expect(touch).not.toContain('--vesta-composer-icon')
+    // A pill is 36px on a touch screen, with a full target all round it.
+    expect(touch).toContain('--vesta-composer-pill: var(--vesta-h-36, 36px);')
+    expect(sheet).toContain('inset: calc((var(--vesta-composer-pill) - var(--vesta-target)) / 2);')
+  })
+
+  it('set the text in body type on every screen, whatever DSH\'s content font size is', () => {
+    const card = composer()
+    for (const part of ['[data-composer-input]', '[data-composer-placeholder]']) {
+      const style = getComputedStyle(card.querySelector(part)!)
+      expect(style.fontSize).toBe('var(--vesta-fs-body)')
+      expect(style.lineHeight).toBe('var(--vesta-composer-lh)')
+    }
+    // The line height is the body's, held on the 4px grid.
+    expect(sheet).toContain('--vesta-composer-lh: round(up, var(--vesta-lh-body), 4px);')
+    const text = sheet.split('/* The text is two lines tall when empty')[1]!.split('/* The pilot light (Hearth)')[0]!
+    expect(text).not.toContain('--dsh-content-font')
+    expect(text).not.toContain('@media')
+    // Body is 17px: above the 16px under which iOS zooms the page on a focused field.
+    expect(Number.parseInt(paletteTokens(PALETTES.dark)['--vesta-fs-body']!, 10)).toBeGreaterThanOrEqual(16)
+  })
+
+  it('give the pills the pill\'s height and a small icon through the same properties, and the controls\' corner', () => {
+    composer()
+    for (const id of ['profile', 'access', 'model']) {
+      expect(style(id).getPropertyValue('--vesta-composer-control').trim()).toBe('var(--vesta-composer-pill)')
+      expect(style(id).getPropertyValue('--vesta-composer-icon').trim()).toBe('var(--vesta-icon-16)')
+      expect(style(id).getPropertyValue('--vesta-composer-control-radius').trim()).toBe('var(--vesta-radius-md)')
+    }
+    expect(style('send').getPropertyValue('--vesta-composer-control').trim()).not.toBe('var(--vesta-composer-pill)')
   })
 })
 
 describe('the composer\'s corners', () => {
-  it('are squared off: about 30% of a control\'s height on its controls, 16px on the bubble', () => {
+  it('are one family from the radius scale: the card 24px, every control and pill 12px', () => {
     const card = composer()
-    expect(getComputedStyle(document.documentElement).getPropertyValue('--vesta-composer-control-radius').trim()).toBe('10px')
-    expect(getComputedStyle(card).getPropertyValue('--vesta-composer-radius').trim()).toBe('16px')
-    for (const id of ['add', 'send', 'profile']) expect(style(id).borderRadius).toBe('var(--vesta-composer-control-radius)')
+    const root = getComputedStyle(document.body)
+    expect(root.getPropertyValue('--vesta-composer-bubble-radius').trim()).toBe('var(--vesta-radius-2xl)')
+    expect(root.getPropertyValue('--vesta-composer-control-radius').trim()).toBe('var(--vesta-radius-md)')
+    expect(getComputedStyle(card).getPropertyValue('--vesta-composer-radius').trim()).toBe('var(--vesta-composer-bubble-radius)')
+    for (const id of ['add', 'send', 'profile', 'access', 'model']) expect(style(id).borderRadius).toBe('var(--vesta-composer-control-radius)')
   })
 })
 
 describe('the statistics under the composer', () => {
-  it('look like the band\'s controls: one height, clear, the same corner, type and icon size', () => {
+  it('are a caption row: one height, clear, caption type with tabular figures, a small icon', () => {
     composer()
     dock()
-    for (const id of ['activity-pill', 'usage-pill', 'ring', 'profile']) {
+    for (const id of ['activity-pill', 'usage-pill', 'ring']) {
       const pill = style(id)
-      expect(pill.height).toBe('var(--vesta-composer-control)')
+      expect(pill.height).toBe('var(--vesta-composer-stat)')
       expect(clear).toContain(pill.backgroundColor)
-      expect(pill.borderRadius).toBe('var(--vesta-composer-control-radius)')
-      expect(pill.fontSize).toBe('13px')
+      expect(pill.borderRadius).toBe('var(--vesta-radius-sm)')
+      expect(pill.fontSize).toBe('var(--vesta-fs-caption)')
+      expect(pill.fontVariantNumeric).toBe('tabular-nums')
     }
-    expect(getComputedStyle(document.querySelector('#ring > svg')!).width).toBe('var(--vesta-composer-icon)')
+    expect(getComputedStyle(document.querySelector('#ring > svg')!).width).toBe('var(--vesta-icon-12)')
   })
 
-  it('sit in a right-aligned row under the band and show every reading whole', () => {
+  it('sit in a right-aligned row under the card and show every reading whole', () => {
     dock()
     const row = style('dock')
     expect(row.justifyContent).toBe('flex-end')

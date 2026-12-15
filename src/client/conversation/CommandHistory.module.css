@@ -1,20 +1,24 @@
+/* A record in the chat, not a message: it reads quieter than her answers (Hearth type: a callout title at 600, the
+   totals and group labels in subhead, the entries in callout). */
 .card {
   box-sizing: border-box;
   width: min(100%, 32rem);
   border: 1px solid var(--vesta-separator);
-  border-radius: var(--vesta-radius-row, 12px);
+  border-radius: var(--vesta-radius-md);
   background: var(--vesta-surface);
   color: var(--vesta-label-1);
-  font-size: var(--dsh-content-font-size, 14px);
-  line-height: 1.4;
+  font-size: var(--vesta-fs-callout);
+  line-height: var(--vesta-lh-callout);
 }
+
+.summary strong { font-weight: 600; }
 
 .summary {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 56px;
-  padding: 6px 12px;
+  gap: var(--vesta-space-12);
+  min-height: var(--vesta-target);
+  padding: var(--vesta-space-6) var(--vesta-space-12);
   border-radius: inherit;
   list-style: none;
   cursor: pointer;
@@ -47,8 +51,12 @@
 
 .totals, .detail, .ids, .commandId {
   color: var(--vesta-label-2);
-  font-size: 0.875em;
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-variant-numeric: tabular-nums;
 }
+
+strong.detail { font-weight: 600; }
 
 .totals, .detail { display: block; }
 .totals { margin-top: 2px; }
@@ -59,12 +67,16 @@
   height: 6px;
   margin-inline-end: 6px;
   border-radius: 50%;
+  corner-shape: round;
   background: currentColor;
   vertical-align: 0.12em;
 }
 
-.dot[data-state='on'] { color: var(--vesta-done); }
-.dot[data-state='off'] { color: var(--vesta-accent); }
+/* State dots are neutral (Hearth: no green decoration, and the accent only means act here or she is alive): on is a
+   filled grey dot, off a hollow one. */
+.dot[data-state='on'] { color: var(--vesta-label-2); }
+.dot[data-state='off'] { background: transparent; box-shadow: inset 0 0 0 1.5px var(--vesta-label-3); }
+.dot[data-state='locked'] { color: var(--vesta-label-3); }
 .chevron { color: var(--vesta-label-2); }
 .card[open] .chevron { transform: rotate(180deg); }
 
@@ -115,41 +127,52 @@
 
 .ids input { accent-color: var(--vesta-accent); }
 
-.change, .goalRow {
+.goalRow {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 4px 12px;
   color: var(--vesta-label-1);
-  font-size: var(--dsh-content-font-size-secondary, 13px);
-  line-height: 1.4;
+  font-size: var(--vesta-fs-callout);
+  line-height: var(--vesta-lh-callout);
+  overflow-wrap: anywhere;
+}
+
+/* A capability switched: one centred caption line, the system's voice rather than a message. The note that a change
+   waits for the next message follows on the same line where it fits, and wraps under it where it does not. */
+.change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0 var(--vesta-space-8);
+  padding: var(--vesta-space-4) var(--vesta-space-16);
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  text-align: center;
   overflow-wrap: anywhere;
 }
 
 .changeLine {
-  display: flex;
-  align-items: center;
+  display: inline-flex;
+  align-items: baseline;
   flex-wrap: wrap;
-  gap: 4px 7px;
-  font-weight: 500;
+  justify-content: center;
+  gap: 0 var(--vesta-space-4);
 }
 
-.badge {
-  flex: none;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: var(--vesta-fill);
-  color: var(--vesta-label-2);
-  font-size: 0.875em;
-}
+.changeLine .dot { align-self: center; margin-inline-end: var(--vesta-space-2); vertical-align: 0; }
+.changeLabel { color: var(--vesta-label-2); font-weight: 500; }
+.change .detail { font-size: var(--vesta-fs-caption); line-height: var(--vesta-lh-caption); color: var(--vesta-label-3); }
 
 .goal {
   max-width: 32rem;
 }
 
 summary.goalRow {
-  min-height: 44px;
-  border-radius: var(--vesta-radius-row, 12px);
+  min-height: var(--vesta-target);
+  border-radius: var(--vesta-radius-md);
   list-style: none;
   cursor: pointer;
 }
@@ -174,8 +197,8 @@ summary.goalRow {
   padding-inline-start: 15px;
   border-inline-start: 1px solid var(--vesta-separator);
   color: var(--vesta-label-2);
-  font-size: var(--dsh-content-font-size-secondary, 13px);
-  line-height: 1.5;
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

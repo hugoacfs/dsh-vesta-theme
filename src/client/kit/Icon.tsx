@@ -16,7 +16,7 @@ export type { IconWeight }
  * The inner markup of one icon in a pack.
  * @param name - icon name.
  * @param weight - weight.
- * @param pack - the pack (Solar by default).
+ * @param pack - the pack (Phosphor by default).
  * @returns the drawing's inner markup.
  */
 export function iconBody(name: IconName, weight: IconWeight = 'regular', pack: IconPackId = DEFAULT_ICON_PACK): string {

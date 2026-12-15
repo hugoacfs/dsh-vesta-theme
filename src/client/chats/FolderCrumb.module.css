@@ -1,30 +1,37 @@
-/* The folder crumb before the chat's title: quieter than the title, the folder icon in the accent. */
+/* The folder crumb before the chat's title: at the title's size (the headline step) but regular and quieter, with a
+   plain folder icon (the accent stays for acts), so "Travel / Title" reads as one left-aligned line. */
 .crumb {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  max-width: 220px;
+  gap: var(--vesta-space-4);
+  /* It may use the margin beside the column and 112px of the column itself; past that its name is cut, so the title keeps the rest. */
+  max-width: min(220px, calc(var(--crumb-margin) + 112px));
   min-width: 0;
-  /* It clears the frame's top-left controls (shown while the sidebar is closed) as DSH's title row does, plus the 8px its
-     button reaches back for its hover fill; the title row then drops that clearance (src/styles/conversation.css). */
-  margin-inline: max(0px, calc(var(--dsh-frame-leading-clearance, 0px) - 12px)) 6px;
+  /* It hangs in the margin before the conversation column, so the title after it stays on the column's left edge, as it
+     is without a crumb. Where the margin is too small for it, it starts at the row's start, clear of the frame's
+     top-left controls (shown while the sidebar is closed) plus the 8px its button reaches back for its hover fill, and
+     pushes the title along. The seat's width is in src/styles/conversation.css. */
+  --crumb-clear: max(var(--vesta-space-8), calc(var(--dsh-frame-leading-clearance, 0px) - var(--vesta-space-12)));
+  --crumb-margin: max(0px, calc((100cqw - var(--vesta-column, clamp(680px, calc((100cqw + var(--vesta-space-48)) * 0.64), 920px))) / 2 - var(--crumb-clear) - var(--vesta-space-8)));
+  margin-inline: var(--crumb-clear) var(--vesta-space-8);
 }
 
 .folder {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--vesta-space-8);
   min-width: 0;
-  height: 28px;
-  padding: 0 8px;
-  margin-inline-start: -8px;
+  height: var(--vesta-h-28, 28px);
+  padding: 0 var(--vesta-space-8);
+  margin-inline-start: calc(-1 * var(--vesta-space-8));
   border: 0;
-  border-radius: var(--vesta-radius-control, 10px);
+  border-radius: var(--vesta-radius-sm);
   corner-shape: var(--dsw-corner-shape, round);
   background: transparent;
   color: var(--vesta-label-2, currentColor);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--vesta-fs-headline);
+  line-height: var(--vesta-space-24);
   cursor: pointer;
 }
 
@@ -36,14 +43,14 @@
 }
 
 .folder:focus-visible {
-  outline: 2px solid var(--vesta-accent);
-  outline-offset: 1px;
+  outline: 2px solid var(--vesta-focus);
+  outline-offset: 2px;
 }
 
 .icon {
   flex: none;
-  color: var(--vesta-accent);
-  font-size: 16px;
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-icon-16);
 }
 
 .name {
@@ -55,7 +62,7 @@
 .separator {
   flex: none;
   color: var(--vesta-label-3, currentColor);
-  font-size: 15px;
+  font-size: var(--vesta-fs-headline);
 }
 
 /* The phone's back button names the folder instead. */

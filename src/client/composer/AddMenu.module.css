@@ -1,0 +1,557 @@
+/* The composer's menus (AddMenu.tsx), on the Hearth scale.
+   - The + menu is the model picker's panel (its widget and its phone sheet, its search field and list): this sheet
+     adds the attach action on top and the command rows.
+   - The / and @ lists float above the composer card: one raised surface with the finish, dense rows.
+   Rows are 36 under a mouse (44 with a second line) and 44 on touch; icons 16 in a 20 box, 8 before the text; one
+   text edge down each menu. */
+
+/* ── Shared row parts ──────────────────────────────────────────────────────────────────────────────────────────── */
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--vesta-icon-20);
+  height: var(--vesta-icon-20);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-icon-16);
+}
+
+/* DSH's own icons arrive as sprites with their size as attributes: the box decides. */
+.icon > svg {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+}
+
+.text {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.line {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: var(--vesta-space-8);
+  font-size: var(--vesta-fs-body-desktop);
+  line-height: var(--vesta-lh-body-desktop);
+  font-weight: var(--vesta-fw-regular);
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--vesta-label-1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* What to type for the command: a quiet tag on the row's right edge; a long title gives way before it does. */
+.typed {
+  flex: none;
+  max-width: 50%;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+  letter-spacing: var(--vesta-tr-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The one line that says what a row does. */
+.note {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+  letter-spacing: var(--vesta-tr-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entry {
+  display: flex;
+  flex: none;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.heading {
+  padding: var(--vesta-space-8) var(--vesta-space-8) var(--vesta-space-4);
+}
+
+.status {
+  margin: 0;
+  padding: var(--vesta-space-8);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+}
+
+/* Placeholder rows while a source loads: two quiet bars on the rows' text edge. */
+.skeleton {
+  display: flex;
+  flex-direction: column;
+}
+
+.bar {
+  display: flex;
+  height: var(--vesta-h-36);
+  align-items: center;
+  padding: 0 var(--vesta-space-8);
+}
+
+.bar::before {
+  content: '';
+  width: var(--bar, 40%);
+  height: var(--vesta-space-8);
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  background: var(--vesta-fill);
+  animation: vesta-add-wait var(--vesta-dur-linger) var(--vesta-ease-standard) infinite alternate;
+}
+
+@keyframes vesta-add-wait {
+  from { opacity: 0.4; }
+  to { opacity: 1; }
+}
+
+/* ── The + menu ────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.add {
+  --add-edge: var(--vesta-space-4);
+}
+
+/* Attach, the common case, on top: a tile and two lines, one press. */
+.attachBand {
+  flex: none;
+  padding: var(--add-edge) var(--add-edge) 0;
+}
+
+/* What follows it starts at a hairline, drawn inset so nothing moves. */
+.attachBand + * {
+  margin-top: var(--vesta-space-4);
+  box-shadow: inset 0 var(--vesta-hairline) 0 var(--vesta-separator);
+}
+
+.attach,
+.row {
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: transparent;
+  color: var(--vesta-label-1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+.attach {
+  min-height: var(--vesta-h-44);
+  gap: var(--vesta-space-12);
+  padding: var(--vesta-space-4) var(--vesta-space-8);
+}
+
+.row {
+  min-height: var(--vesta-h-36);
+  gap: var(--vesta-space-8);
+  padding: var(--vesta-space-4) var(--vesta-space-8);
+}
+
+@media (hover: hover) {
+  .attach:hover,
+  .row:hover {
+    background-color: var(--vesta-hover);
+  }
+}
+
+/* Rows press without scaling. */
+.attach:active,
+.row:active {
+  background-color: var(--vesta-pressed);
+  transition-duration: var(--vesta-dur-press);
+}
+
+.attach:focus-visible,
+.row:focus-visible {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: calc(-1 * var(--vesta-focus-width));
+}
+
+/* The paperclip on a machined block, as the model picker's hero tile: two neutral steps and the finish. */
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--vesta-h-28);
+  height: var(--vesta-h-28);
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: linear-gradient(180deg, var(--vesta-selected), var(--vesta-fill));
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-icon-16);
+}
+
+.attachText {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.attachName {
+  overflow: hidden;
+  font-size: var(--vesta-fs-body-desktop);
+  line-height: var(--vesta-lh-body-desktop);
+  font-weight: var(--vesta-fw-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The + menu holds its width for the commands' two lines, and one height while its list filters. */
+@media (min-width: 768px) {
+  :global([data-vesta-sheet]) .panel.panel[role='dialog'] {
+    max-height: min(480px, calc(100dvh - var(--vesta-space-32)));
+  }
+}
+
+/* ── The / and @ lists ─────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* Above the composer card, edge to edge with it (DSH's overlay seat is the card's top edge, no height). */
+.list {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--vesta-space-8));
+  left: 0;
+  z-index: var(--vesta-z-menu);
+  box-sizing: border-box;
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  border-radius: var(--vesta-radius-menu);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-raised);
+  box-shadow: var(--vesta-finish), var(--vesta-shadow-menu);
+  color: var(--vesta-label-1);
+  cursor: default;
+  container-type: inline-size;
+  animation: vesta-add-list-in var(--vesta-dur-fast) var(--vesta-ease-standard) both;
+}
+
+@keyframes vesta-add-list-in {
+  from { opacity: 0; transform: translateY(var(--vesta-space-4)); }
+}
+
+.viewport {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+  padding: var(--vesta-space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.option {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  min-width: 0;
+  min-height: var(--vesta-h-36);
+  align-items: center;
+  gap: var(--vesta-space-8);
+  padding: var(--vesta-space-4) var(--vesta-space-8);
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+/* The row the arrow keys and the pointer share: the selected fill, as a keyboard needs to see where it is. */
+.option[aria-selected='true'] {
+  background-color: var(--vesta-selected);
+}
+
+.option:active {
+  background-color: var(--vesta-pressed);
+  transition-duration: var(--vesta-dur-press);
+}
+
+/* A source still answering the last keystroke: its rows stay, a step back, until the new ones land. */
+.option[aria-disabled='true'] {
+  opacity: var(--vesta-disabled-opacity);
+}
+
+/* On a wide list a row is one line: the name, what to type, then what it does on the right, where the eye can skip
+   it while scanning names. */
+@container (min-width: 480px) {
+  .list .text {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--vesta-space-12);
+  }
+
+  .list .line {
+    flex: 0 1 auto;
+  }
+
+  .list .typed {
+    margin-left: 0;
+  }
+
+  .list .note {
+    flex: 1 1 0;
+    text-align: right;
+  }
+}
+
+/* A folder's arrow: always in sight, its own target (the row picks the folder, the arrow opens it). */
+.drill {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--vesta-h-28);
+  height: var(--vesta-h-28);
+  margin-block: calc(-1 * var(--vesta-space-4));
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background-color: var(--vesta-fill);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-icon-16);
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+@media (hover: hover) {
+  .drill:hover {
+    background-color: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--vesta-fill));
+    color: var(--vesta-label-1);
+  }
+}
+
+.drill:active {
+  background-color: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--vesta-fill));
+  transition-duration: var(--vesta-dur-press);
+}
+
+/* The folder being browsed, as a path: every step but the last goes back to it. */
+.crumbs {
+  display: flex;
+  flex: none;
+  min-width: 0;
+  min-height: var(--vesta-h-36);
+  box-sizing: border-box;
+  align-items: center;
+  padding: 0 var(--vesta-space-8);
+  overflow-x: auto;
+  box-shadow: inset 0 calc(-1 * var(--vesta-hairline)) 0 var(--vesta-separator);
+  scrollbar-width: none;
+}
+
+.crumbStep {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.crumbArrow {
+  flex: none;
+  color: var(--vesta-label-4);
+  font-size: var(--vesta-icon-12);
+}
+
+.crumb {
+  box-sizing: border-box;
+  height: var(--vesta-h-28);
+  padding: 0 var(--vesta-space-8);
+  border: 0;
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: transparent;
+  color: var(--vesta-label-2);
+  font: inherit;
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+/* Where you are: the strongest ink, not a button. */
+.crumb:disabled {
+  color: var(--vesta-label-1);
+  font-weight: var(--vesta-fw-semibold);
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .crumb:hover:not(:disabled) {
+    background-color: var(--vesta-hover);
+  }
+}
+
+.crumb:active:not(:disabled) {
+  background-color: var(--vesta-pressed);
+  transition-duration: var(--vesta-dur-press);
+}
+
+/* The keys, where there is a keyboard to press them on. */
+.keys {
+  display: none;
+  flex: none;
+  min-height: var(--vesta-h-28);
+  box-sizing: border-box;
+  align-items: center;
+  gap: var(--vesta-space-16);
+  padding: 0 var(--vesta-space-12);
+  box-shadow: inset 0 var(--vesta-hairline) 0 var(--vesta-separator);
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+  white-space: nowrap;
+}
+
+.keys > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vesta-space-4);
+}
+
+.keys kbd {
+  display: inline-grid;
+  box-sizing: border-box;
+  min-width: var(--vesta-space-16);
+  height: var(--vesta-space-16);
+  place-items: center;
+  padding: 0 var(--vesta-space-4);
+  border-radius: var(--vesta-radius-xs);
+  background: var(--vesta-fill);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-2);
+  font: inherit;
+  font-size: var(--vesta-fs-overline);
+  line-height: var(--vesta-lh-overline);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .keys {
+    display: flex;
+  }
+}
+
+/* ── Touch: every row a 44 target ──────────────────────────────────────────────────────────────────────────────── */
+
+@media (pointer: coarse) {
+  .row,
+  .option {
+    min-height: var(--vesta-h-44);
+  }
+
+  .drill {
+    width: var(--vesta-h-36);
+    height: var(--vesta-h-36);
+  }
+
+  .crumbs {
+    min-height: var(--vesta-h-44);
+  }
+
+  .crumb {
+    height: var(--vesta-h-36);
+  }
+
+  .bar {
+    height: var(--vesta-h-44);
+  }
+}
+
+/* ── The phone: the + menu as the sheet for the thumb ──────────────────────────────────────────────────────────── */
+
+@media (max-width: 767.98px) {
+  .add {
+    --add-edge: var(--vesta-space-12);
+  }
+
+  /* Attach is a card, as the model picker's hero: the sheet's ground one step up, the finish, a 44 tile. */
+  .attachBand {
+    padding-top: 0;
+  }
+
+  .attachBand + * {
+    margin-top: var(--vesta-space-8);
+    box-shadow: none;
+  }
+
+  .attach {
+    padding: var(--vesta-space-12);
+    border-radius: var(--vesta-radius-lg);
+    background-color: var(--vesta-surface);
+    box-shadow: var(--vesta-finish);
+  }
+
+  .attach:active {
+    background-color: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--vesta-surface));
+  }
+
+  .tile {
+    width: var(--vesta-h-44);
+    height: var(--vesta-h-44);
+    border-radius: var(--vesta-radius-md);
+    font-size: var(--vesta-icon-20);
+  }
+
+  .attachName {
+    font-size: var(--vesta-fs-headline);
+    line-height: var(--vesta-lh-headline);
+    font-weight: var(--vesta-fw-headline);
+    letter-spacing: var(--vesta-tr-headline);
+  }
+
+  .add .row {
+    gap: var(--vesta-space-12);
+    padding: 0 var(--vesta-space-12);
+  }
+
+  .add .line {
+    font-size: var(--vesta-fs-body);
+    line-height: var(--vesta-lh-body);
+  }
+
+  .add .heading,
+  .add .status {
+    padding-inline: var(--vesta-space-12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .attach,
+  .row,
+  .option,
+  .drill,
+  .crumb {
+    transition: none;
+  }
+
+  .list,
+  .bar::before {
+    animation: none;
+  }
+}

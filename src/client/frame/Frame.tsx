@@ -5,14 +5,19 @@
  * - Desktop: the sidebar, the chat (or the selected panel) and the right panel as three columns; DSH's top-left controls
  *   (`shell.leading`) show while the sidebar is closed.
  * - Phone: two screens, as an iOS navigation stack: the chat list (the sidebar, full width) and the chat pushed in over
- *   it from the right, with a back button and a swipe from the chat's left edge back to the list.
+ *   it from the right, with a back button and a swipe from the chat's left edge back to the list; the right panel is
+ *   one more screen over the chat, with the same way back.
+ * Each screen paints its own safe-area strips (status bar, home indicator) in its own colour, so they move with it; the
+ * motion and the strips are all in Frame.module.css.
  */
-import { useCallback, useLayoutEffect, useRef } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import type { Observable, PanelInfo, RenderProps, SelectorHook, SessionsState } from '../dsh.ts'
 import { Icon } from '../kit/index.ts'
 import { EdgeSwipe } from './EdgeSwipe.tsx'
-import { layoutOf, type FrameState } from './state.ts'
+import { layoutOf, SIDEBAR_WIDTH, type FrameState } from './state.ts'
+import { closePanel, swipePanelAway } from './side-panel.ts'
+import { popSubScreen, pushSubScreen, watchSubScreen, type SubScreen, type SubScreenWatch } from './sub-screen.ts'
 import css from './Frame.module.css'
 
 /** What the frame's registration injects. */
@@ -28,6 +33,8 @@ export interface FrameInjected {
   backLabel: string
   /** Accessible name of the phone's back button when it names a folder. */
   backToLabel?: (name: string) => string
+  /** Accessible name of the phone's back button while the right panel covers the chat. */
+  panelBackLabel?: string
 }
 
 /** Props the frame receives. */
@@ -61,7 +68,7 @@ function DocumentTitle({ useSessions, usePanelInfo, productTitle }: Pick<FramePr
  * @param props - renderer, selectors and injected actions.
  * @returns the page frame.
  */
-export function Frame({ renderSlot, useFrame, usePanelInfo, useSessions, useBackTitle, setWidth, showList, productTitle, backLabel, backToLabel }: FrameProps) {
+export function Frame({ renderSlot, useFrame, usePanelInfo, useSessions, useBackTitle, setWidth, showList, productTitle, backLabel, backToLabel, panelBackLabel }: FrameProps) {
   const ref = useRef<HTMLDivElement | null>(null)
   const backRef = useRef<HTMLButtonElement | null>(null)
   const state = useFrame(value => value)
@@ -84,18 +91,54 @@ export function Frame({ renderSlot, useFrame, usePanelInfo, useSessions, useBack
   const back = useCallback(() => { showList() }, [showList])
   const { phone } = layout
   const onChat = phone && !state.listOpen
+  // The right panel on the phone is a screen over the chat: back and the edge swipe close it and leave the chat there.
+  const rightbarRef = useRef<HTMLDivElement | null>(null)
+  const onPanel = onChat && state.rightbar.shown
+  const panelBack = useCallback(() => { if (rightbarRef.current === null || !closePanel(rightbarRef.current)) showList() }, [showList])
+  const panelSwipe = useCallback(() => { if (rightbarRef.current === null || !swipePanelAway(rightbarRef.current)) showList() }, [showList])
+
+  // A page's own second screen on the phone (DSH's Tasks page: a task over its list, frame/sub-screen.ts): back and the
+  // edge swipe return to the page's list first, and the screen pushes in and out as a chat does.
+  const centerRef = useRef<HTMLDivElement | null>(null)
+  const watchRef = useRef<SubScreenWatch | null>(null)
+  const [sub, setSub] = useState<SubScreen | null>(null)
+  const watchSub = phone && state.panel !== null
+  useLayoutEffect(() => {
+    const center = centerRef.current
+    if (!watchSub || center === null) { setSub(null); return }
+    const watch = watchSubScreen(center, (next, pushed) => {
+      if (pushed) pushSubScreen(center)
+      setSub(next)
+    })
+    watchRef.current = watch
+    return () => { watch.stop(); watchRef.current = null }
+  }, [watchSub])
+  useLayoutEffect(() => { watchRef.current?.check() }, [state.width])
+  const subBack = useCallback(() => {
+    const center = centerRef.current
+    if (center !== null && sub !== null) popSubScreen(center, sub)
+  }, [sub])
+  // Over the right panel the button is the bare chevron too: it returns to the chat, not to the folder.
+  // Over a page's screen the button stays the bare chevron (a page title such as "Automation tasks" would be cut
+  // short in the corner) and names the page for screen readers.
+  const named = sub === null && !onPanel ? backTitle : null
+  const backName = sub === null ? backTitle : sub.title
+  // A page's screen with no title to name (DSH's More list of plugins) says what the page's own back button says.
+  const subLabel = onPanel ? panelBackLabel : sub !== null && sub.title === null ? sub.close.getAttribute('aria-label') : null
   // A named back button is wider than the icon: the chat header's title starts after it (DSH's frame clearance).
   useLayoutEffect(() => {
     const frame = ref.current
     const button = backRef.current
     if (frame === null) return
-    if (!onChat || backTitle === null || button === null) { frame.style.removeProperty('--dsh-frame-leading-clearance'); return }
+    if (!onChat || named === null || button === null) { frame.style.removeProperty('--dsh-frame-leading-clearance'); return }
     frame.style.setProperty('--dsh-frame-leading-clearance', `${Math.ceil(button.getBoundingClientRect().right - frame.getBoundingClientRect().left) + 6}px`)
-  }, [onChat, backTitle, state.width])
+  }, [onChat, named, state.width])
   const sidebarHidden = phone ? !state.listOpen : !state.sidebarOpen
   const chatHidden = phone && state.listOpen
   const style = {
     '--vesta-sidebar-width': `${layout.sidebarWidth}px`,
+    // The open sidebar's width: its contents keep it while the column narrows, so they slide away whole.
+    '--vesta-sidebar-full-width': `${SIDEBAR_WIDTH}px`,
     '--vesta-rightbar-width': `${layout.rightbarTrack ? layout.rightbarWidth : 0}px`,
   } as CSSProperties
 
@@ -113,14 +156,16 @@ export function Frame({ renderSlot, useFrame, usePanelInfo, useSessions, useBack
     >
       <DocumentTitle useSessions={useSessions} usePanelInfo={usePanelInfo} productTitle={productTitle} />
       <div className={css.sidebar} {...{ inert: sidebarHidden ? '' : undefined }}>
-        {renderSlot('sidebar', { collapsed: sidebarHidden, width: layout.sidebarWidth, drawer: phone })}
+        <div className={css.sidebarInner}>
+          {renderSlot('sidebar', { collapsed: sidebarHidden, width: layout.sidebarWidth, drawer: phone })}
+        </div>
       </div>
-      <div className={css.center} {...{ inert: chatHidden ? '' : undefined }}>
+      <div ref={centerRef} className={css.center} data-vesta-sub={sub === null ? undefined : ''} {...{ inert: chatHidden || onPanel ? '' : undefined }}>
         <div className={css.main} data-global-panel={state.panel !== null || undefined}>
           {renderSlot('main', {}, { entryKey: state.panel ?? 'conversation' })}
         </div>
       </div>
-      <div className={css.rightbar} {...{ inert: chatHidden ? '' : undefined }}>
+      <div ref={rightbarRef} className={css.rightbar} {...{ inert: chatHidden ? '' : undefined }}>
         {renderSlot('rightbar', { width: layout.rightbarWidth, viewportWidth: state.width, canShow: layout.rightbarFits })}
       </div>
       <div className={css.bottom} {...{ inert: chatHidden ? '' : undefined }}>{renderSlot('shell.bottom', {})}</div>
@@ -130,12 +175,12 @@ export function Frame({ renderSlot, useFrame, usePanelInfo, useSessions, useBack
       {!phone && !state.sidebarOpen && <div className={css.leading} data-shell-leading="" data-window-drag-controls="">{renderSlot('shell.leading', {})}</div>}
       {onChat && (
         <>
-          <button ref={backRef} type="button" className={css.back} data-vesta-back="" data-named={backTitle === null ? undefined : ''}
-            aria-label={backTitle === null || backToLabel === undefined ? backLabel : backToLabel(backTitle)} onClick={back}>
+          <button ref={backRef} type="button" className={css.back} data-vesta-back="" data-named={named === null ? undefined : ''}
+            aria-label={subLabel ?? (backName === null || backToLabel === undefined ? backLabel : backToLabel(backName))} onClick={onPanel ? panelBack : sub === null ? back : subBack}>
             <Icon name="caret-left" weight="bold" />
-            {backTitle === null ? null : <span className={css.backTitle}>{backTitle}</span>}
+            {named === null ? null : <span className={css.backTitle}>{named}</span>}
           </button>
-          <EdgeSwipe target={ref} onBack={back} />
+          {onPanel ? <EdgeSwipe key="panel" target={rightbarRef} onBack={panelSwipe} /> : sub === null ? <EdgeSwipe target={ref} onBack={back} /> : <EdgeSwipe target={centerRef} onBack={subBack} />}
         </>
       )}
     </div>

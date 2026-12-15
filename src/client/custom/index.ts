@@ -10,7 +10,7 @@ import type { ConfigForm, Observable } from '../dsh.ts'
 import { createAssetsClient, assetUrl, type AssetsState } from './assets.ts'
 import { ThemeRow, fontFamilyOf, type ThemeChoice, type ThemeRowInjected } from './ThemeRow.tsx'
 import { FontRow, type FontRowInjected } from './FontRow.tsx'
-import { asFontPack, packSheet, packStacks, type FontPackId } from '../theme/fontpacks.ts'
+import { READING_ATTRIBUTE, asFontPack, asReadingFont, packSheet, packStacks, type FontPackId, type ReadingFont } from '../theme/fontpacks.ts'
 import { en } from './locales.ts'
 
 /**
@@ -30,7 +30,7 @@ export function fontSheet(fonts: readonly { id: string; type: string }[], chosen
 }
 
 /** The theme's chosen assets and font pack, read from its settings. */
-export interface ChoiceSettings { font: unknown; mark: unknown; fontPack: unknown }
+export interface ChoiceSettings { font: unknown; mark: unknown; fontPack: unknown; readingFont?: unknown }
 
 /**
  * Install customisation.
@@ -64,6 +64,29 @@ export function applyCustom(ctx: Context, compat: Compat, settings: ConfigForm<C
     },
   }
   const packChanged = (): void => { renderFonts(); for (const listener of packListeners) listener() }
+  // Her answers' face, the same way; put on the root as data-vesta-reading, which conversation.css keys on.
+  let pendingReading: ReadingFont | undefined
+  const readReading = (): ReadingFont => pendingReading ?? asReadingFont(settings.getSnapshot().value?.readingFont)
+  const readingListeners = new Set<() => void>()
+  const readingFont: Observable<ReadingFont> = {
+    getSnapshot: readReading,
+    subscribe: (listener) => {
+      readingListeners.add(listener)
+      const off = settings.subscribe(listener)
+      return () => { readingListeners.delete(listener); off() }
+    },
+  }
+  let markReading = (): void => {}
+  const readingChanged = (): void => { markReading(); for (const listener of readingListeners) listener() }
+  if (typeof document !== 'undefined') {
+    ctx.effect(() => {
+      const root = document.documentElement
+      markReading = () => { root.setAttribute(READING_ATTRIBUTE, readReading()) }
+      markReading()
+      const off = settings.subscribe(markReading)
+      return () => { off(); markReading = () => {}; root.removeAttribute(READING_ATTRIBUTE) }
+    }, 'vesta-theme: reading face')
+  }
   const markUrl = (): string => {
     const id = readChoice().mark
     return id !== '' && assets.state.getSnapshot().entries.some(entry => entry.id === id && entry.kind === 'mark') ? assetUrl(id) : defaultMark
@@ -120,9 +143,18 @@ export function applyCustom(ctx: Context, compat: Compat, settings: ConfigForm<C
       packChanged()
     }, () => { compat.report('settings', 'The font pack could not be saved; it applies on this page only.') })
   }
+  const chooseReading = (face: ReadingFont): void => {
+    pendingReading = face
+    readingChanged()
+    settings.set('readingFont', face).then((saved) => {
+      if (!saved) compat.report('settings', 'The answers\' font could not be saved; it applies on this page only.')
+      else pendingReading = undefined
+      readingChanged()
+    }, () => { compat.report('settings', 'The answers\' font could not be saved; it applies on this page only.') })
+  }
   compat.settingsRow(slot => ctx.slots.register({
-    name: slot, id: 'vesta-theme-fonts', order: 10.5, locale: 'vesta-custom',
-    inject: (): FontRowInjected => ({ hooks: { fontPack }, choosePack }),
+    name: slot, id: 'vesta-theme-fonts', order: 10.6, locale: 'vesta-custom',
+    inject: (): FontRowInjected => ({ hooks: { fontPack, readingFont }, choosePack, chooseReading }),
   }, FontRow))
   compat.settingsRow(slot => ctx.slots.register({ name: slot, id: 'vesta-theme-custom', order: 11, locale: 'vesta-custom', inject: injected }, ThemeRow))
   return mark

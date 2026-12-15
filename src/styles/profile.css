@@ -1,0 +1,419 @@
+/* The working profile (the vesta-profiles plugin's control), drawn from its markup. Three parts:
+   1. the popover: a picker another plugin draws in DSH's dialog and opens from a composer pill opens at that pill on a
+      wide screen, as the model picker does (sheets/anchor.ts places it; on the phone it stays the bottom sheet of
+      styles/menus.css);
+   2. the pill: the foot's own pill (its fill, finish and ink, as its neighbours), holding the profile's symbol and
+      one short name; a pinned profile gains a fine ring in the profile's muted tint, a waiting suggestion a dot;
+   3. the picker's rows and the proposal's card, in the model picker's family.
+   The selectors repeat those of styles/menus.css and styles/conversation.css with one more attribute, so each rule here
+   outweighs the general rule it adjusts whatever order the sheets load in. If the plugin's markup changes, the
+   control keeps the plugin's own look. */
+
+/* ── 1. The popover: DSH's dialog at the pill that opened it ───────────────────────────────────────────────────── */
+
+@media (min-width: 768px) {
+  /* No dim and no blur: the page stays in sight. A press outside still closes it (DSH's mask takes the press). */
+  [role='presentation'][data-vesta-anchored] {
+    display: block;
+    padding: 0;
+  }
+
+  [role='presentation'][data-vesta-anchored] > [aria-hidden='true'] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  [role='presentation'][data-vesta-anchored] > [aria-hidden='true']::after {
+    background: transparent;
+    animation: none;
+  }
+
+  /* The kit popover's frame (kit/Sheet.module.css), at the model picker's width. */
+  [role='presentation'][data-vesta-anchored]:has(> [role='dialog']:not([data-shortcut-modal])[aria-modal='true'] :is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > [role='dialog']:not([data-shortcut-modal]) {
+    position: fixed;
+    top: var(--vesta-popover-top, var(--vesta-space-48));
+    left: var(--vesta-popover-left, var(--vesta-space-48));
+    gap: 0;
+    width: min(320px, calc(100vw - var(--vesta-space-16)));
+    max-height: min(480px, calc(100dvh - var(--vesta-space-16)));
+    padding: 0;
+    border-radius: var(--vesta-radius-menu);
+    background: var(--vesta-raised);
+    box-shadow: var(--vesta-finish), var(--vesta-shadow-menu);
+    transform-origin: var(--vesta-popover-origin, top left);
+    animation: vesta-menu-pop var(--vesta-dur-base) var(--vesta-ease-standard) both;
+  }
+
+  /* No title bar: the title is one overline on the text edge, and Escape or a press outside closes. */
+  [role='presentation'][data-vesta-anchored] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div > div:first-child:has(> h2) {
+    justify-content: flex-start;
+    padding: var(--vesta-space-12) var(--vesta-space-12) var(--vesta-space-4);
+  }
+
+  [role='presentation'][data-vesta-anchored] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) h2 {
+    color: var(--vesta-label-3);
+    font-family: inherit;
+    font-size: var(--vesta-fs-overline);
+    line-height: var(--vesta-lh-overline);
+    font-weight: var(--vesta-fw-overline);
+    letter-spacing: var(--vesta-tr-overline);
+    text-transform: uppercase;
+    --vesta-qa-exempt: "the popover's title is an overline, not a sheet's headline";
+  }
+
+  [role='presentation'][data-vesta-anchored] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) h2 + button[aria-label] {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [role='presentation'][data-vesta-anchored]:has(> [role='dialog']:not([data-shortcut-modal])[aria-modal='true'] :is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > [role='dialog']:not([data-shortcut-modal]) {
+    animation: none;
+  }
+}
+
+/* ── 2. The mark and the pill ──────────────────────────────────────────────────────────────────────────────────── */
+
+/* The mark: a profile's symbol in a ring one hairline wide (the plugin sizes it: 16 in the pill, 24 with a 16px
+   symbol in a row). Every profile is drawn the same way, in the stone ink, whether Auto chose it or it is pinned. At rest the ring is a breath of the ink and the symbol the control's second ink; the profile in use
+   takes the ring whole, the first ink and the fill inside the ring. */
+[data-profile-mark][data-profile] {
+  --profile-ring-width: var(--vesta-hairline);
+  --profile-ring: color-mix(in srgb, var(--vesta-label-2) 40%, transparent);
+  transition: background-color var(--vesta-dur-base) var(--vesta-ease-standard), box-shadow var(--vesta-dur-base) var(--vesta-ease-standard), color var(--vesta-dur-base) var(--vesta-ease-standard);
+}
+
+[data-profile-mark][data-profile][data-active] {
+  --profile-ring: var(--vesta-label-2);
+  --profile-ink: var(--vesta-label-1);
+  --profile-wash: var(--vesta-fill);
+}
+
+/* A change of profile crossfades over the base duration on the theme's curve (the plugin keeps the old symbol under
+   the new one that long). */
+[data-profile-mark][data-profile] > span {
+  animation-duration: var(--vesta-dur-base);
+  animation-timing-function: var(--vesta-ease-standard);
+}
+
+/* A suggestion waits: the theme's dot (as on the Capabilities pill), cut out of the surface under the mark. */
+[data-profile-mark][data-profile] > [data-profile-pending] {
+  --profile-pending: var(--vesta-accent-ink);
+  box-shadow: 0 0 0 var(--vesta-space-2) var(--profile-ground, var(--vesta-raised));
+}
+
+/* The pill is the foot's pill, whole (conversation.css draws it: the fill, the finish, the second ink, the metrics,
+   every state), as its neighbours. It is
+   quiet by what it holds: the profile's 16px symbol where the other pills' icons stand, and one short name. Nothing
+   here restyles the pill itself; the dot of a waiting suggestion is cut out of the pill's fill. The symbol is drawn the
+   same pinned or chosen by Auto. */
+[data-composer-card] button[data-composer-control][data-working-profile] {
+  --profile-ground: var(--vesta-fill);
+}
+
+/* ── 3. The picker and the proposal ────────────────────────────────────────────────────────────────────────────── */
+
+/* The dialog's body gives its place to the picker: no margin under the title, no side padding of DSH's. */
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) > div > div:has(> [data-profile-picker]) {
+  margin-top: 0;
+  padding: 0;
+}
+
+/* The choices are the access ladder's (composer/AccessPanel.module.css), measure for measure: rows that touch, 4px inside the panel and 8px of their
+   own, a 16px rail with one 8px node a row, the chosen node filled, the name over one caption, the tick on the name's
+   line. The profile's symbol stands beside its name, where the ladder puts its shield. */
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [data-profile-picker] > [role='radiogroup']:has(> [role='radio']) {
+  --rung-pad-block: var(--vesta-space-8);
+  --rung-pad-inline: var(--vesta-space-8);
+  --rung-name-lh: var(--vesta-lh-body-desktop);
+  --node: var(--vesta-space-8);
+  padding: 0 var(--vesta-space-4) var(--vesta-space-4);
+  overflow: visible;
+  border-radius: 0;
+  background: transparent;
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [data-profile-picker] > [role='radiogroup']:has(> [role='radio'])::after {
+  content: none;
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'][data-profile-option] {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: var(--vesta-space-16) minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--vesta-space-8);
+  min-height: var(--vesta-h-36);
+  padding: var(--rung-pad-block) var(--rung-pad-inline);
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background-image: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'][data-profile-option]:focus-visible {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: calc(-1 * var(--vesta-focus-width));
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'][data-profile-option][aria-checked='true'] {
+  padding-right: calc(var(--rung-pad-inline) + var(--vesta-icon-16) + var(--vesta-space-8));
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'][data-profile-option][aria-checked='true']::after {
+  top: calc(var(--rung-pad-block) + var(--rung-name-lh) / 2);
+  right: var(--rung-pad-inline);
+  /* The ladder's tick comes from the icon pack, which leaves room round its glyph. */
+  -webkit-mask-size: 80%;
+  mask-size: 80%;
+}
+
+/* The rail: a hairline down the rows, broken around each node; nothing above the first or below the last. */
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'][data-profile-option] > [data-profile-rail] {
+  position: relative;
+  display: block;
+  align-self: stretch;
+  margin-block: calc(-1 * var(--rung-pad-block));
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'][data-profile-option] > [data-profile-rail]::before,
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'][data-profile-option] > [data-profile-rail]::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - var(--vesta-hairline) / 2);
+  width: var(--vesta-hairline);
+  background: var(--vesta-label-4);
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'][data-profile-option] > [data-profile-rail]::before {
+  top: 0;
+  height: calc(var(--rung-pad-block) + var(--rung-name-lh) / 2 - var(--node) / 2 - var(--vesta-space-4));
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'][data-profile-option] > [data-profile-rail]::after {
+  top: calc(var(--rung-pad-block) + var(--rung-name-lh) / 2 + var(--node) / 2 + var(--vesta-space-4));
+  bottom: 0;
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'][data-profile-option]:first-child > [data-profile-rail]::before,
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'][data-profile-option]:last-child > [data-profile-rail]::after {
+  content: none;
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'][data-profile-option] [data-profile-node] {
+  position: absolute;
+  top: calc(var(--rung-pad-block) + var(--rung-name-lh) / 2 - var(--node) / 2);
+  left: calc(50% - var(--node) / 2);
+  box-sizing: border-box;
+  width: var(--node);
+  height: var(--node);
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  box-shadow: inset 0 0 0 var(--vesta-space-2) var(--vesta-label-3);
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'][data-profile-option][aria-checked='true'] [data-profile-node] {
+  background: var(--vesta-label-1);
+  box-shadow: none;
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'][data-profile-option] > [data-profile-text] {
+  color: var(--vesta-label-1);
+  letter-spacing: normal;
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'][data-profile-option] [data-profile-mark][data-profile] {
+  color: var(--vesta-label-3);
+}
+
+[role='radio'][data-profile-option] [data-profile-name] {
+  font-size: var(--vesta-fs-body-desktop);
+  line-height: var(--rung-name-lh);
+}
+
+[data-profile-picker] [data-profile-name] {
+  margin: 0;
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+  font-weight: var(--vesta-fw-body);
+  letter-spacing: var(--vesta-tr-body);
+}
+
+/* The chosen row's name is at 600, as on every sheet row. */
+[data-profile-picker] [role='radio'][aria-checked='true'] [data-profile-name],
+[data-profile-picker] [data-profile-proposal] [data-profile-name] {
+  font-weight: var(--vesta-fw-semibold);
+  --vesta-qa-exempt: "a selected row's label, and the proposal's question, are at 600 whatever their size";
+}
+
+[data-profile-picker] :is([data-profile-detail], [data-profile-tag]) {
+  margin: 0;
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+/* The phone's sheet: the ladder's measures for the thumb. */
+@media (max-width: 767.98px) {
+  [role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [data-profile-picker] > [role='radiogroup']:has(> [role='radio']) {
+    --rung-pad-block: var(--vesta-space-12);
+    --rung-pad-inline: var(--vesta-space-12);
+    --rung-name-lh: var(--vesta-lh-body);
+    padding: var(--vesta-space-4) var(--vesta-space-12) var(--vesta-space-8);
+  }
+
+  [role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'][data-profile-option] {
+    min-height: var(--vesta-h-44);
+  }
+
+  [role='radio'][data-profile-option] [data-profile-name] {
+    font-size: var(--vesta-fs-body);
+  }
+}
+
+/* Notes (a reply is running, the choice changed elsewhere, a refused change): captions on the same edge. */
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [data-profile-picker] > [role='radiogroup'] ~ [aria-live] {
+  /* Not the sheets' warning box (menus.css): with nothing to say it would be an empty tinted strip under the rows. */
+  margin: 0;
+  padding: 0 var(--vesta-space-12);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-profile-picker] > [aria-live] {
+  padding: 0 var(--vesta-space-12);
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+[data-profile-picker] > [aria-live] > p {
+  margin: 0 0 var(--vesta-space-12);
+}
+
+[data-profile-picker] > [aria-live] > p[role='alert'] {
+  color: var(--vesta-error);
+}
+
+/* The proposal (Auto suggests another profile): one calm card. From the profile in use to the one proposed, two
+   marks on a fine line; the question and what stays true until it is answered; then what changed, why, and what it
+   would improve, as captions over plain lines. */
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [data-profile-picker] > div[data-profile-proposal] {
+  padding: var(--vesta-space-8) var(--vesta-space-12) var(--vesta-space-12);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+}
+
+[data-profile-proposal] > [data-profile-proposal-head] {
+  gap: var(--vesta-space-12);
+}
+
+[data-profile-proposal] [data-profile-route-line] {
+  width: var(--vesta-space-12);
+  height: var(--vesta-hairline);
+  background: var(--vesta-label-4);
+}
+
+/* The reasons are plain lines under a hairline, not a card inside the card. */
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [data-profile-proposal] > dl {
+  margin: var(--vesta-space-12) 0 0;
+  padding: var(--vesta-space-4) 0 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: inset 0 var(--vesta-hairline) 0 var(--vesta-separator);
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [data-profile-proposal] > dl > dt {
+  margin: var(--vesta-space-8) 0 0;
+}
+
+[data-profile-proposal] > dl > dd {
+  margin: 0;
+}
+
+/* Its answers: two equal buttons side by side, Keep and Use, 32px under a mouse and 44px on touch; never the large
+   stacked buttons of a full review. */
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div:not(:first-child) > div[data-profile-answers] {
+  flex-direction: row;
+  gap: var(--vesta-space-8);
+  padding: 0 var(--vesta-space-12) var(--vesta-space-12);
+}
+
+[role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div:not(:first-child) > div[data-profile-answers] button {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  /* The finish draws a button's edge; DSH's own outline would make the two unequal. */
+  border: 0;
+  min-height: var(--vesta-h-32);
+  height: auto;
+  padding: var(--vesta-space-4) var(--vesta-space-12);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  letter-spacing: var(--vesta-tr-subhead);
+}
+
+@media (pointer: coarse) {
+  [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div:not(:first-child) > div[data-profile-answers] button {
+    min-height: var(--vesta-h-44);
+  }
+}
+
+/* ── The phone: the same parts in the bottom sheet, on its 24px text edge ──────────────────────────────────────── */
+
+@media (max-width: 767.98px) {
+  [role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [data-profile-picker] > [role='radiogroup']:has(> [role='radio']) {
+    padding: var(--vesta-space-4) var(--vesta-space-12);
+  }
+
+  [role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'][data-profile-option] {
+    padding-inline: var(--vesta-space-12);
+  }
+
+  [role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [role='radiogroup'] > [role='radio'][data-profile-option][aria-checked='true'] {
+    padding-right: var(--vesta-space-40);
+  }
+
+  [data-profile-picker] > [data-profile-scope] {
+    margin: var(--vesta-space-4) var(--vesta-space-12) 0;
+    padding: var(--vesta-space-12) var(--vesta-space-12) 0;
+  }
+
+  [data-profile-picker] > [aria-live] {
+    padding: var(--vesta-space-12) var(--vesta-space-24) 0;
+  }
+
+  [data-profile-picker] > [aria-live] > p {
+    margin: 0 0 var(--vesta-space-8);
+  }
+
+  [role='presentation'] > [role='dialog']:not([data-shortcut-modal]) [data-profile-picker] > div[data-profile-proposal] {
+    padding: var(--vesta-space-8) var(--vesta-space-24) 0;
+  }
+
+  [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div:not(:first-child) > div[data-profile-answers] {
+    padding: 0 var(--vesta-space-16);
+  }
+
+  [role='presentation'] > [role='dialog']:not([data-shortcut-modal]):has(:is([role='radiogroup'] > [role='radio'], dl, [data-vesta-capabilities])) > div:not(:first-child) > div[data-profile-answers] button {
+    min-height: var(--vesta-h-44);
+    font-size: var(--vesta-fs-chrome);
+    line-height: var(--vesta-lh-chrome);
+    font-weight: var(--vesta-fw-semibold);
+    letter-spacing: var(--vesta-tr-body);
+    --vesta-qa-exempt: "a sheet's answer is a button: chrome body at 600";
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-profile-mark][data-profile] {
+    transition: none;
+  }
+}

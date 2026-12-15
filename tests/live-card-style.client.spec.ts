@@ -27,7 +27,63 @@ it('sets the live row off from the steps, its speed hidden until text streams', 
   expect(getComputedStyle(document.getElementById('speed')!).opacity).toBe('0')
 })
 
-it('keeps the running step ring inside the leading icon', () => {
+it('rings the running step\'s circle in amber and lets it glow', () => {
   document.body.innerHTML = '<div data-step-process-content><div data-state="running"><div data-disclosure-row><span id="step-icon"></span></div></div></div>'
-  expect(getComputedStyle(document.getElementById('step-icon')!).boxShadow).toBe('inset 0 0 0 1.5px var(--vesta-accent)')
+  expect(getComputedStyle(document.getElementById('step-icon')!).boxShadow).toBe('inset 0 0 0 1.5px var(--vesta-accent-ink), inset 0 0 0 calc(var(--vesta-step-dot) / 2) var(--vesta-glow), 0 0 0 4px var(--vesta-glow)')
+})
+
+it('cools a finished step to its kind\'s calm tint, never amber; live work stays amber, errors red', () => {
+  document.body.innerHTML = `<div data-step-process-content>
+    <div data-chat-flow-kind="tool-call" data-vesta-kind="search"><div data-state="ok"><div data-disclosure-row id="ok-row"><span id="ok"></span></div></div></div>
+    <div data-chat-flow-kind="tool-call"><div data-state="running"><div data-disclosure-row id="live-row"><span id="live"></span></div></div></div>
+    <div data-chat-flow-kind="tool-call"><div data-state="error"><div data-disclosure-row><span id="error"></span></div></div></div></div>`
+  const style = (id: string) => getComputedStyle(document.getElementById(id)!)
+  expect(style('ok').color).toBe('var(--vesta-label-2)')
+  expect(style('ok').boxShadow).toBe('inset 0 0 0 0 transparent, inset 0 0 0 calc(var(--vesta-step-dot) / 2) var(--vesta-step-tint), 0 0 0 0 transparent')
+  expect(style('live').color).toBe('var(--vesta-accent-ink)')
+  expect(style('live-row').color).toBe('var(--vesta-accent-text)')
+  expect(style('ok-row').color).toBe('var(--vesta-label-1)')
+  expect(style('error').color).toBe('var(--vesta-error)')
+  // The change from live to finished crossfades over the long duration (circle and title).
+  expect(style('ok').transition).toContain('var(--vesta-dur-linger)')
+  expect(style('ok-row').transition).toContain('var(--vesta-dur-linger)')
+})
+
+it('folds the live row away while the card settles, instead of cutting it', () => {
+  document.body.innerHTML = '<div data-step-process="true" data-vesta-live="" data-vesta-settling=""><div data-vesta-live-row="" id="row"></div></div>'
+  const row = getComputedStyle(document.getElementById('row')!)
+  expect([row.maxHeight, row.opacity, parseFloat(row.paddingTop)]).toEqual(['0px', '0', 0])
+})
+
+it('tints the working card from the live mark, and drops the tint with the light when it settles', () => {
+  document.body.innerHTML = `<div data-step-process data-vesta-live id="live"></div><div data-step-process data-vesta-live data-vesta-settling id="settling"></div>`
+  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/styles/conversation.css'), 'utf8')
+  expect(css).toMatch(/\[data-step-process\]\[data-vesta-live\]:not\(\[data-vesta-settling\]\) \{\s*background: var\(--vesta-accent-soft\);/)
+  expect(css).not.toContain(':has(~ [data-chat-running])')
+})
+
+it('keeps the first glyph of the live words clear of the clip', () => {
+  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/styles/conversation.css'), 'utf8')
+  expect(css).toMatch(/\[data-vesta-live-row\] \[data-live-words\] \{[^}]*padding-left: var\(--vesta-space-2\);[^}]*overflow: hidden;/)
+})
+
+it('sets the step rows in callout type over a quiet detail line, their tags in caption, and the turn\'s line as a chip', () => {
+  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/styles/conversation.css'), 'utf8')
+  expect(css).toMatch(/\[data-chat-flow-kind='compaction'\] button\) \{\s*color: var\(--vesta-label-1\);\s*\/\*[^*]*\*\/\s*font-size: var\(--vesta-fs-callout\);/)
+  expect(css).toMatch(/\[data-tone\] \{\s*font-size: var\(--vesta-fs-caption\);/)
+  const header = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/client/conversation/TurnHeader.module.css'), 'utf8')
+  // A desktop control: 32px tall, the control corner, the surface with the hairline finish, subhead type at 500.
+  expect(header).toMatch(/\.header \{[^}]*display: inline-flex;[^}]*height: 32px;[^}]*border-radius: var\(--vesta-radius-control\);[^}]*background: var\(--vesta-surface\);[^}]*box-shadow: inset 0 0 0 var\(--vesta-hairline, 1px\)[^}]*font-size: var\(--vesta-fs-subhead\);[^}]*font-weight: 500;/)
+})
+
+it('draws a tool\'s output as a mono panel like her code blocks: the code edge, a header on a hairline, copy always shown', () => {
+  document.body.innerHTML = `<div data-step-process-content><div data-chat-flow-kind="tool-call"><div data-open><div data-disclosure-header></div>
+    <div id="panel"><div data-read><div data-code-block-banner id="banner"><div></div><div><button id="copy">Copy</button></div></div><div></div></div></div></div></div></div>`
+  const style = (id: string) => getComputedStyle(document.getElementById(id)!)
+  expect(style('panel').boxShadow).toBe('0 0 0 1px var(--vesta-code-edge)')
+  expect(style('panel').borderRadius).toBe('var(--vesta-radius-lg)')
+  expect(document.getElementById('banner')).not.toBeNull()
+  expect(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/styles/conversation.css'), 'utf8')).toMatch(/\[data-search\] > \[data-code-block-banner\]\) \{\s*box-sizing: border-box;\s*min-height: var\(--vesta-target\);\s*border-bottom: 1px solid var\(--vesta-code-edge\);/)
+  expect(style('copy').opacity).toBe('1')
+  expect(style('copy').visibility).toBe('visible')
 })

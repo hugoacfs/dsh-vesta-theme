@@ -29,9 +29,9 @@ function show(config: ToolRowConfig, values: Record<string, unknown>, phase: 'pr
 
 describe('configured tool rows', () => {
   it('names a running search and shows the query', () => {
-    const { container } = show(SEARCH, { query: 'Weekend forecast' }, 'start')
+    const { container } = show(SEARCH, { query: 'Leeds weather Saturday' }, 'start')
     expect(container.textContent).toContain('Searching the web')
-    expect(container.textContent).toContain('Weekend forecast')
+    expect(container.textContent).toContain('Leeds weather Saturday')
     expect(container.querySelector('[data-state]')?.getAttribute('data-state')).toBe('running')
   })
 
@@ -43,12 +43,12 @@ describe('configured tool rows', () => {
   })
 
   it('names the site being read and links the page when done', () => {
-    show(FETCH, { url: 'https://www.example.com/forecast/demo' }, 'start')
-    expect(screen.getByText('Reading example.com')).toBeTruthy()
+    show(FETCH, { url: 'https://www.metoffice.gov.uk/weather/forecast/gcwcdy1z5' }, 'start')
+    expect(screen.getByText('Reading metoffice.gov.uk')).toBeTruthy()
     cleanup()
-    show(FETCH, { url: 'https://www.example.com/' }, 'result', { text: 'Forecast' })
-    expect(screen.getByText('Read example.com')).toBeTruthy()
-    expect(screen.getByRole('link').getAttribute('href')).toBe('https://www.example.com/')
+    show(FETCH, { url: 'https://www.metoffice.gov.uk/' }, 'result', { text: 'Forecast' })
+    expect(screen.getByText('Read metoffice.gov.uk')).toBeTruthy()
+    expect(screen.getByRole('link').getAttribute('href')).toBe('https://www.metoffice.gov.uk/')
   })
 
   it('never links an address that is not http(s)', () => {
@@ -84,7 +84,7 @@ describe('tool row helpers', () => {
   })
 
   it('labels pages by host, adding a short path', () => {
-    expect(pageLabel('https://www.example.org/weather')).toBe('example.org/weather')
+    expect(pageLabel('https://www.bbc.co.uk/weather')).toBe('bbc.co.uk/weather')
     expect(pageLabel(`https://example.com/${'a'.repeat(40)}`)).toBe('example.com')
   })
 

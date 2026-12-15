@@ -164,3 +164,22 @@ export function trackViewport(host: ViewportHost): () => void {
     clear()
   }
 }
+
+/** What the viewport meta needs for the page to run under the notch and the home indicator. */
+export const VIEWPORT_FIT = 'viewport-fit=cover'
+
+/**
+ * Let the page run edge to edge. Without `viewport-fit=cover` every `env(safe-area-inset-*)` is 0, so
+ * the screens cannot paint their own status-bar and home-indicator strips; with it, the frame pads each screen by the
+ * insets (frame/Frame.module.css). Stock DSH's page does not ask for it, so the theme adds it to the existing viewport
+ * meta; a page that already chooses a `viewport-fit` is left alone.
+ * @param doc - the document (the page's by default).
+ * @returns a function that restores the meta as it was.
+ */
+export function coverViewport(doc: Document | undefined = typeof document === 'undefined' ? undefined : document): () => void {
+  const meta = doc?.querySelector<HTMLMetaElement>('meta[name="viewport"]')
+  if (meta === null || meta === undefined || /viewport-fit\s*=/i.test(meta.content)) return () => undefined
+  const before = meta.content
+  meta.content = before.trim() === '' ? VIEWPORT_FIT : `${before}, ${VIEWPORT_FIT}`
+  return () => { meta.content = before }
+}

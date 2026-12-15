@@ -9,7 +9,7 @@ import { createCompat } from './compat.ts'
 import { applyChats } from './chats/index.ts'
 import { applyComposer } from './composer/index.ts'
 import { applyConversation } from './conversation/index.ts'
-import { applySheetDrag } from './sheets/drag.ts'
+import { applySheets } from './sheets/index.ts'
 import { applyCustom } from './custom/index.ts'
 import mark from './assets/vesta-mark.svg?raw'
 import type { BrandData } from './chats/ChatList.tsx'
@@ -40,7 +40,7 @@ export function apply(ctx: Context): void {
   applyFrame(ctx, { productTitle: () => brandTitle(settings.getSnapshot().value), link })
   applyTheme(ctx, settings, compat)
   applyConversation(ctx, compat)
-  applySheetDrag(ctx)
+  applySheets(ctx)
   const markInUse = applyCustom(ctx, compat, settings, DEFAULT_MARK)
   const brand = brandSource(settings, markInUse)
   applyChats(ctx, compat, brand, settings, link)

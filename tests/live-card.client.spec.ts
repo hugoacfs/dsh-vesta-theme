@@ -4,7 +4,7 @@
  * she is doing, the time in plain words and the speed while text streams; both go when the turn ends.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { LIVE_ATTRIBUTE, ROW_ATTRIBUTE, SpeedMeter, TICK_MS, applyLiveCard, paintRow, plainTime, readLive, runSeconds, stepWords, toolWords } from '../src/client/conversation/live-card.ts'
+import { LIVE_ATTRIBUTE, ROW_ATTRIBUTE, SETTLE_MS, SETTLING_ATTRIBUTE, SpeedMeter, TICK_MS, applyLiveCard, paintRow, plainTime, readLive, runSeconds, stepWords, toolWords } from '../src/client/conversation/live-card.ts'
 
 afterEach(() => { document.body.replaceChildren(); vi.useRealTimers() })
 
@@ -23,8 +23,8 @@ describe('the live row\'s words', () => {
     expect(stepWords(think)).toBe('I am reading the chart values')
     const tool = document.createElement('div')
     tool.setAttribute('data-chat-flow-kind', 'tool-call')
-    tool.textContent = 'Tool callmcp__wikipedia__wikipedia-read · 00000000-0000-4000-8000-000000000001/History_of_art'
-    expect(stepWords(tool)).toBe('wikipedia read · History of art')
+    tool.textContent = 'Tool callmcp__wikipedia__wikipedia-read · 50e94998-c1ec-b5e7-ec34-499f1d907c30/Climate_of_Lisbon'
+    expect(stepWords(tool)).toBe('wikipedia read · Climate of Lisbon')
     expect(toolWords('load_tools')).toBe('load tools')
   })
 
@@ -43,7 +43,7 @@ function turn(reply?: string): { card: HTMLElement; running: HTMLElement } {
   document.body.innerHTML = `
     <div data-chat-flow-kind="user"></div>
     <div data-step-process="true" id="card"><div data-step-process-body><div data-step-process-content>
-      <div data-chat-flow-kind="tool-call">Tool callmcp__wikipedia__wikipedia-search · History of art</div>
+      <div data-chat-flow-kind="tool-call">Tool callmcp__wikipedia__wikipedia-search · Climate of Lisbon</div>
     </div></div></div>
     ${reply === undefined ? '' : `<div data-chat-flow-kind="assistant-step" id="reply">${reply}</div>`}
     <div data-chat-running="" id="running">Deep divingDeep diving for 1m 20s ···</div>`
@@ -53,7 +53,7 @@ function turn(reply?: string): { card: HTMLElement; running: HTMLElement } {
 describe('the live card', () => {
   it('says the live step, or that she is writing the reply and how far', () => {
     const tool = turn()
-    expect(readLive(tool.card, tool.running, new SpeedMeter(), 0)).toMatchObject({ words: 'wikipedia search · History of art', time: 'for 1 min 20 s', speed: null })
+    expect(readLive(tool.card, tool.running, new SpeedMeter(), 0)).toMatchObject({ words: 'wikipedia search · Climate of Lisbon', time: 'for 1 min 20 s', speed: null })
     const writing = turn('Here is a relaxed four day plan')
     expect(readLive(writing.card, writing.running, new SpeedMeter(), 0).words).toBe('Writing the reply · 7 words')
   })
@@ -68,7 +68,7 @@ describe('the live card', () => {
     expect(row.querySelector('[data-live-speed]')!.hasAttribute('data-on')).toBe(false)
   })
 
-  it('marks the working card while the turn runs, and settles it when the turn ends', () => {
+  it('marks the working card while the turn runs, and settles it (light out, row folded) before clearing it when the turn ends', () => {
     vi.useFakeTimers()
     const { card, running } = turn()
     const effects: (() => void)[] = []
@@ -78,8 +78,27 @@ describe('the live card', () => {
     expect(card.querySelector(`[${ROW_ATTRIBUTE}]`)).not.toBeNull()
     running.remove()
     vi.advanceTimersByTime(TICK_MS)
+    // Settling: the marks and the row stay while the stylesheet fades the light and folds the row.
+    expect(card.hasAttribute(SETTLING_ATTRIBUTE)).toBe(true)
+    expect(card.querySelector(`[${ROW_ATTRIBUTE}]`)).not.toBeNull()
+    vi.advanceTimersByTime(SETTLE_MS)
     expect(card.hasAttribute(LIVE_ATTRIBUTE)).toBe(false)
+    expect(card.hasAttribute(SETTLING_ATTRIBUTE)).toBe(false)
     expect(card.querySelector(`[${ROW_ATTRIBUTE}]`)).toBeNull()
+    for (const stop of effects) stop()
+  })
+
+  it('sees the end of a turn at once (a watch on the page), not at the next refresh', async () => {
+    const { card, running } = turn()
+    const effects: (() => void)[] = []
+    applyLiveCard({ effect: (start: () => () => void) => { effects.push(start()) } } as never)
+    // The start is seen without waiting for the timer too.
+    card.append(document.createElement('span'))
+    await new Promise(resolve => setTimeout(resolve, 50))
+    expect(card.hasAttribute(LIVE_ATTRIBUTE)).toBe(true)
+    running.remove()
+    await new Promise(resolve => setTimeout(resolve, 50))
+    expect(card.hasAttribute(SETTLING_ATTRIBUTE)).toBe(true)
     for (const stop of effects) stop()
   })
 })

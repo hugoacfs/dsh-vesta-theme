@@ -1,6 +1,5 @@
 /**
- * The theme's public face for other pages and plugins of the same origin, such as a call page in an iframe.
- * It is `window.vestaTheme`, versioned, plain data and functions, so a reader needs none of the theme's
+ * The theme's public face for other pages and plugins of the same origin, such as a call page in an iframe. It is `window.vestaTheme`, versioned, plain data and functions, so a reader needs none of the theme's
  * code: read `window.parent.vestaTheme?.version === 1`, and keep your own icons when it is absent or returns nothing.
  *
  * `icons`:

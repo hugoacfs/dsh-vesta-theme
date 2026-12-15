@@ -1,0 +1,1726 @@
+/* DSH's Tasks page (ui-schedule's Automation tasks) in Hearth, drawn from its markup. The page stays DSH's component; this sheet only gives
+   it the theme's language:
+   1. the page: the large title, the New split button as the kit's primary, the status filter as the kit's segmented
+      control, the search field in the field family, the tasks as one inset grouped list (a hairline between rows, the
+      selection fill on the open task, a paused or ended task's status as a badge), the empty state;
+   2. the task (the detail beside the list, or in front of it on the phone, and the same detail in a chat's right
+      panel): Rules / Records as the segmented views of the chat header, the header's quiet icon buttons, the title
+      and next run, the editor's fields in the field family, its rule rows as grouped cells, the date and time as
+      filled value pills, the interval's arrows always shown, the weekdays as toggle pills, the records as a timeline,
+      the linked chat as a pill, the save bar;
+   3. what the page opens: its rule menus (Repeat, Run in, Linked workspace, Time zone) in the theme's menu card and on
+      the phone as a bottom sheet, the date and clock pickers in the same card, the two confirmations (delete one task,
+      clear ended tasks) with the destructive button in the destructive fill.
+   The phone's list-to-task navigation (back to the list, the edge swipe, the push) is the frame's
+   (frame/sub-screen.ts and frame/Frame.module.css); it marks the task [data-vesta-sub-screen].
+
+   Keyed on: the page ([data-testid='task-manager-page'] on DSH's <section>), the task (an <aside> whose first child is
+   its tab bar), roles and ARIA states (aria-pressed filters, aria-selected tabs, aria-expanded rows), and, where DSH
+   offers nothing else, ui-schedule's hashed class names. Its build writes them "hash_name", so a name is matched at
+   the end of the attribute or before a space ([class$='_row'], [class*='_row ']) where a longer name starts the same
+   way, and by [class*='_name'] where none does. If the markup changes, the page keeps DSH's own look.
+   Specificity: the two roots carry one attribute more than they need (section[data-testid][aria-label],
+   aside[aria-label]:has(...)), so each rule outranks ui-schedule's own (two or three classes) whatever order the
+   sheets load in. */
+
+section[data-testid='task-manager-page'][aria-label],
+aside[aria-label]:has(> [class*='_detailTabsBar']),
+body > [role='menu']:has(> [class*='_viewport'] > [class*='_itemWrap']),
+body > [role='dialog'][class*='_panel']:is([class*='_calendar'], [class*='_clock']) {
+  /* A row and a control: 36 and 32 with a mouse, a full target on touch. */
+  --tasks-row: var(--vesta-h-36);
+  --tasks-control: var(--vesta-h-32);
+  --tasks-field: var(--vesta-h-36);
+  /* The page's text: callout (15/20) with a mouse, body (17/24) on touch, as the chat list's rows. */
+  --tasks-text: var(--vesta-fs-callout);
+  --tasks-line: var(--vesta-lh-callout);
+  --tasks-icon: var(--vesta-icon-16);
+  --tasks-gutter: var(--vesta-space-32);
+  --tasks-finish: var(--vesta-finish);
+  --tasks-field-focus: var(--vesta-field-focus);
+  --tasks-separator: var(--vesta-separator);
+}
+
+@media (pointer: coarse) {
+  section[data-testid='task-manager-page'][aria-label],
+  aside[aria-label]:has(> [class*='_detailTabsBar']),
+  body > [role='menu']:has(> [class*='_viewport'] > [class*='_itemWrap']),
+  body > [role='dialog'][class*='_panel']:is([class*='_calendar'], [class*='_clock']) {
+    --tasks-row: var(--vesta-h-44);
+    --tasks-control: var(--vesta-h-44);
+    --tasks-field: var(--vesta-h-44);
+    --tasks-text: var(--vesta-fs-body);
+    --tasks-line: var(--vesta-lh-body);
+    --tasks-icon: var(--vesta-icon-20);
+  }
+}
+
+@media (max-width: 767.98px) {
+  section[data-testid='task-manager-page'][aria-label],
+  aside[aria-label]:has(> [class*='_detailTabsBar']) {
+    --tasks-gutter: var(--vesta-space-16);
+  }
+}
+
+/* ── 1. The page ───────────────────────────────────────────────────────────────────────────────────────────────── */
+
+section[data-testid='task-manager-page'][aria-label] {
+  background: var(--vesta-canvas);
+  color: var(--vesta-label-1);
+  font-size: var(--tasks-text);
+  line-height: var(--tasks-line);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The column: the conversation's one width, the page gutter on both sides. */
+section[data-testid='task-manager-page'][aria-label] [class*='_pageContent'] {
+  max-width: calc(var(--vesta-column) + var(--tasks-gutter) * 2);
+  padding: 0 var(--tasks-gutter) var(--vesta-space-48);
+}
+
+/* The title row: 24 above, the title's 40px line and the button centred on it, 16 below. */
+section[data-testid='task-manager-page'][aria-label] [class*='_pageHeading'] {
+  gap: var(--vesta-space-16);
+  margin-bottom: var(--vesta-space-16);
+  padding-top: var(--vesta-space-24);
+}
+
+/* A large title, as the chat list's "Chats" and Settings: the display step in the rounded face. */
+section[data-testid='task-manager-page'][aria-label] [class*='_pageHeading'] h1 {
+  margin: 0;
+  color: var(--vesta-label-1);
+  font-family: var(--vesta-font-rounded, var(--vesta-font-display));
+  font-size: var(--vesta-fs-display);
+  line-height: var(--vesta-lh-display);
+  font-weight: var(--vesta-fw-display);
+  letter-spacing: var(--vesta-tr-display);
+  text-wrap: balance;
+}
+
+section[data-testid='task-manager-page'][aria-label] [class*='_pageHeading'] h1:focus-visible {
+  outline: none;
+}
+
+/* New and its chevron: the kit's primary button (36, 44 on touch), one control in two parts with a hairline of the
+   accent's ink between them. */
+section[data-testid='task-manager-page'][aria-label] [class*='_createGroup'] > button,
+section[data-testid='task-manager-page'][aria-label] [class*='_createGroup'] > span > button {
+  box-sizing: border-box;
+  height: var(--tasks-field);
+  min-height: var(--tasks-field);
+  margin: 0;
+  border: 0;
+  background-color: var(--vesta-accent);
+  box-shadow: var(--tasks-finish);
+  color: var(--vesta-on-accent);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  letter-spacing: var(--vesta-tr-subhead);
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), transform var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+section[data-testid='task-manager-page'][aria-label] [class*='_createGroup'] > button {
+  gap: var(--vesta-space-8);
+  padding: 0 var(--vesta-space-12) 0 var(--vesta-space-12);
+  border-radius: var(--vesta-radius-md) 0 0 var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+}
+
+section[data-testid='task-manager-page'][aria-label] [class*='_createGroup'] > button svg {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+}
+
+section[data-testid='task-manager-page'][aria-label] [class*='_createGroup'] > span > button {
+  width: var(--tasks-field);
+  padding: 0;
+  border-radius: 0 var(--vesta-radius-md) var(--vesta-radius-md) 0;
+  corner-shape: var(--dsw-corner-shape, round);
+  /* The divider: a hairline in the button's own ink, quiet. */
+  box-shadow: var(--tasks-finish), inset var(--vesta-hairline) 0 0 color-mix(in srgb, var(--vesta-on-accent) 30%, transparent);
+}
+
+section[data-testid='task-manager-page'][aria-label] [class*='_createGroup'] > span > button svg {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+}
+
+@media (hover: hover) {
+  section[data-testid='task-manager-page'][aria-label] [class*='_createGroup'] :is(button, span > button):hover:not(:disabled) {
+    background-color: var(--vesta-accent-hover);
+  }
+}
+
+section[data-testid='task-manager-page'][aria-label] [class*='_createGroup'] :is(button, span > button):active:not(:disabled),
+section[data-testid='task-manager-page'][aria-label] [class*='_createGroup'] > span > button[aria-expanded='true'] {
+  background-color: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--vesta-accent-hover));
+  transition-duration: var(--vesta-dur-press);
+}
+
+/* The status filter: the kit's segmented control (a fill track 2px round 32px segments, the one in use raised, edged
+   and 600; 44 on touch), the chat header's views exactly. On the phone it spans the column, as iOS draws one. */
+section[data-testid='task-manager-page'][aria-label] [class*='_filters'] {
+  margin: 0 0 var(--vesta-space-12);
+}
+
+section[data-testid='task-manager-page'][aria-label] [class*='_filterTabs'] {
+  display: inline-flex;
+  gap: var(--vesta-space-2);
+  padding: var(--vesta-space-2);
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+  --vesta-qa-exempt: "segmented track: 2px inset and inner radius 12 - 2, the kit's one segmented spec";
+}
+
+section[data-testid='task-manager-page'][aria-label] [class*='_filterTabs'] > button {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  height: var(--tasks-control);
+  min-width: 0;
+  margin: 0;
+  padding: 0 var(--vesta-space-16);
+  border: 0;
+  border-radius: calc(var(--vesta-radius-md) - var(--vesta-space-2));
+  corner-shape: var(--dsw-corner-shape, round);
+  background: transparent;
+  box-shadow: none;
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  letter-spacing: var(--vesta-tr-subhead);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), color var(--vesta-dur-fast) var(--vesta-ease-standard);
+  --vesta-qa-exempt: "segment: the track's inner corner (12 - 2), the kit's one segmented spec";
+}
+
+@media (hover: hover) {
+  section[data-testid='task-manager-page'][aria-label] [class*='_filterTabs'] > button[aria-pressed='false']:hover {
+    background: var(--vesta-hover);
+    color: var(--vesta-label-1);
+  }
+}
+
+section[data-testid='task-manager-page'][aria-label] [class*='_filterTabs'] > button[aria-pressed='false']:active {
+  background: var(--vesta-pressed);
+  transition-duration: var(--vesta-dur-press);
+}
+
+section[data-testid='task-manager-page'][aria-label] [class*='_filterTabs'] > button[aria-pressed='true'] {
+  background: var(--vesta-selected);
+  box-shadow: inset 0 0 0 1px var(--vesta-control-edge), inset 0 1px 0 var(--vesta-highlight);
+  color: var(--vesta-label-1);
+  font-weight: var(--vesta-fw-semibold);
+  --vesta-qa-exempt: "selected segment: label weight 600";
+}
+
+@media (max-width: 767.98px) {
+  section[data-testid='task-manager-page'][aria-label] [class*='_filterTabs'] {
+    display: flex;
+    flex: 1 1 auto;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  section[data-testid='task-manager-page'][aria-label] [class*='_filterTabs'] > button {
+    flex: 1 1 0;
+    padding: 0 var(--vesta-space-8);
+  }
+}
+
+/* The search row: the field and, while ended tasks are listed, the ⋯ that clears them. */
+section[data-testid='task-manager-page'][aria-label] [class*='_searchTools'] {
+  gap: var(--vesta-space-8);
+  margin: 0 0 var(--vesta-space-16);
+}
+
+/* The search field: the chat list's (the field family: the raised fill, the finish, the accent hairline and glow on
+   focus; 36, 44 on touch). DSH's own box inside it goes transparent. */
+section[data-testid='task-manager-page'][aria-label] [class*='_searchField'] {
+  box-sizing: border-box;
+  height: var(--tasks-field);
+  min-height: var(--tasks-field);
+  padding: 0;
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-raised);
+  box-shadow: var(--tasks-finish);
+  transition: box-shadow var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+section[data-testid='task-manager-page'][aria-label] [class*='_searchField']:focus-within {
+  box-shadow: var(--tasks-field-focus);
+}
+
+section[data-testid='task-manager-page'][aria-label] [class*='_searchField'] > :first-child {
+  height: 100%;
+  gap: var(--vesta-space-8);
+  padding: 0 var(--vesta-space-12);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  box-shadow: none;
+  color: var(--vesta-label-3);
+}
+
+section[data-testid='task-manager-page'][aria-label] [class*='_searchField'] > :first-child svg {
+  width: var(--tasks-icon);
+  height: var(--tasks-icon);
+  color: var(--vesta-label-3);
+}
+
+section[data-testid='task-manager-page'][aria-label] [class*='_searchField'] input {
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--vesta-label-1);
+  font-size: var(--tasks-text);
+  line-height: var(--tasks-line);
+}
+
+section[data-testid='task-manager-page'][aria-label] [class*='_searchField'] input::placeholder {
+  color: var(--vesta-label-3);
+  opacity: 1;
+}
+
+section[data-testid='task-manager-page'][aria-label] [class*='_searchField'] input:is(:focus, :focus-visible) {
+  outline: none;
+}
+
+/* Clear: a quiet icon button inside the field's end, 28 (36 on touch). */
+section[data-testid='task-manager-page'][aria-label] [class*='_searchClear'] {
+  width: var(--vesta-h-28);
+  height: var(--vesta-h-28);
+  min-height: 0;
+  margin-right: var(--vesta-space-4);
+  padding: 0;
+  border-radius: var(--vesta-radius-sm);
+  color: var(--vesta-label-3);
+}
+
+/* The ⋯ beside the field: the kit's filled icon button, the field's height. */
+section[data-testid='task-manager-page'][aria-label] [class*='_catalogMore'] {
+  box-sizing: border-box;
+  width: var(--tasks-field);
+  height: var(--tasks-field);
+  padding: 0;
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+  box-shadow: var(--tasks-finish);
+  color: var(--vesta-label-1);
+}
+
+section[data-testid='task-manager-page'][aria-label] [class*='_catalogMore'] svg {
+  width: var(--tasks-icon);
+  height: var(--tasks-icon);
+}
+
+/* The tasks: one inset grouped list (the kit's list, Settings' groups): the surface, the finish, radius-lg, and a
+   hairline between rows inset to the text column. */
+section[data-testid='task-manager-page'][aria-label] ul[class*='_listRows'] {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--vesta-radius-lg);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-surface);
+  box-shadow: var(--tasks-finish);
+  list-style: none;
+}
+
+section[data-testid='task-manager-page'][aria-label] ul[class*='_listRows']:empty {
+  display: none;
+}
+
+section[data-testid='task-manager-page'][aria-label] ul[class*='_listRows'] > li {
+  position: relative;
+  margin: 0;
+}
+
+section[data-testid='task-manager-page'][aria-label] ul[class*='_listRows'] > li + li::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: calc(var(--vesta-space-16) + var(--tasks-icon) + var(--vesta-space-12));
+  z-index: 1;
+  height: var(--vesta-hairline);
+  background: var(--tasks-separator);
+  content: '';
+  pointer-events: none;
+}
+
+/* A row: the leading clock on the title's line, the title over its schedule; 8 + 20 + 4 + 16 + 8 with a mouse. The
+   corners of the first and last rows follow the card's. */
+section[data-testid='task-manager-page'][aria-label] ul[class*='_listRows'] > li > button {
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: var(--vesta-space-12);
+  width: 100%;
+  height: auto;
+  min-height: var(--tasks-row);
+  margin: 0;
+  padding: var(--vesta-space-8) var(--vesta-space-16);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--vesta-label-1);
+  font-size: var(--tasks-text);
+  line-height: var(--tasks-line);
+  font-weight: var(--vesta-fw-regular);
+  text-align: left;
+  white-space: normal;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+section[data-testid='task-manager-page'][aria-label] ul[class*='_listRows'] > li:first-child > button {
+  border-top-left-radius: var(--vesta-radius-lg);
+  border-top-right-radius: var(--vesta-radius-lg);
+}
+
+section[data-testid='task-manager-page'][aria-label] ul[class*='_listRows'] > li:last-child > button {
+  border-bottom-left-radius: var(--vesta-radius-lg);
+  border-bottom-right-radius: var(--vesta-radius-lg);
+}
+
+@media (hover: hover) {
+  section[data-testid='task-manager-page'][aria-label] ul[class*='_listRows'] > li > button:hover {
+    background: var(--vesta-hover);
+  }
+}
+
+/* Rows answer a press with the wash, not the press scale. */
+section[data-testid='task-manager-page'][aria-label] ul[class*='_listRows'] > li > button:active {
+  background: var(--vesta-pressed);
+  transform: none;
+  transition-duration: var(--vesta-dur-press);
+}
+
+section[data-testid='task-manager-page'][aria-label] ul[class*='_listRows'] > li > button:focus-visible {
+  position: relative;
+  z-index: 2;
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: calc(var(--vesta-focus-width) * -1);
+}
+
+/* The open task: the one selection fill and a semibold title, as the chat list's open chat. */
+section[data-testid='task-manager-page'][aria-label] ul[class*='_listRows'] > li > button[aria-expanded='true'] {
+  background: var(--vesta-selection);
+}
+
+section[data-testid='task-manager-page'][aria-label] ul[class*='_listRows'] > li > button[aria-expanded='true'] [class*='_rowTitle'] {
+  font-weight: var(--vesta-fw-semibold);
+  --vesta-qa-exempt: "selected: the name is semibold, as every selected state";
+}
+
+section[data-testid='task-manager-page'][aria-label] [class*='_rowGlyph'] {
+  flex: none;
+  width: var(--tasks-icon);
+  height: var(--tasks-icon);
+  margin: calc((var(--tasks-line) - var(--tasks-icon)) / 2) 0 0;
+  color: var(--vesta-label-3);
+}
+
+section[data-testid='task-manager-page'][aria-label] [class*='_rowContent'] {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--vesta-space-2);
+  min-width: 0;
+}
+
+section[data-testid='task-manager-page'][aria-label] [class*='_rowTitle'] {
+  overflow: hidden;
+  color: var(--vesta-label-1);
+  font-size: var(--tasks-text);
+  line-height: var(--tasks-line);
+  font-weight: var(--vesta-fw-regular);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The schedule under it: caption, the third label, every figure one width. Each part keeps its words together, so a
+   narrow row breaks between "Daily at 17:09" and "Next scheduled time: …", never inside one. The dot between them
+   sits in the gap; one that would start a line falls outside the row's box and is clipped. */
+section[data-testid='task-manager-page'][aria-label] [class*='_rowSummary'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--vesta-space-12);
+  overflow: hidden;
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+  letter-spacing: var(--vesta-tr-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+section[data-testid='task-manager-page'][aria-label] [class*='_rowSummary'] > [class*='_metadata'] {
+  position: relative;
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+}
+
+/* A date and its distance never break inside themselves ("Dec 16, 2026, 17:09" / "(in 22 hours)"). */
+section[data-testid='task-manager-page'][aria-label] [class*='_rowSummary'] :is(time, [class*='_nextRunRelative']) {
+  white-space: nowrap;
+}
+
+section[data-testid='task-manager-page'][aria-label] [class*='_rowSummary'] > [class*='_metadata'] + [class*='_metadata']::before {
+  position: absolute;
+  left: calc(var(--vesta-space-8) * -1);
+  margin: 0;
+  content: '·';
+}
+
+/* A paused or ended task: its title in the second label, its status a neutral badge (the kit's) before the rest. */
+section[data-testid='task-manager-page'][aria-label] ul[class*='_listRows'] > li > button[class*='_endedRow'] [class*='_rowTitle'] {
+  color: var(--vesta-label-2);
+}
+
+section[data-testid='task-manager-page'][aria-label] ul[class*='_listRows'] > li > button[class*='_endedRow'] [class*='_rowSummary'] {
+  color: var(--vesta-label-3);
+}
+
+section[data-testid='task-manager-page'][aria-label] ul[class*='_listRows'] > li > button[class*='_endedRow'] [class*='_rowSummary'] > [class*='_metadata']:first-child {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--vesta-space-16);
+  padding: 0 var(--vesta-space-6);
+  border-radius: var(--vesta-radius-xs);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+  color: var(--vesta-label-2);
+  font-weight: var(--vesta-fw-semibold);
+  --vesta-qa-exempt: "a badge is a label, not a control: the caption's own 16px line";
+}
+
+section[data-testid='task-manager-page'][aria-label] ul[class*='_listRows'] > li > button[class*='_endedRow'] [class*='_rowSummary'] > [class*='_metadata']:first-child + [class*='_metadata']::before {
+  content: none;
+}
+
+/* The empty state, loading and failure: the illustration, one quiet line, and the kit's secondary button. */
+section[data-testid='task-manager-page'][aria-label] :is([class$='_empty'], [class*='_empty ']) {
+  gap: 0;
+  padding: var(--vesta-space-48) var(--vesta-space-16);
+  color: var(--vesta-label-2);
+}
+
+section[data-testid='task-manager-page'][aria-label] :is([class$='_empty'], [class*='_empty ']) :is(h2, h3, p) {
+  margin: 0 0 var(--vesta-space-16);
+  color: var(--vesta-label-2);
+  font-size: var(--tasks-text);
+  line-height: var(--tasks-line);
+  font-weight: var(--vesta-fw-regular);
+  text-wrap: balance;
+}
+
+section[data-testid='task-manager-page'][aria-label] [class*='_emptyIllustration'] {
+  width: 112px;
+  margin-bottom: var(--vesta-space-16);
+}
+
+section[data-testid='task-manager-page'][aria-label] [class*='_emptyGlyph'] {
+  margin-bottom: var(--vesta-space-12);
+  color: var(--vesta-label-3);
+}
+
+:is(section[data-testid='task-manager-page'][aria-label], aside[aria-label]:has(> [class*='_detailTabsBar'])) [class*='_emptyAction'],
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_hostSessionFooter'] > button,
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_notice'] > button {
+  box-sizing: border-box;
+  height: var(--tasks-field);
+  min-height: var(--tasks-field);
+  margin: 0;
+  padding: 0 var(--vesta-space-16);
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background-color: var(--vesta-fill);
+  box-shadow: var(--tasks-finish);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  letter-spacing: var(--vesta-tr-subhead);
+  --dsh-button-outline-color: transparent;
+}
+
+@media (hover: hover) {
+  :is(section[data-testid='task-manager-page'][aria-label], aside[aria-label]:has(> [class*='_detailTabsBar'])) [class*='_emptyAction']:hover:not(:disabled),
+  aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_hostSessionFooter'] > button:hover:not(:disabled),
+  aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_notice'] > button:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--vesta-fill));
+  }
+}
+
+:is(section[data-testid='task-manager-page'][aria-label], aside[aria-label]:has(> [class*='_detailTabsBar'])) [class*='_emptyAction']:active:not(:disabled),
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_hostSessionFooter'] > button:active:not(:disabled),
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_notice'] > button:active:not(:disabled) {
+  background-color: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--vesta-fill));
+  transform: scale(var(--vesta-press-scale));
+  transition-duration: var(--vesta-dur-press);
+}
+
+/* A notice (a failed read, the run limit's failure, a conflict): one calm card, the subhead step. */
+:is(section[data-testid='task-manager-page'][aria-label], aside[aria-label]:has(> [class*='_detailTabsBar'])) :is([class$='_notice'], [class*='_notice ']) {
+  gap: var(--vesta-space-8) var(--vesta-space-12);
+  margin: 0 0 var(--vesta-space-16);
+  padding: var(--vesta-space-12) var(--vesta-space-16);
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-surface);
+  box-shadow: var(--tasks-finish);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+}
+
+/* Every control on the page and in the task: the one focus ring, 2px off. */
+:is(section[data-testid='task-manager-page'][aria-label], aside[aria-label]:has(> [class*='_detailTabsBar'])) :is(button, [role='tab'], [role='option'], [role='gridcell']):focus-visible {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: var(--vesta-focus-offset);
+}
+
+/* ── 2. The task ───────────────────────────────────────────────────────────────────────────────────────────────── */
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) {
+  --detail-gutter: var(--tasks-gutter);
+  border-left: var(--vesta-hairline) solid var(--tasks-separator);
+  background: var(--vesta-canvas);
+  color: var(--vesta-label-1);
+  font-size: var(--tasks-text);
+  line-height: var(--tasks-line);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The task in a chat's right panel and in front of the list on the phone: no edge of its own. */
+aside[aria-label]:has(> [class*='_detailTabsBar']):is([data-vesta-sub-screen], [class*='_tabBody'] > *) {
+  border-left: 0;
+}
+
+/* The bar: the views on the left, the actions on the right, one 48px line (44 on the phone) over a hairline. */
+aside[aria-label]:has(> [class*='_detailTabsBar']) > [class*='_detailTabsBar'] {
+  box-sizing: border-box;
+  gap: var(--vesta-space-12);
+  height: var(--vesta-space-48);
+  min-height: var(--vesta-space-48);
+  padding: 0 var(--vesta-space-8) 0 var(--tasks-gutter);
+  border-bottom: 0;
+  box-shadow: inset 0 calc(var(--vesta-hairline) * -1) 0 var(--tasks-separator);
+}
+
+/* Rules and Records: the chat header's views (the kit's segmented control), sized to their words. */
+aside[aria-label]:has(> [class*='_detailTabsBar']) [role='tablist'] {
+  flex: 0 1 auto;
+  align-self: center;
+  gap: var(--vesta-space-2);
+  margin: 0;
+  padding: var(--vesta-space-2);
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+  --vesta-qa-exempt: "segmented track: 2px inset and inner radius 12 - 2, the kit's one segmented spec";
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [role='tablist'] > [role='tab'] {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  height: var(--vesta-h-32);
+  padding: 0 var(--vesta-space-12);
+  border-radius: calc(var(--vesta-radius-md) - var(--vesta-space-2));
+  corner-shape: var(--dsw-corner-shape, round);
+  background: transparent;
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), color var(--vesta-dur-fast) var(--vesta-ease-standard);
+  --vesta-qa-exempt: "segment: the track's inner corner (12 - 2), the kit's one segmented spec";
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [role='tablist'] > [role='tab']::after {
+  content: none;
+}
+
+@media (hover: hover) {
+  aside[aria-label]:has(> [class*='_detailTabsBar']) [role='tablist'] > [role='tab'][aria-selected='false']:hover {
+    background: var(--vesta-hover);
+    color: var(--vesta-label-1);
+  }
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [role='tablist'] > [role='tab'][aria-selected='false']:active {
+  background: var(--vesta-pressed);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [role='tablist'] > [role='tab'][aria-selected='true'] {
+  background: var(--vesta-selected);
+  box-shadow: inset 0 0 0 1px var(--vesta-control-edge), inset 0 1px 0 var(--vesta-highlight);
+  color: var(--vesta-label-1);
+  font-weight: var(--vesta-fw-semibold);
+  --vesta-qa-exempt: "selected segment: label weight 600";
+}
+
+/* Creating a task: its title on the bar, the headline step. */
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_createTitle'] {
+  overflow: hidden;
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-headline);
+  line-height: var(--vesta-lh-headline);
+  font-weight: var(--vesta-fw-headline);
+  letter-spacing: var(--vesta-tr-headline);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Pause or resume, ⋯ and close: the headers' quiet icon buttons (32, 44 on touch; a 16px icon, 20 on touch). */
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_detailActions'] {
+  gap: var(--vesta-space-4);
+  margin: 0;
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_detailIconButton'] {
+  box-sizing: border-box;
+  width: var(--tasks-control);
+  height: var(--tasks-control);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: transparent;
+  color: var(--vesta-label-2);
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_detailIconButton'] svg {
+  width: var(--tasks-icon);
+  height: var(--tasks-icon);
+}
+
+@media (hover: hover) {
+  aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_detailIconButton']:hover:not(:disabled) {
+    background: var(--vesta-hover);
+    color: var(--vesta-label-1);
+  }
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_detailIconButton']:is(:active, [aria-expanded='true']):not(:disabled) {
+  background: var(--vesta-pressed);
+  color: var(--vesta-label-1);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_detailIconButton']:disabled {
+  opacity: var(--vesta-disabled-opacity);
+}
+
+@media (pointer: coarse) {
+  aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_detailIconButton'] {
+    border-radius: var(--vesta-radius-md);
+  }
+}
+
+/* The scroller: the gutter on both sides, 24 above. */
+aside[aria-label]:has(> [class*='_detailTabsBar']) > [class*='_detailScroll'] {
+  padding: var(--vesta-space-24) var(--tasks-gutter) var(--vesta-space-32);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) > [class*='_detailScroll']:focus-visible {
+  outline: none;
+}
+
+/* The title: title-2 (22/28, 600), balanced; the next run under it in the caption step. */
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_detailHeader'] {
+  margin: 0 0 var(--vesta-space-4);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_readonlyName'] {
+  margin: 0;
+  padding: 0;
+  color: var(--vesta-label-1);
+  font-family: var(--vesta-font-display);
+  font-size: var(--vesta-fs-title-2);
+  line-height: var(--vesta-lh-title-2);
+  font-weight: var(--vesta-fw-title-2);
+  letter-spacing: var(--vesta-tr-title-2);
+  text-wrap: balance;
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_nextRun'] {
+  min-height: 0;
+  margin: 0 0 var(--vesta-space-24);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_nextRun'] [class*='_nextRunRelative'] {
+  color: var(--vesta-label-3);
+}
+
+/* Paused or ended (no next run): the status as the list's badge. */
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_nextRun'] > p:not(:has(time)) {
+  display: inline-flex;
+  align-items: center;
+  height: var(--vesta-space-20);
+  padding: 0 var(--vesta-space-8);
+  border-radius: var(--vesta-radius-xs);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+  color: var(--vesta-label-2);
+  font-weight: var(--vesta-fw-semibold);
+  --vesta-qa-exempt: "a badge is a label, not a control: 20 high (kit Pill .badge)";
+}
+
+/* What the task is waiting on (running in its chat, an archived chat, a refused run): a calm card above the form. */
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_detailNotice'] {
+  margin: 0 0 var(--vesta-space-16);
+  padding: var(--vesta-space-8) var(--vesta-space-12);
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-surface);
+  box-shadow: var(--tasks-finish);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-regular);
+  --vesta-qa-exempt: "a status line in the subhead's size at the regular weight: it is read, not pressed";
+}
+
+/* A failed save or an invalid field: the error ink, softened toward the label so it keeps 4.5:1 (as menus' danger). */
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_saveFailure'] {
+  padding: var(--vesta-space-12) 0 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--vesta-error) 65%, var(--vesta-label-1));
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+}
+
+/* The form: 24 between groups; each field's caption the overline every section caption uses. */
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_taskEditor'] {
+  gap: var(--vesta-space-24);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_editorField'] {
+  gap: var(--vesta-space-8);
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-overline);
+  line-height: var(--vesta-lh-overline);
+  font-weight: var(--vesta-fw-overline);
+  letter-spacing: var(--vesta-tr-overline);
+  text-transform: uppercase;
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_editorField'] > h3 {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+/* What the caption holds speaks in the page's own voice again. */
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_editorField'] > :not(h3) {
+  color: var(--vesta-label-1);
+  font-size: var(--tasks-text);
+  line-height: var(--tasks-line);
+  font-weight: var(--vesta-fw-regular);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* A text field (the name) and the instruction: the field family, the search field's (the raised fill, the finish,
+   the accent hairline and glow on focus). */
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_editorField'] > span:has(> input) {
+  box-sizing: border-box;
+  height: var(--tasks-field);
+  min-height: var(--tasks-field);
+  padding: 0 var(--vesta-space-12);
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-raised);
+  box-shadow: var(--tasks-finish);
+  transition: box-shadow var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_editorField'] > span:has(> input):focus-within {
+  box-shadow: var(--tasks-field-focus);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_editorField'] > span > input {
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--vesta-label-1);
+  font-size: var(--tasks-text);
+  line-height: var(--tasks-line);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) textarea[class*='_instruction'] {
+  min-height: calc(var(--tasks-line) * 4 + var(--vesta-space-16));
+  padding: var(--vesta-space-8) var(--vesta-space-12);
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-raised);
+  box-shadow: var(--tasks-finish);
+  color: var(--vesta-label-1);
+  font-size: var(--tasks-text);
+  line-height: var(--tasks-line);
+  transition: box-shadow var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) textarea[class*='_instruction']:focus {
+  box-shadow: var(--tasks-field-focus);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) :is(input, textarea)::placeholder {
+  color: var(--vesta-label-3);
+  opacity: 1;
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) :is(input, textarea):focus-visible {
+  outline: none;
+}
+
+/* While the task is running in its chat (or deleting) DSH disables the form: its fields at the disabled 40%. A
+   request of a moment (pause, resume, Run now) holds them without the look (DSH's editorHeld), and so does this. */
+aside[aria-label]:has(> [class*='_detailTabsBar']) fieldset[class*='_taskEditor']:disabled:not([class*='_editorHeld']) :is(span:has(> input), textarea, [class*='_ruleRows']) {
+  opacity: var(--vesta-disabled-opacity);
+}
+
+/* The rule rows: one grouped card (the surface, the finish, radius-lg), rows 36 (44 on touch) with a hairline between
+   them inset from the left, the label on the left in the first ink and the value on the right in the second. */
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleRows'] {
+  padding: 0;
+  border: 0;
+  border-radius: var(--vesta-radius-lg);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-surface);
+  box-shadow: var(--tasks-finish);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleRows'] > * {
+  box-sizing: border-box;
+  border-bottom: 0;
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleRows'] > * + * {
+  background-image: linear-gradient(var(--tasks-separator), var(--tasks-separator));
+  background-repeat: no-repeat;
+  background-position: right top;
+  background-size: calc(100% - var(--vesta-space-16)) var(--vesta-hairline);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleRows'] > :is([class$='_ruleRow'], [class*='_ruleRow ']) {
+  gap: var(--vesta-space-12);
+  min-height: var(--tasks-row);
+  padding: var(--vesta-space-4) var(--vesta-space-8) var(--vesta-space-4) var(--vesta-space-16);
+}
+
+/* A row that opens a menu: the whole row is the button; the value face takes the hover and the focus ring. */
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleRows'] [class*='_ruleValue'] {
+  box-sizing: border-box;
+  gap: var(--vesta-space-12);
+  min-height: var(--tasks-row);
+  padding: var(--vesta-space-4) var(--vesta-space-8) var(--vesta-space-4) var(--vesta-space-16);
+  color: var(--vesta-label-1);
+  font-size: var(--tasks-text);
+  line-height: var(--tasks-line);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleLabel'] {
+  color: var(--vesta-label-1);
+  font-size: var(--tasks-text);
+  line-height: var(--tasks-line);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleValueFace'] {
+  box-sizing: border-box;
+  gap: var(--vesta-space-4);
+  min-height: var(--vesta-h-28);
+  padding: 0 var(--vesta-space-8);
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  color: var(--vesta-label-2);
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleValueFace'] > svg {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+  color: var(--vesta-label-3);
+}
+
+@media (hover: hover) {
+  aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleValue']:not(:disabled):hover [class*='_ruleValueFace'] {
+    background: var(--vesta-hover);
+    color: var(--vesta-label-1);
+  }
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleValue']:is(:active, [aria-expanded='true']):not(:disabled) [class*='_ruleValueFace'] {
+  background: var(--vesta-pressed);
+  color: var(--vesta-label-1);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleRows'] [class*='_ruleValue']:focus-visible {
+  outline: none;
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleRows'] [class*='_ruleValue']:focus-visible [class*='_ruleValueFace'] {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: var(--vesta-focus-offset);
+}
+
+/* The date and the time: the value in a filled pill, as iOS's compact pickers (28, 36 on touch; the figures tabular). */
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleRows'] button[class*='_pickerTrigger'] {
+  box-sizing: border-box;
+  position: relative;
+  flex: 0 0 auto;
+  gap: var(--vesta-space-8);
+  height: var(--vesta-h-28);
+  min-height: 0;
+  padding: 0 var(--vesta-space-12);
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+  box-shadow: var(--tasks-finish);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), transform var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleRows'] button[class*='_pickerTrigger'] [class*='_pickerIcon'] {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+  color: var(--vesta-label-3);
+}
+
+@media (hover: hover) {
+  aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleRows'] button[class*='_pickerTrigger']:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--vesta-fill));
+  }
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleRows'] button[class*='_pickerTrigger']:is(:active, [aria-expanded='true']):not(:disabled) {
+  background: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--vesta-fill));
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleRows'] button[class*='_pickerTrigger']:active:not(:disabled) {
+  transform: scale(var(--vesta-press-scale));
+  transition-duration: var(--vesta-dur-press);
+}
+
+/* The interval: the kit stepper's frame (the fill, the control edge, radius-md), its arrows always in sight. */
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleIntervalStepper'] {
+  height: var(--tasks-control);
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+  box-shadow: inset 0 0 0 1px var(--vesta-control-edge);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleIntervalStepper']:focus-within {
+  box-shadow: var(--tasks-field-focus);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleRows'] input[class*='_ruleIntervalInput'] {
+  background: transparent;
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleIntervalArrows'] {
+  opacity: 1;
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleIntervalArrow'] {
+  border-radius: var(--vesta-radius-xs);
+  background: var(--vesta-control);
+  color: var(--vesta-label-1);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleIntervalArrow']:disabled {
+  opacity: var(--vesta-disabled-opacity);
+}
+
+/* The weekdays: toggle pills (the kit's: the fill at rest; on, the selection, its edge and 600). */
+/* The weekdays' row: the label over the seven days, which share the row's width (one line at any width). */
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleRows'] > :is([class$='_ruleRow'], [class*='_ruleRow ']):has(> [class*='_ruleWeekdays']) {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--vesta-space-8);
+  padding-block: var(--vesta-space-8);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleWeekdays'] {
+  flex-wrap: nowrap;
+  gap: var(--vesta-space-4);
+  padding: 0;
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleWeekdays'] > button {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-width: 0;
+  height: var(--vesta-h-28);
+  min-height: 0;
+  padding: 0 var(--vesta-space-6);
+  border: 0;
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+  box-shadow: none;
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), transform var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleWeekdays'] > button[aria-pressed='true'] {
+  background: var(--vesta-selected);
+  box-shadow: inset 0 0 0 1px var(--vesta-control-edge), inset 0 1px 0 var(--vesta-highlight);
+  color: var(--vesta-label-1);
+  font-weight: var(--vesta-fw-semibold);
+  --vesta-qa-exempt: "selected: the label is semibold, as every selected state";
+}
+
+@media (hover: hover) {
+  aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleWeekdays'] > button[aria-pressed='false']:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--vesta-fill));
+    color: var(--vesta-label-1);
+  }
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleWeekdays'] > button:active:not(:disabled) {
+  transform: scale(var(--vesta-press-scale));
+  transition-duration: var(--vesta-dur-press);
+}
+
+@media (pointer: coarse) {
+  aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleRows'] button[class*='_pickerTrigger'],
+  aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleWeekdays'] > button {
+    height: var(--vesta-h-36);
+    border-radius: var(--vesta-radius-md);
+  }
+
+  /* A 44 px hit area round a pill drawn smaller (the kit's rule). */
+  aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_ruleRows'] button[class*='_pickerTrigger']::after {
+    position: absolute;
+    inset: calc((100% - var(--vesta-target)) / 2) 0;
+    content: '';
+  }
+}
+
+/* The minimum interval between runs and other hints under the form: a caption. */
+aside[aria-label]:has(> [class*='_detailTabsBar']) > [class*='_detailScroll'] > p[class*='_saveNotice'] {
+  margin: var(--vesta-space-12) 0 0;
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  white-space: normal;
+}
+
+/* Records: a timeline (the step card's line), each run's time in the subhead step over its prompt in the caption. */
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_delivery']:not([class*='_deliveryHistory']) {
+  gap: var(--vesta-space-12);
+  margin: 0;
+  padding: var(--vesta-space-12) 0;
+  font-size: var(--tasks-text);
+  line-height: var(--tasks-line);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_delivery']:not([class*='_deliveryHistory'])::before,
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_delivery']:not([class*='_deliveryHistory'])::after {
+  left: calc(var(--vesta-icon-16) / 2);
+  width: var(--vesta-hairline);
+  background: var(--tasks-separator);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_deliveryGlyph'] {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+  margin-top: var(--vesta-space-2);
+  color: var(--vesta-label-3);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_deliveryHead'] {
+  gap: var(--vesta-space-8);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_deliveryTime'] {
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The chat a run went to: a small filled pill (the kit's small secondary). */
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_deliveryHead'] > button {
+  height: var(--vesta-h-28);
+  min-height: 0;
+  padding: 0 var(--vesta-space-8);
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+  box-shadow: var(--tasks-finish);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-subhead);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_savedPrompt'] {
+  margin: var(--vesta-space-4) 0 0;
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_savedPromptToggle'],
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_retentionInfo'] {
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-subhead);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_retentionEnd'] {
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+}
+
+/* The linked chat: a cell over a hairline, its label in the second ink and the chat a filled pill (not DSH's outline). */
+aside[aria-label]:has(> [class*='_detailTabsBar']) > [class*='_hostSessionFooter'] {
+  gap: var(--vesta-space-16);
+  min-height: var(--vesta-space-48);
+  padding: var(--vesta-space-8) var(--tasks-gutter);
+  box-sizing: border-box;
+  box-shadow: inset 0 var(--vesta-hairline) 0 var(--tasks-separator);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) > [class*='_hostSessionFooter'] > span:first-child {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* A long chat title ends in an ellipsis before the chevron (DSH's flex button would clip it at both ends). */
+aside[aria-label]:has(> [class*='_detailTabsBar']) > [class*='_hostSessionFooter'] > button {
+  position: relative;
+  display: block;
+  height: var(--tasks-control);
+  min-height: var(--tasks-control);
+  overflow: hidden;
+  padding: 0 calc(var(--vesta-space-8) + var(--vesta-icon-16) + var(--vesta-space-4)) 0 var(--vesta-space-12);
+  line-height: var(--tasks-control);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) > [class*='_hostSessionFooter'] > button svg {
+  position: absolute;
+  top: calc((100% - var(--vesta-icon-16)) / 2);
+  right: var(--vesta-space-8);
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+  color: var(--vesta-label-3);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) [class*='_hostSessionEmpty'] {
+  color: var(--vesta-label-3);
+}
+
+/* The save bar: a hairline above; the unsaved note on the left, Discard (the kit's secondary) and Save (its primary)
+   on the right, 36 (44 on touch). */
+aside[aria-label]:has(> [class*='_detailTabsBar']) > [class*='_saveFooter'] {
+  gap: var(--vesta-space-8);
+  padding: var(--vesta-space-12) var(--tasks-gutter);
+  padding-bottom: calc(var(--vesta-space-12) + var(--vesta-inset-bottom, 0px));
+  border-top: 0;
+  background: var(--vesta-canvas);
+  box-shadow: inset 0 var(--vesta-hairline) 0 var(--tasks-separator);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) > [class*='_saveFooter'] > [class*='_saveNotice'] {
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) > [class*='_saveFooter'] > button {
+  box-sizing: border-box;
+  height: var(--tasks-field);
+  min-height: var(--tasks-field);
+  padding: 0 var(--vesta-space-16);
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background-color: var(--vesta-fill);
+  box-shadow: var(--tasks-finish);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), transform var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) > [class*='_saveFooter'] > button[class*='_primary'] {
+  background-color: var(--vesta-accent);
+  color: var(--vesta-on-accent);
+}
+
+@media (hover: hover) {
+  aside[aria-label]:has(> [class*='_detailTabsBar']) > [class*='_saveFooter'] > button:not([class*='_primary']):hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--vesta-fill));
+  }
+
+  aside[aria-label]:has(> [class*='_detailTabsBar']) > [class*='_saveFooter'] > button[class*='_primary']:hover:not(:disabled) {
+    background-color: var(--vesta-accent-hover);
+  }
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) > [class*='_saveFooter'] > button:active:not(:disabled) {
+  transform: scale(var(--vesta-press-scale));
+  transition-duration: var(--vesta-dur-press);
+}
+
+/* Nothing to save: the two buttons at the disabled 40%; Save's amber goes with it, so at rest the page
+   holds only its New button and the chat list's in the accent. */
+aside[aria-label]:has(> [class*='_detailTabsBar']) > [class*='_saveFooter'] > button:disabled {
+  opacity: var(--vesta-disabled-opacity);
+}
+
+aside[aria-label]:has(> [class*='_detailTabsBar']) > [class*='_saveFooter'] > button[class*='_primary']:disabled {
+  background-color: var(--vesta-fill);
+  color: var(--vesta-label-2);
+}
+
+@media (pointer: coarse) {
+  aside[aria-label]:has(> [class*='_detailTabsBar']) > [class*='_saveFooter'] > button {
+    font-size: var(--vesta-fs-headline);
+    line-height: var(--vesta-lh-headline);
+    font-weight: var(--vesta-fw-headline);
+  }
+}
+
+/* On the phone the save bar's buttons share its width, as a sheet's two answers do. */
+@media (max-width: 767.98px) {
+  aside[aria-label]:has(> [class*='_detailTabsBar']) > [class*='_saveFooter'] > button {
+    flex: 1 1 0;
+  }
+}
+
+/* ── 3. What the page opens ────────────────────────────────────────────────────────────────────────────────────── */
+
+/* The rule menus (ui-schedule's own menu, not DSH's shared one): the theme's menu card: the raised grey, the finish,
+   the menu shadow, radius-lg; rows 32 (44 on touch) with the inner corner, the chosen one at 600 with its check. */
+body > [role='menu']:has(> [class*='_viewport'] > [class*='_itemWrap']) {
+  padding: var(--vesta-space-4);
+  border: 0;
+  border-radius: var(--vesta-radius-menu);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-raised);
+  box-shadow: var(--tasks-finish), var(--vesta-shadow-menu);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: var(--vesta-label-1);
+  transform-origin: top right;
+  animation: vesta-menu-in var(--vesta-dur-base) var(--vesta-ease-standard) both;
+}
+
+body > [role='menu']:has(> [class*='_viewport'] > [class*='_itemWrap']) [role='menuitem'] {
+  box-sizing: border-box;
+  gap: var(--vesta-space-8);
+  min-height: var(--tasks-control);
+  padding: var(--vesta-space-6) var(--vesta-space-8);
+  border-radius: calc(var(--vesta-radius-menu) - var(--vesta-space-4));
+  corner-shape: var(--dsw-corner-shape, round);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
+  --vesta-qa-exempt: "a menu row that holds a second line (Run in's descriptions) grows past 32";
+}
+
+@media (hover: hover) {
+  body > [role='menu']:has(> [class*='_viewport'] > [class*='_itemWrap']) [role='menuitem']:hover:not(:disabled) {
+    background: var(--vesta-hover);
+  }
+}
+
+body > [role='menu']:has(> [class*='_viewport'] > [class*='_itemWrap']) [role='menuitem']:active:not(:disabled) {
+  background: var(--vesta-pressed);
+  transition-duration: var(--vesta-dur-press);
+}
+
+body > [role='menu']:has(> [class*='_viewport'] > [class*='_itemWrap']) [role='menuitem']:focus-visible {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: calc(var(--vesta-focus-width) * -1);
+}
+
+body > [role='menu']:has(> [class*='_viewport'] > [class*='_itemWrap']) [role='menuitem']:disabled {
+  opacity: var(--vesta-disabled-opacity);
+}
+
+body > [role='menu']:has(> [class*='_viewport'] > [class*='_itemWrap']) [role='menuitem'][class*='_selected'] {
+  font-weight: var(--vesta-fw-semibold);
+  --vesta-qa-exempt: "selected: the label is semibold, as every selected state";
+}
+
+body > [role='menu']:has(> [class*='_viewport'] > [class*='_itemWrap']) [role='menuitem'] svg {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+  color: var(--vesta-label-1);
+}
+
+/* A second line under a choice (Run in's explanations): the caption, the third ink. */
+body > [role='menu']:has(> [class*='_viewport'] > [class*='_itemWrap']) [role='menuitem'] [class*='_itemLabel'] > span > span + span {
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+}
+
+body > [role='menu']:has(> [class*='_viewport'] > [class*='_itemWrap']) [role='separator'] {
+  height: var(--vesta-hairline);
+  margin: var(--vesta-space-4) var(--vesta-space-8);
+  background: var(--tasks-separator);
+}
+
+/* Captions inside the list (the time zones' "Recent"): the overline. */
+body > [role='menu']:has(> [class*='_viewport'] > [class*='_itemWrap']) [class*='_viewport'] > [role='presentation'] {
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-overline);
+  line-height: var(--vesta-lh-overline);
+  font-weight: var(--vesta-fw-overline);
+  letter-spacing: var(--vesta-tr-overline);
+  text-transform: uppercase;
+}
+
+/* The time zones' search: the field family, inside the card. */
+body > [role='menu']:has(> [class*='_viewport'] > [class*='_itemWrap']) > [role='presentation'] {
+  padding: var(--vesta-space-4) var(--vesta-space-4) var(--vesta-space-8);
+  border-bottom: 0;
+}
+
+body > [role='menu']:has(> [class*='_viewport'] > [class*='_itemWrap']) > [role='presentation'] input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: var(--tasks-field);
+  padding: 0 var(--vesta-space-12);
+  border: 0;
+  border-radius: calc(var(--vesta-radius-menu) - var(--vesta-space-4));
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+  box-shadow: var(--tasks-finish);
+  color: var(--vesta-label-1);
+  font-size: var(--tasks-text);
+  line-height: var(--tasks-line);
+}
+
+body > [role='menu']:has(> [class*='_viewport'] > [class*='_itemWrap']) > [role='presentation'] input:focus {
+  outline: none;
+  box-shadow: var(--tasks-field-focus);
+}
+
+body > [role='menu']:has(> [class*='_viewport'] > [class*='_itemWrap']) > [role='presentation'] input::placeholder {
+  color: var(--vesta-label-3);
+  opacity: 1;
+}
+
+/* The date and clock pickers: the same card. The chosen day or figure is raised, edged and 600; today is in the
+   accent's ink. */
+body > [role='dialog'][class*='_panel']:is([class*='_calendar'], [class*='_clock']) {
+  padding: var(--vesta-space-8);
+  border: 0;
+  border-radius: var(--vesta-radius-menu);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-raised);
+  box-shadow: var(--tasks-finish), var(--vesta-shadow-menu);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: var(--vesta-label-1);
+  font-variant-numeric: tabular-nums;
+  animation: vesta-menu-in var(--vesta-dur-base) var(--vesta-ease-standard) both;
+}
+
+body > [role='dialog'][class*='_calendar'] [class*='_title'] {
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-semibold);
+}
+
+body > [role='dialog'][class*='_calendar'] [class*='_nav'] {
+  width: var(--vesta-h-28);
+  height: var(--vesta-h-28);
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  color: var(--vesta-label-2);
+}
+
+body > [role='dialog'][class*='_calendar'] [role='columnheader'] {
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+}
+
+body > [role='dialog'][class*='_panel']:is([class*='_calendar'], [class*='_clock']) :is([role='gridcell']:not([aria-hidden='true']), [role='option']) {
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-regular);
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+@media (hover: hover) {
+  body > [role='dialog'][class*='_panel']:is([class*='_calendar'], [class*='_clock']) :is([role='gridcell']:not([aria-hidden='true']), [role='option'], [class*='_nav']):hover {
+    background: var(--vesta-hover);
+  }
+}
+
+body > [role='dialog'][class*='_panel']:is([class*='_calendar'], [class*='_clock']) :is([role='gridcell'][aria-selected='true'], [role='option'][aria-selected='true']) {
+  background: var(--vesta-selected);
+  box-shadow: inset 0 0 0 1px var(--vesta-control-edge), inset 0 1px 0 var(--vesta-highlight);
+  color: var(--vesta-label-1);
+  font-weight: var(--vesta-fw-semibold);
+  --vesta-qa-exempt: "selected: the figure is semibold, as every selected state";
+}
+
+body > [role='dialog'][class*='_calendar'] [role='gridcell'][aria-current='date']:not([aria-selected='true']) {
+  color: var(--vesta-accent-ink, var(--vesta-accent-text));
+  font-weight: var(--vesta-fw-semibold);
+}
+
+body > [role='dialog'][class*='_panel']:is([class*='_calendar'], [class*='_clock']) :is([role='gridcell'], [role='option'], button):focus-visible {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: calc(var(--vesta-focus-width) * -1);
+}
+
+/* On the phone the rule menus rise as bottom sheets, as DSH's other menus do there (the frame): the bottom edge, the
+   full width, a grabber, the page dimmed behind; a tap outside still closes them. */
+@media (max-width: 767.98px) {
+  body:has([data-vesta-phone]) > [role='menu']:has(> [class*='_viewport'] > [class*='_itemWrap']) {
+    position: fixed !important;
+    inset: auto 0 0 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: min(72dvh, 560px) !important;
+    margin: 0 !important;
+    padding: var(--vesta-space-20) var(--vesta-space-8) calc(var(--vesta-space-12) + env(safe-area-inset-bottom, 0px)) !important;
+    position-area: none !important;
+    position-anchor: none !important;
+    position-try: none !important;
+    justify-self: stretch !important;
+    align-self: end !important;
+    translate: none;
+    border-radius: var(--vesta-radius-menu) var(--vesta-radius-menu) 0 0 !important;
+    box-shadow: var(--tasks-finish), 0 0 0 100vmax var(--dsw-alias-bg-mask-drop);
+    animation: vesta-sheet-rise var(--vesta-dur-slow) var(--vesta-ease-spring);
+  }
+
+  body:has([data-vesta-phone]) > [role='menu']:has(> [class*='_viewport'] > [class*='_itemWrap'])::before {
+    position: absolute;
+    top: var(--vesta-space-8);
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    border-radius: var(--vesta-radius-full);
+    corner-shape: round;
+    background: var(--vesta-label-4);
+    content: '';
+    transform: translateX(-50%);
+  }
+
+  body:has([data-vesta-phone]) > [role='menu']:has(> [class*='_viewport'] > [class*='_itemWrap']) [role='menuitem'] {
+    min-height: var(--vesta-target);
+    padding-inline: var(--vesta-space-12);
+    font-size: var(--vesta-fs-chrome);
+    line-height: var(--vesta-lh-chrome);
+    font-weight: var(--vesta-fw-body);
+  }
+}
+
+@keyframes vesta-sheet-rise { from { transform: translateY(100%); } }
+
+/* The confirmations (delete a task; clear the ended ones): DSH's dialog as the theme's card, the task's instruction
+   quoted in an inset surface, Cancel the kit's secondary and the confirming button its destructive fill. */
+[role='presentation']:has(> [role='dialog'][class*='_confirmDialog']) {
+  padding: var(--vesta-space-16);
+}
+
+[role='dialog'][class*='_confirmDialog'] {
+  width: min(400px, 100%);
+  border-radius: var(--vesta-radius-menu);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-raised);
+  box-shadow: var(--tasks-finish, var(--vesta-finish)), var(--vesta-shadow-sheet);
+  color: var(--vesta-label-1);
+}
+
+[role='dialog'][class*='_confirmDialog'] h2 {
+  color: var(--vesta-label-1);
+  font-family: var(--vesta-font-display);
+  font-size: var(--vesta-fs-headline);
+  line-height: var(--vesta-lh-headline);
+  font-weight: var(--vesta-fw-headline);
+  letter-spacing: var(--vesta-tr-headline);
+}
+
+[role='dialog'][class*='_confirmDialog'] h2 + button {
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  color: var(--vesta-label-2);
+}
+
+[role='dialog'][class*='_confirmDialog'] h2 ~ * {
+  font-variant-numeric: tabular-nums;
+}
+
+[role='dialog'][class*='_confirmDialog'] [class*='_confirmContent'] > p {
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-callout);
+  line-height: var(--vesta-lh-callout);
+}
+
+[role='dialog'][class*='_confirmDialog'] [class*='_confirmPrompt'] {
+  max-height: calc(var(--vesta-lh-subhead) * 6 + var(--vesta-space-16));
+  overflow: auto;
+  padding: var(--vesta-space-8) var(--vesta-space-12);
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-surface);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-regular);
+  --vesta-qa-exempt: "a quotation in the subhead's size at the regular weight: it is read, not pressed";
+}
+
+[role='dialog'][class*='_confirmDialog'] [class*='_confirmActions'] {
+  gap: var(--vesta-space-8);
+}
+
+[role='dialog'][class*='_confirmDialog'] [class*='_confirmActions'] > button {
+  box-sizing: border-box;
+  height: var(--vesta-h-36);
+  min-height: var(--vesta-h-36);
+  padding: 0 var(--vesta-space-16);
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background-color: var(--vesta-fill);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  white-space: nowrap;
+  --dsh-button-outline-color: transparent;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), transform var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+[role='dialog'][class*='_confirmDialog'] [class*='_confirmActions'] > button:last-child {
+  background-color: var(--vesta-danger-fill);
+  color: var(--vesta-on-fill);
+}
+
+@media (hover: hover) {
+  [role='dialog'][class*='_confirmDialog'] [class*='_confirmActions'] > button:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--vesta-fill));
+  }
+
+  [role='dialog'][class*='_confirmDialog'] [class*='_confirmActions'] > button:last-child:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--vesta-danger-fill));
+  }
+}
+
+[role='dialog'][class*='_confirmDialog'] [class*='_confirmActions'] > button:active:not(:disabled) {
+  transform: scale(var(--vesta-press-scale));
+  transition-duration: var(--vesta-dur-press);
+}
+
+[role='dialog'][class*='_confirmDialog'] :is(button):focus-visible {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: var(--vesta-focus-offset);
+}
+
+[role='dialog'][class*='_confirmDialog'] [class*='_confirmActions'] > button:is(:disabled, [aria-disabled='true']) {
+  opacity: var(--vesta-disabled-opacity);
+}
+
+@media (pointer: coarse) {
+  [role='dialog'][class*='_confirmDialog'] [class*='_confirmActions'] > button {
+    flex: 1 1 0;
+    height: var(--vesta-h-44);
+    min-height: var(--vesta-h-44);
+    font-size: var(--vesta-fs-headline);
+    line-height: var(--vesta-lh-headline);
+    font-weight: var(--vesta-fw-headline);
+  }
+}
+
+/* ── Reduced motion: the cards fade instead of scaling or rising ──────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  body > [role='menu']:has(> [class*='_viewport'] > [class*='_itemWrap']),
+  body > [role='dialog'][class*='_panel']:is([class*='_calendar'], [class*='_clock']),
+  body:has([data-vesta-phone]) > [role='menu']:has(> [class*='_viewport'] > [class*='_itemWrap']) {
+    animation: vesta-menu-fade var(--vesta-dur-base) linear both;
+  }
+
+  :is(section[data-testid='task-manager-page'][aria-label], aside[aria-label]:has(> [class*='_detailTabsBar'])) *,
+  body > [role='menu']:has(> [class*='_viewport'] > [class*='_itemWrap']) * {
+    transition: none !important;
+  }
+
+  :is(section[data-testid='task-manager-page'][aria-label], aside[aria-label]:has(> [class*='_detailTabsBar'])) :active {
+    transform: none !important;
+  }
+}

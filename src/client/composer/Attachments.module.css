@@ -1,0 +1,359 @@
+/* The composer's attachment chips, the drop invitation and the image preview (Attachments.tsx), on the Hearth scale.
+   A chip is one of the foot's pills grown a line: the same fill, hairline finish and corner, 36 tall under a mouse
+   and 44 on touch, a 28 (36) picture 4 inside it, the name over the kind and size, and remove always in sight. */
+
+/* ── The strip ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* On top of the card, full width (styles/conversation.css gives the seat's content its place). Chips wrap; past
+   three lines the strip scrolls rather than pushing the text off a phone's screen. */
+.strip {
+  --chip: var(--vesta-h-36);
+  --chip-picture: var(--vesta-h-28);
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vesta-space-8);
+  min-width: 0;
+  max-height: calc(var(--chip) * 3 + var(--vesta-space-8) * 2 + var(--vesta-space-4) * 2);
+  /* The chips' boxes stand 4 inside the card's own inset, so their pictures sit on the text's edge; the room above and
+     below is also where a focus ring shows. */
+  margin: 0 0 var(--vesta-space-4);
+  padding: var(--vesta-space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── A chip ────────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.chip {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: min(100%, 240px);
+  height: var(--chip);
+  align-items: stretch;
+  overflow: hidden;
+  border-radius: var(--vesta-composer-control-radius, var(--vesta-radius-md));
+  corner-shape: var(--dsw-corner-shape, round);
+  background-color: var(--vesta-fill);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-1);
+}
+
+/* A refusal is a sentence: its chip is allowed the room to say it. */
+.chip[data-state='refused'] {
+  max-width: min(100%, 360px);
+}
+
+/* A problem is said in words (the note) and marked on the edge: the error's hairline in place of the finish's. */
+.chip:is([data-state='failed'], [data-state='refused']) {
+  box-shadow: inset 0 0 0 var(--vesta-hairline) color-mix(in srgb, var(--vesta-error) 48%, transparent), inset 0 1px 0 var(--vesta-highlight);
+}
+
+.body {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  gap: var(--vesta-space-8);
+  margin: 0;
+  padding: 0 var(--vesta-space-4) 0 calc((var(--chip) - var(--chip-picture)) / 2);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.body {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+@media (hover: hover) {
+  button.body:hover {
+    background-color: var(--vesta-hover);
+  }
+}
+
+button.body:active {
+  background-color: var(--vesta-pressed);
+  transition-duration: var(--vesta-dur-press);
+}
+
+button.body:focus-visible,
+.remove:focus-visible {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: calc(-1 * var(--vesta-focus-width));
+}
+
+/* The picture: the image itself, or the file's glyph on a block one step up, concentric with the chip's corner. */
+.picture {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--chip-picture);
+  height: var(--chip-picture);
+  overflow: hidden;
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-selected);
+  box-shadow: inset 0 0 0 var(--vesta-hairline) var(--vesta-edge);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-icon-16);
+}
+
+.picture > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* While it uploads, after it failed, when it was refused: the sign over the picture, on a wash of the chip's ground. */
+.veil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--vesta-raised) 72%, transparent);
+  color: var(--vesta-label-1);
+}
+
+.chip:is([data-state='failed'], [data-state='refused']) .veil {
+  color: var(--vesta-error);
+}
+
+.text {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.name,
+.note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  letter-spacing: var(--vesta-tr-subhead);
+}
+
+.note {
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+.chip:is([data-state='failed'], [data-state='refused']) .note {
+  color: var(--vesta-error);
+}
+
+/* Remove: always there, the chip's full height, its glyph quiet until it is aimed at. */
+.remove {
+  box-sizing: border-box;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--vesta-h-28);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: inset var(--vesta-hairline) 0 0 var(--vesta-separator);
+  color: var(--vesta-label-2);
+  font: inherit;
+  font-size: var(--vesta-icon-12);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+.glyph {
+  display: grid;
+  place-items: center;
+}
+
+@media (hover: hover) {
+  .remove:hover {
+    background-color: var(--vesta-hover);
+    color: var(--vesta-label-1);
+  }
+}
+
+.remove:active {
+  background-color: var(--vesta-pressed);
+  color: var(--vesta-label-1);
+  transition-duration: var(--vesta-dur-press);
+}
+
+/* The upload's bar along the chip's foot: the accent as far as the upload is; a slow sweep while nobody knows. */
+.track {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--vesta-space-2);
+  background: var(--vesta-separator);
+  pointer-events: none;
+}
+
+.bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--vesta-accent);
+  transform: scaleX(var(--at, 0));
+  transform-origin: left center;
+  transition: transform var(--vesta-dur-base) var(--vesta-ease-standard);
+}
+
+.bar[data-unknown] {
+  transform: scaleX(0.32);
+  animation: vesta-chip-sweep var(--vesta-dur-linger) var(--vesta-ease-standard) infinite alternate;
+}
+
+@keyframes vesta-chip-sweep {
+  from { translate: 0 0; }
+  to { translate: 212% 0; }
+}
+
+/* ── Touch: 44 chips, a 36 picture, a 44 remove target ─────────────────────────────────────────────────────────── */
+
+/* On touch the strip is one line that swipes sideways (a phone has no height to spare above its keyboard, and a
+   swipe is its own gesture); a chip cut by the edge says there are more. */
+@media (pointer: coarse) {
+  .strip {
+    --chip: var(--vesta-h-44);
+    --chip-picture: var(--vesta-h-36);
+    flex-wrap: nowrap;
+    max-height: none;
+    overflow: auto hidden;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--vesta-space-4);
+  }
+
+  .strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .chip,
+  .chip[data-state='refused'] {
+    flex: none;
+    max-width: min(72%, 208px);
+    scroll-snap-align: start;
+  }
+
+  .remove {
+    width: var(--vesta-h-44);
+    font-size: var(--vesta-icon-16);
+  }
+}
+
+/* ── The drop invitation ───────────────────────────────────────────────────────────────────────────────────────── */
+
+/* Over the whole page while files are dragged across it; it takes no pointer events, so the drop lands on the page. */
+.invite {
+  position: fixed;
+  inset: 0;
+  z-index: var(--vesta-z-toast);
+  display: grid;
+  place-items: center;
+  background: var(--dsw-alias-bg-mask-drop);
+  pointer-events: none;
+  animation: vesta-drop-in var(--vesta-dur-fast) var(--vesta-ease-standard) both;
+}
+
+.inviteCard {
+  box-sizing: border-box;
+  display: flex;
+  max-width: calc(100vw - var(--vesta-space-48));
+  flex-direction: column;
+  align-items: center;
+  gap: var(--vesta-space-4);
+  padding: var(--vesta-space-24) var(--vesta-space-32);
+  border-radius: var(--vesta-radius-xl);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-sheet);
+  box-shadow: var(--vesta-finish), var(--vesta-shadow-menu);
+  color: var(--vesta-label-1);
+  text-align: center;
+}
+
+.inviteTile {
+  display: grid;
+  place-items: center;
+  width: var(--vesta-h-44);
+  height: var(--vesta-h-44);
+  margin-bottom: var(--vesta-space-8);
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: linear-gradient(180deg, var(--vesta-selected), var(--vesta-fill));
+  box-shadow: var(--vesta-finish);
+  font-size: var(--vesta-icon-20);
+}
+
+.invite[data-vesta-drop='blocked'] .inviteTile {
+  color: var(--vesta-warn);
+}
+
+.inviteTitle {
+  font-family: var(--vesta-font-display);
+  font-size: var(--vesta-fs-headline);
+  line-height: var(--vesta-lh-headline);
+  font-weight: var(--vesta-fw-headline);
+  letter-spacing: var(--vesta-tr-headline);
+  text-wrap: balance;
+}
+
+.inviteNote {
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes vesta-drop-in {
+  from { opacity: 0; }
+}
+
+/* ── The image preview (the kit's sheet) ───────────────────────────────────────────────────────────────────────── */
+
+.previewImage {
+  display: block;
+  max-width: 100%;
+  max-height: min(64dvh, 560px);
+  margin: 0 auto;
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  object-fit: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.body,
+  .remove,
+  .bar {
+    transition: none;
+  }
+
+  .bar[data-unknown],
+  .invite {
+    animation: none;
+  }
+}

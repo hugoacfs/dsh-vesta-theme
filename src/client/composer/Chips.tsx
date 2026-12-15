@@ -3,30 +3,23 @@
  * DSH's controls in the composer's `conversation.input.permission` and `conversation.input.model` seats and use the
  * same public routes DSH's own controls use: the harness's access catalogue and the chat's `/permission` command;
  * DSH's per-chat model directory.
+ *
+ * The band shows every control of the chat, always, and each thing is shown once, in one
+ * form: a pill opens its own
+ * control and nothing else. The model pill ("Qwen · Medium") opens the model picker: the current model with its
+ * thinking effort, and the other models to switch to. It does not list the band's other controls a second time.
  */
 import { useState } from 'react'
 import type { AccessMode, AccessSelection, ModelChoice, ModelDirectoryState, Observable, SelectorHook, Translate } from '../dsh.ts'
-import { Button, Icon, Segmented, Sheet, Spinner } from '../kit/index.ts'
+import { Icon, Sheet } from '../kit/index.ts'
+import { ALWAYS_CONFIRM, DEFAULT_ACCESS, accessGlyph, accessTone, arrangeLadder, isElevated } from './access-ladder.ts'
+import { AccessConfirm, AccessLadder, modeName, modeShortName, moveInChoices, tabStop } from './AccessPanel.tsx'
 import type { VestaComposerKey } from './locales.ts'
+import { findModel, rememberPick } from './model-catalogue.ts'
+import { ModelPicker, isSearchable, pickerPanelClass, usePickerLayout } from './ModelPicker.tsx'
 import css from './Chips.module.css'
 
-/** DSH's built-in modes that always ask first: full access and automatic review. */
-export const ALWAYS_CONFIRM = ['danger-full-access', 'auto'] as const
-
-/** DSH's built-in modes, whose catalogue names are their ids: the theme names them. */
-const BUILT_IN = ['read-only', 'workspace-write', 'danger-full-access', 'auto', 'custom'] as const
-
-/**
- * A mode's display name: the theme's for DSH's built-in modes named by their id, else the harness's name.
- * @param mode - the catalogue entry.
- * @param t - copy.
- * @returns the name to show.
- */
-export function modeName(mode: AccessMode, t: Translate<VestaComposerKey>): string {
-  return (BUILT_IN as readonly string[]).includes(mode.value) && (mode.name === mode.value || mode.name === '')
-    ? t(`access.mode.${mode.value}` as VestaComposerKey)
-    : mode.name
-}
+export { ALWAYS_CONFIRM, DEFAULT_ACCESS, findModel, modeName, moveInChoices, tabStop }
 
 // ── Access ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -37,6 +30,8 @@ export interface AccessChipInjected {
   choose: (value: string) => Promise<boolean>
   /** Modes that ask before they turn on (the built-in ones and the theme's `confirmAccessModes` setting). */
   confirmModes: readonly string[]
+  /** Modes that ask first and are drawn in the danger red, not the warning amber (the theme's `dangerAccessModes`). */
+  dangerModes?: readonly string[] | undefined
 }
 
 /** Props of the access control. */
@@ -48,70 +43,94 @@ export interface AccessChipProps extends Omit<AccessChipInjected, 'hooks'> {
 }
 
 /**
- * The access control.
+ * The access control: the pill, always on the band, and
+ * the access panel it opens (AccessPanel.tsx).
+ *
+ * The pill is quiet while the mode is a usual one, and speaks when it matters (access-ladder.ts `accessTone`): at
+ * workspace write and read only it is a glyph and a short name in tertiary ink with no fill (read only takes the eye:
+ * calmer still); another ordinary mode wears the band's neutral pill; a mode that asks first always carries the
+ * warning's wash, ink and shield, and tints the composer card's edge (conversation.css), so the signal survives a
+ * narrow card where the pill keeps only its glyph.
  * @param props - control props.
- * @returns the pill and its sheets, or nothing while the chat has no access mode.
+ * @returns the pill and its panel, or nothing while the chat has no access mode.
  */
-export function AccessChip({ locked, useAccessModes, useProjection, choose, confirmModes, t }: AccessChipProps) {
+export function AccessChip({ locked, useAccessModes, useProjection, choose, confirmModes, dangerModes = [], t }: AccessChipProps) {
   const selection = useProjection('permissions')
   const modes = useAccessModes(value => value)
   const [open, setOpen] = useState(false)
   const [confirm, setConfirm] = useState<AccessMode | null>(null)
   const [pending, setPending] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
+  const [pill, setPill] = useState<HTMLButtonElement | null>(null)
+  const layout = usePickerLayout()
   if (selection === undefined || modes === null) return null
   const currentValue = pending ?? selection.currentValue
-  const current = modes.find(mode => mode.value === currentValue)
-  const name = current === undefined ? currentValue : modeName(current, t)
+  const current = modes.find(mode => mode.value === currentValue) ?? { value: currentValue, name: currentValue }
+  const name = modeName(current, t)
+  const tone = accessTone(currentValue, confirmModes)
   const apply = (mode: AccessMode): void => {
     setPending(mode.value)
     setFailed(false)
     void choose(mode.value).then((ok) => { setPending(null); if (!ok) setFailed(true) })
   }
   const pick = (mode: AccessMode): void => {
+    if (mode.value === selection.currentValue) { setOpen(false); return }
+    // A mode that asks first turns the panel into the question; any other switches at once.
+    if (isElevated(mode.value, confirmModes)) { setConfirm(mode); return }
     setOpen(false)
-    if (mode.value === selection.currentValue) return
-    if ((ALWAYS_CONFIRM as readonly string[]).includes(mode.value) || confirmModes.includes(mode.value)) setConfirm(mode)
-    else apply(mode)
+    apply(mode)
   }
-  const elevated = (ALWAYS_CONFIRM as readonly string[]).includes(currentValue) || confirmModes.includes(currentValue)
+  const title = confirm === null ? t('access.title') : t('access.confirmTitle', { name: modeName(confirm, t) })
   return (
     <>
       <button
+        ref={setPill}
         type="button"
         className={css.chip}
         data-vesta-chip="access"
-        data-elevated={elevated || undefined}
+        data-access-tone={tone}
+        data-elevated={tone === 'elevated' || undefined}
+        data-danger={(tone === 'elevated' && dangerModes.includes(currentValue)) || undefined}
+        data-default={currentValue === DEFAULT_ACCESS && tone !== 'elevated' ? '' : undefined}
         aria-label={t('access.label', { name })}
+        aria-haspopup="dialog"
+        aria-expanded={open}
         disabled={locked === true}
-        onClick={() => { setOpen(true) }}
+        onClick={() => { setConfirm(null); setOpen(true) }}
       >
-        <Icon name={elevated ? 'shield-warning' : 'shield'} />
-        <span className={css.chipLabel}>{name}</span>
+        <Icon name={accessGlyph(currentValue, confirmModes)} />
+        <span className={css.chipLabel}>{modeShortName(current, t)}</span>
         <Icon name="caret-down" className={css.caret} />
       </button>
       {failed ? <span className={css.failed} role="status">{t('access.failed')}</span> : null}
-      <Sheet open={open} onClose={() => { setOpen(false) }} title={t('access.title')}>
-        <div className={css.options} role="radiogroup" aria-label={t('access.title')}>
-          {modes.map(mode => (
-            <button key={mode.value} type="button" role="radio" aria-checked={mode.value === currentValue} className={css.option} onClick={() => { pick(mode) }}>
-              <span className={css.optionText}>
-                <span className={css.optionName}>{modeName(mode, t)}</span>
-                {mode.description === undefined ? null : <span className={css.optionDesc}>{mode.description}</span>}
-              </span>
-              {mode.value === currentValue ? <Icon name="check" className={css.check} /> : null}
-            </button>
-          ))}
-        </div>
-      </Sheet>
-      <Sheet open={confirm !== null} onClose={() => { setConfirm(null) }} title={confirm === null ? undefined : t('access.confirmTitle', { name: modeName(confirm, t) })}>
-        {confirm === null ? null : (
-          <div className={css.confirm}>
-            <p>{confirm.description ?? t('access.confirm')}</p>
-            {confirm.description === undefined ? null : <p className={css.confirmNote}>{t('access.confirm')}</p>}
-            <Button block tone="destructive" onClick={() => { const mode = confirm; setConfirm(null); apply(mode) }}>{t('access.turnOn')}</Button>
-            <Button block onClick={() => { setConfirm(null) }}>{t('cancel')}</Button>
-          </div>
+      <Sheet
+        open={open}
+        onClose={() => { setOpen(false) }}
+        title={t('access.title')}
+        label={title}
+        anchor={pill}
+        className={pickerPanelClass(false)}
+      >
+        {confirm === null ? (
+          <AccessLadder
+            modes={arrangeLadder(modes, confirmModes)}
+            current={currentValue}
+            confirmModes={confirmModes}
+            dangerModes={dangerModes}
+            layout={layout}
+            autoFocus={!touchScreen()}
+            pick={pick}
+            t={t}
+          />
+        ) : (
+          <AccessConfirm
+            mode={confirm}
+            danger={dangerModes.includes(confirm.value)}
+            layout={layout}
+            turnOn={() => { setOpen(false); apply(confirm) }}
+            cancel={() => { setOpen(false) }}
+            t={t}
+          />
         )}
       </Sheet>
     </>
@@ -135,44 +154,48 @@ export interface ModelChipProps extends Omit<ModelChipInjected, 'hooks'> {
 }
 
 /**
- * Find a model in the catalogue.
- * @param state - the directory state.
- * @param choice - a provider and model.
- * @returns the model and its provider, if listed.
+ * Whether this is a touch screen: the picker then opens without putting the caret in its search field (no keyboard
+ * the user did not ask for).
+ * @returns true for a coarse pointer.
  */
-export function findModel(state: Pick<ModelDirectoryState, 'groups'>, choice: ModelChoice | null) {
-  if (choice === null) return undefined
-  const group = state.groups.find(g => g.id === choice.provider)
-  const model = group?.models.find(m => m.id === choice.model)
-  return group === undefined || model === undefined ? undefined : { group, model }
+function touchScreen(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
 }
 
 /**
- * The model control.
+ * The model control: the pill and the model picker (ModelPicker.tsx): a small widget anchored to the pill on wide
+ * screens, a bottom sheet made for the thumb on the phone.
  * @param props - control props.
- * @returns the pill and its sheet.
+ * @returns the pill and its picker.
  */
 export function ModelChip({ locked, useModelDirectory, load, select, t }: ModelChipProps) {
   const state = useModelDirectory(value => value)
   const [open, setOpen] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [pill, setPill] = useState<HTMLButtonElement | null>(null)
   const choice = state.pending ?? state.current
   const found = findModel(state, choice)
   const name = found?.model.name ?? choice?.model ?? t('model.choose')
   const efforts = found?.model.reasoning?.efforts ?? []
   const effort = choice?.reasoningEffort ?? found?.model.reasoning?.defaultEffort
-  const effortName = efforts.find(e => e.id === effort)?.name
+  const effortName = efforts.find(e => e.id === effort)?.name ?? (found === undefined ? state.retainedEffort : undefined)
   const choose = (next: ModelChoice): void => {
     setFailed(false)
     void select(next).then((ok) => { if (!ok) setFailed(true) })
   }
+  const searchable = isSearchable(state)
+  const layout = usePickerLayout()
+
   return (
     <>
       <button
+        ref={setPill}
         type="button"
         className={css.chip}
         data-vesta-chip="model"
-        aria-label={t('model.label', { name })}
+        aria-label={t('model.label', { name: effortName === undefined ? name : `${name}, ${effortName}` })}
+        aria-haspopup="dialog"
+        aria-expanded={open}
         disabled={locked === true}
         onClick={() => { load(); setOpen(true) }}
       >
@@ -182,48 +205,31 @@ export function ModelChip({ locked, useModelDirectory, load, select, t }: ModelC
         <Icon name="caret-down" className={css.caret} />
       </button>
       {failed ? <span className={css.failed} role="status">{t('model.failed')}</span> : null}
-      <Sheet open={open} onClose={() => { setOpen(false) }} title={t('model.title')}>
-        <div className={css.modelSheet}>
-          {efforts.length > 1 && choice !== null && found !== undefined ? (
-            <div className={css.effort}>
-              <span className={css.effortLabel}>{t('model.effort')}</span>
-              <Segmented
-                label={t('model.effort')}
-                value={effort ?? efforts[0]?.id ?? ''}
-                onChange={(id: string) => { choose({ provider: choice.provider, model: choice.model, reasoningEffort: id }) }}
-                segments={efforts.map(e => ({ id: e.id, label: e.name }))}
-              />
-            </div>
-          ) : null}
-          {state.groups.length === 0
-            ? <p className={css.loading}>{state.status === 'loading' ? <Spinner size={14} /> : null} {t('model.loading')}</p>
-            : state.groups.map(group => (
-              <div key={group.id} className={css.group}>
-                <div className={css.groupName}>{group.name}</div>
-                <div className={css.options} role="radiogroup" aria-label={group.name}>
-                  {group.models.map((model) => {
-                    const selected = choice?.provider === group.id && choice.model === model.id
-                    return (
-                      <button
-                        key={model.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        className={css.option}
-                        onClick={() => { setOpen(false); if (!selected) choose({ provider: group.id, model: model.id }) }}
-                      >
-                        <span className={css.optionText}>
-                          <span className={css.optionName}>{model.name}</span>
-                          {model.description === undefined ? null : <span className={css.optionDesc}>{model.description}</span>}
-                        </span>
-                        {selected ? <Icon name="check" className={css.check} /> : null}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            ))}
-        </div>
+      <Sheet
+        open={open}
+        onClose={() => { setOpen(false) }}
+        title={t('model.title')}
+        label={t('model.title')}
+        anchor={pill}
+        detents={searchable ? ['medium', 'large'] : undefined}
+        className={pickerPanelClass(searchable)}
+      >
+        <ModelPicker
+          state={state}
+          choice={choice}
+          layout={layout}
+          autoFocus={!touchScreen()}
+          t={t}
+          retry={load}
+          pick={(next) => {
+            setOpen(false)
+            // The model being left is a recent one too: it then leads the list, one tap back.
+            if (choice !== null) rememberPick(choice)
+            rememberPick(next)
+            if (choice?.provider !== next.provider || choice.model !== next.model) choose(next)
+          }}
+          setEffort={(id) => { if (choice !== null) choose({ provider: choice.provider, model: choice.model, reasoningEffort: id }) }}
+        />
       </Sheet>
     </>
   )

@@ -10,6 +10,13 @@
  * (the last one is the live step), the reply streams as the `assistant-step` row after the card, and DSH's running line
  * (`[data-chat-running]`) carries the exact elapsed time. The row is the theme's own element, added at the end of the
  * card and removed when the turn ends. If that markup changes, the card keeps DSH's look and DSH's line shows.
+ *
+ * The turn settles instead of cutting: when the card stops being the working one it is marked
+ * settling for {@link SETTLE_MS}, while the light, the card's tint and the row fade and fold away together
+ * (conversation.css), and only then are the marks and the row removed. The turn header grows in a beat later
+ * (TurnHeader.module.css). The end of a turn is seen at once, not at the next refresh: a watch on the page's changes
+ * checks, once a frame at most, whether DSH's running line came or went (a cheap lookup; the full refresh stays on
+ * its timer).
  */
 import type { Context } from '@deepseek-ai/cordis'
 import { en } from './locales.ts'
@@ -19,6 +26,9 @@ export const LIVE_CARD = "[data-step-process]:not(:has(~ [data-step-process], ~ 
 /** The theme's marks: on the working card, and on its live row. */
 export const LIVE_ATTRIBUTE = 'data-vesta-live'
 export const ROW_ATTRIBUTE = 'data-vesta-live-row'
+export const SETTLING_ATTRIBUTE = 'data-vesta-settling'
+/** How long a card takes to settle: the stylesheet's --vesta-dur-slow. */
+export const SETTLE_MS = 320
 /** How often the row is refreshed while a turn runs. */
 export const TICK_MS = 400
 /** Characters per token, for the speed estimate from the text on screen. */
@@ -85,7 +95,7 @@ export function stepWords(row: Element | null): string {
   let words = lines.join(' · ').replace(/^(Running|Failed)?\s*(Think|Tool call)?\s*/, '').replace(/\s+/g, ' ').trim()
   if (row.getAttribute('data-chat-flow-kind') === 'tool-call') {
     const [name, ...rest] = words.split(' · ')
-    // A target named by an internal id and a path ("00000000-…/History_of_art") reads as its last part.
+    // A target named by an internal id and a path ("50e94998-…/Climate_of_Lisbon") reads as its last part.
     const targets = rest.map(part => part.replace(/^[0-9a-f]{8}-[0-9a-f-]{12,}\//i, '').replace(/_/g, ' '))
     words = [toolWords(name ?? ''), ...targets].filter(part => part !== '').join(' · ')
   }
@@ -208,10 +218,17 @@ export function applyLiveCard(ctx: Context): void {
   ctx.effect(() => {
     let card: Element | null = null
     const meter = new SpeedMeter()
+    const settling = new Map<Element, ReturnType<typeof setTimeout>>()
+    const clear = (target: Element): void => {
+      target.removeAttribute(LIVE_ATTRIBUTE)
+      target.removeAttribute(SETTLING_ATTRIBUTE)
+      target.querySelector(`:scope > [${ROW_ATTRIBUTE}]`)?.remove()
+    }
     const settle = (): void => {
       if (card === null) return
-      card.removeAttribute(LIVE_ATTRIBUTE)
-      card.querySelector(`:scope > [${ROW_ATTRIBUTE}]`)?.remove()
+      const done = card
+      done.setAttribute(SETTLING_ATTRIBUTE, '')
+      settling.set(done, setTimeout(() => { settling.delete(done); clear(done) }, SETTLE_MS))
       card = null
       meter.reset()
     }
@@ -220,11 +237,33 @@ export function applyLiveCard(ctx: Context): void {
       const next = running === null ? null : document.querySelector(LIVE_CARD)
       if (next !== card) settle()
       if (next === null || running === null) return
+      // A card that comes back to life while settling (a turn resumed) is live again at once.
+      const pending = settling.get(next)
+      if (pending !== undefined) { clearTimeout(pending); settling.delete(next); next.removeAttribute(SETTLING_ATTRIBUTE) }
       card = next
       card.setAttribute(LIVE_ATTRIBUTE, '')
       paintRow(card, readLive(card, running, meter, performance.now()))
     }
     const timer = setInterval(tick, TICK_MS)
-    return () => { clearInterval(timer); settle() }
+    // The turn's start and end, at once: DSH's running line appearing or going changes the page.
+    let frame = 0
+    const check = (): void => {
+      frame = 0
+      const running = document.querySelector('[data-chat-running]:not([data-holding])') !== null
+      if (running !== (card !== null)) tick()
+    }
+    const observer = typeof MutationObserver === 'undefined' ? undefined : new MutationObserver(() => {
+      if (frame === 0) frame = requestAnimationFrame(check)
+    })
+    observer?.observe(document.body, { childList: true, subtree: true })
+    return () => {
+      observer?.disconnect()
+      if (frame !== 0) cancelAnimationFrame(frame)
+      clearInterval(timer)
+      if (card !== null) clear(card)
+      card = null
+      for (const [target, pending] of settling) { clearTimeout(pending); clear(target) }
+      settling.clear()
+    }
   }, 'vesta-theme: live card')
 }

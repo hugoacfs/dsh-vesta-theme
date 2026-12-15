@@ -1,17 +1,35 @@
+/* The sheet frame (Hearth): radius-menu (16, every menu and sheet), the sheet ground, the finish (hairline edge, top highlight) and the sheet
+   shadow, the palette's own scrim; it rises with the spring and leaves
+   with the exit curve (a flick sets its own duration and curve inline, kit/sheet-physics.ts exitMotion). This is the
+   one sheet dialect: the restyled DSH sheets in styles/menus.css draw the same grabber, header, spacing and shadow
+   from the same tokens. */
+
 .layer {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: var(--vesta-z-sheet);
   display: flex;
   align-items: flex-end;
   justify-content: center;
 }
 
+/* While the on-screen keyboard is up (theme/viewport.ts), the sheet sits on the keys, not under them. */
+:global(html[data-vesta-keyboard]) .layer {
+  bottom: auto;
+  height: var(--vesta-visual-height, 100dvh);
+}
+
+.closing { pointer-events: none; }
+
 .backdrop {
   position: absolute;
   inset: 0;
-  background: var(--dsw-alias-bg-mask-drop, rgba(0, 0, 0, 0.45));
-  animation: vesta-fade var(--vesta-duration, 0.3s) ease both;
+  background: var(--dsw-alias-bg-mask-drop);
+  animation: vesta-scrim-in var(--vesta-dur-base) var(--vesta-ease-standard) both;
+}
+
+.closing .backdrop {
+  animation: vesta-scrim-out var(--vesta-dur-slow) var(--vesta-ease-exit) forwards;
 }
 
 .sheet {
@@ -20,70 +38,194 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-height: calc(100dvh - 48px);
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--vesta-space-12));
   padding-bottom: env(safe-area-inset-bottom, 0px);
-  border-radius: 22px 22px 0 0;
-  background: var(--vesta-raised);
+  border-radius: var(--vesta-radius-menu) var(--vesta-radius-menu) 0 0;
+  background: var(--vesta-sheet);
   color: var(--vesta-label-1);
-  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--vesta-finish), var(--vesta-shadow-sheet);
   outline: none;
   /* Text that is not a control shows the arrow, as in every composer menu; rows set their own pointer. */
   cursor: default;
-  animation: vesta-rise var(--vesta-duration-slow, 0.38s) var(--vesta-ease-spring, cubic-bezier(0.2, 0.9, 0.3, 1)) both;
-  transition: transform 0.25s var(--vesta-ease-spring, ease);
+  animation: vesta-sheet-rise var(--vesta-dur-slow) var(--vesta-ease-spring) both;
+  transition: transform var(--vesta-dur-slow) var(--vesta-ease-spring), height var(--vesta-dur-slow) var(--vesta-ease-spring);
 }
 
-.dragging { transition: none; }
+/* Detents: medium is about half the screen, large nearly all of it; the body scrolls inside. */
+.sheet[data-detent='medium'] { height: 50dvh; }
+.sheet[data-detent='large'] { height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--vesta-space-12)); }
+
+:global(html[data-vesta-keyboard]) .sheet {
+  max-height: calc(var(--vesta-visual-height, 100dvh) - var(--vesta-space-12));
+}
+
+/* While the finger holds it the sheet follows exactly; on release it settles with the spring. */
+.sheet[data-dragging] { transition: none; }
+
+.closing .sheet {
+  animation: vesta-sheet-exit var(--vesta-dur-slow) var(--vesta-ease-exit) forwards;
+}
 
 .handleArea {
   box-sizing: border-box;
   flex: none;
-  padding: 8px 16px 4px;
+  padding: var(--vesta-space-8) var(--vesta-space-12) var(--vesta-space-4);
   touch-action: none;
   cursor: grab;
+  /* A mouse drag on the strip moves the sheet; it does not select the title (03-motion P2). */
+  -webkit-user-select: none;
+  user-select: none;
 }
 
+.sheet[data-dragging] .handleArea { cursor: grabbing; }
+
+/* The grabber: 36 by 4 (the iOS 5 brought onto the 4px grid). */
 .grabber {
   box-sizing: border-box;
-  width: 38px;
-  height: 5px;
-  margin: 0 auto 10px;
-  border-radius: 3px;
-  background: var(--vesta-fill);
+  width: 36px;
+  height: 4px;
+  margin: 0 auto var(--vesta-space-8);
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  background: var(--vesta-label-4);
+}
+
+.header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--vesta-h-28);
+  padding: 0 var(--vesta-space-40);
 }
 
 .title {
-  margin-bottom: 6px;
-  font-size: 17px;
-  font-weight: 600;
+  font-family: var(--vesta-font-display);
+  font-size: var(--vesta-fs-headline);
+  line-height: var(--vesta-lh-headline);
+  font-weight: var(--vesta-fw-headline);
+  letter-spacing: var(--vesta-tr-headline);
   text-align: center;
+  text-wrap: balance;
+}
+
+/* The close button: quiet, but always there for VoiceOver and the keyboard (05 S5), with a 44 px hit area on touch. */
+.close {
+  box-sizing: border-box;
+  position: absolute;
+  top: 50%;
+  right: 0;
+  /* Centred on the header with `translate`, which leaves `transform` to the press. */
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: var(--vesta-h-28);
+  height: var(--vesta-h-28);
+  padding: 0;
+  border: none;
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  background-color: var(--vesta-fill);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-2);
+  font: inherit;
+  font-size: var(--vesta-icon-16);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), transform var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+.close::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--vesta-h-28) - var(--vesta-target)) / 2);
+}
+
+@media (hover: hover) {
+  .close:hover { background-color: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--vesta-fill)); color: var(--vesta-label-1); }
+}
+
+.close:active {
+  background-color: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--vesta-fill));
+  transform: scale(var(--vesta-press-scale));
+  transition-duration: var(--vesta-dur-press);
+}
+
+.close:focus-visible {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: var(--vesta-focus-offset);
 }
 
 .body {
   box-sizing: border-box;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  padding: 6px 16px 20px;
+  padding: var(--vesta-space-8) var(--vesta-space-16) var(--vesta-space-20);
   overscroll-behavior: contain;
 }
 
 @media (min-width: 768px) {
   .layer { align-items: center; }
-  .sheet {
-    width: min(520px, calc(100vw - 48px));
-    max-height: min(720px, calc(100dvh - 96px));
+  :global(html[data-vesta-keyboard]) .layer { align-items: center; }
+  .sheet,
+  .sheet[data-detent] {
+    width: min(520px, calc(100vw - var(--vesta-space-48)));
+    height: auto;
+    max-height: min(720px, calc(100dvh - var(--vesta-space-48) * 2));
     padding-bottom: 0;
-    border-radius: 22px;
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
-    animation-name: vesta-pop;
+    border-radius: var(--vesta-radius-menu);
+    box-shadow: var(--vesta-finish), var(--vesta-shadow-menu);
+    animation-name: vesta-sheet-pop;
   }
+  .closing .sheet { animation-name: vesta-sheet-unpop; animation-duration: var(--vesta-dur-base); }
   .grabber { display: none; }
-  .handleArea { padding-top: 16px; cursor: default; }
+  .handleArea { padding-top: var(--vesta-space-16); cursor: default; }
 }
 
-@keyframes vesta-fade { from { opacity: 0; } }
-@keyframes vesta-rise { from { transform: translateY(100%); } }
-@keyframes vesta-pop { from { opacity: 0; transform: scale(0.96); } }
+/* Anchored to the control that opened it (wide screens only): a compact popover menu. No dim (a click outside still
+   closes it), no title bar (the title stays its accessible name), the menu's radius and shadow, growing from the
+   anchor's corner. */
+@media (min-width: 768px) {
+  .popover { align-items: flex-start; justify-content: flex-start; }
+  .popover .backdrop { background: transparent; }
+  .popover .sheet,
+  .popover .sheet[data-detent] {
+    position: fixed;
+    top: var(--vesta-popover-top, var(--vesta-space-48));
+    left: var(--vesta-popover-left, var(--vesta-space-48));
+    width: min(280px, calc(100vw - var(--vesta-space-16)));
+    max-height: min(480px, calc(100dvh - var(--vesta-space-16)));
+    border-radius: var(--vesta-radius-menu);
+    background: var(--vesta-raised);
+    box-shadow: var(--vesta-finish), var(--vesta-shadow-menu);
+    transform-origin: var(--vesta-popover-origin, top left);
+    animation: vesta-sheet-pop var(--vesta-dur-base) var(--vesta-ease-standard) both;
+  }
+  .closing.popover .sheet { animation: vesta-sheet-unpop var(--vesta-dur-fast) var(--vesta-ease-exit) forwards; }
+  .popover .handleArea { display: none; }
+  .popover .body { padding: var(--vesta-space-4); }
+}
 
+@keyframes vesta-scrim-in { from { opacity: 0; } }
+@keyframes vesta-scrim-out { to { opacity: 0; } }
+@keyframes vesta-sheet-rise { from { transform: translateY(100%); } }
+@keyframes vesta-sheet-exit { to { transform: translateY(100%); } }
+@keyframes vesta-sheet-pop { from { opacity: 0; transform: scale(0.96); } }
+@keyframes vesta-sheet-unpop { to { opacity: 0; transform: scale(0.98); } }
+
+/* Reduced motion: no travel; the sheet and scrim fade over the base duration and drags still follow the finger. */
 @media (prefers-reduced-motion: reduce) {
-  .backdrop, .sheet { animation: none; transition: none; }
+  .sheet,
+  .sheet[data-detent] {
+    animation: vesta-scrim-in var(--vesta-dur-base) linear both;
+    transition: none;
+  }
+  .closing .sheet,
+  .closing .backdrop,
+  .closing.popover .sheet { animation: vesta-scrim-out var(--vesta-dur-base) linear forwards; }
+  .popover .sheet,
+  .popover .sheet[data-detent] { animation: vesta-scrim-in var(--vesta-dur-base) linear both; }
+  .close { transition: none; }
+  .close:active { transform: none; }
 }

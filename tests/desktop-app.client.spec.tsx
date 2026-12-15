@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { ChatList, type ChatListProps, type FolderActions } from '../src/client/chats/ChatList.tsx'
+import { CHOOSE_FOLDER, ChatList, type ChatListProps, type FolderActions } from '../src/client/chats/ChatList.tsx'
 import { LIST_SEATS, applyChats } from '../src/client/chats/index.ts'
 import type { ChatListData, ChatListInjected } from '../src/client/chats/ChatList.tsx'
 import { en } from '../src/client/chats/locales.ts'
@@ -26,11 +26,12 @@ const DARWIN = ":global(html[data-platform='darwin']:not([data-fullscreen]))"
 
 describe('the macOS window buttons', () => {
   it('share their row with the chat list\'s buttons (the brand below), and the top-left controls and phone back button come after them, unless fullscreen', () => {
-    // The window buttons sit in the bar's 50px top row, which every desktop sidebar has.
-    expect(rule(read('src/client/chats/ChatList.module.css'), '.list:not([data-phone]) .bar')).toMatch(/grid-template-rows: 50px 44px;/)
+    // The window buttons sit in the bar's top row (the frame's bar height), which every desktop sidebar has.
+    expect(rule(read('src/client/chats/ChatList.module.css'), '.list:not([data-phone]) .bar')).toMatch(/grid-template-rows: var\(--chats-bar\) var\(--vesta-target\);/)
     const frame = read('src/client/frame/Frame.module.css')
     expect(rule(frame, `${DARWIN} .leading`)).toMatch(/left: 84px;/)
-    expect(rule(frame, `${DARWIN} .frame:not([data-vesta-phone]):not([data-sidebar-open])`)).toMatch(/--dsh-frame-leading-clearance: 176px;/)
+    expect(rule(frame, `${DARWIN} .frame:not([data-vesta-phone]):not([data-sidebar-open])`))
+      .toMatch(/--dsh-frame-leading-clearance: calc\(84px \+ var\(--vesta-chrome-button\) \* 2 \+ var\(--vesta-space-8\) \+ var\(--vesta-space-12\)\);/)
     expect(rule(frame, `${DARWIN} .back`)).toMatch(/left: 78px;/)
   })
 })
@@ -40,7 +41,7 @@ const translate = (key: keyof typeof en, params?: Record<string, string | number
 
 interface Flow { open: boolean; busy: boolean; onPicked: (path: string) => void; onCancel: () => void; onError: (message: string) => void }
 
-function setup(addExisting: FolderActions['addExisting'], picker: boolean, existingFolders = true) {
+function setup(addExisting: FolderActions['addExisting'], picker: boolean, existingFolders = true, more: Partial<FolderActions> = {}) {
   vi.stubGlobal('matchMedia', () => ({ matches: false }))
   const now = Date.now()
   const data = {
@@ -66,7 +67,7 @@ function setup(addExisting: FolderActions['addExisting'], picker: boolean, exist
     },
     open: () => {}, newChat: () => {}, setPinned: async () => true,
     archive: async () => 'archived' as const, restore: async () => true, rename: async () => true, openPanel: () => {}, toggleSidebar: () => {},
-    folderActions: { create: async () => 'new', newChatIn: () => {}, addExisting },
+    folderActions: { create: async () => 'new', newChatIn: () => {}, addExisting, ...more },
   } as unknown as ChatListProps
   return { view: render(<ChatList {...props} />), flow, setLevel }
 }
@@ -87,6 +88,31 @@ describe('adding an existing folder', () => {
     await waitFor(() => { expect(setLevel).toHaveBeenCalledWith('site') })
     expect(addExisting).toHaveBeenCalledWith('/example/work/site')
     expect(flow.last?.open).toBe(false)
+  })
+
+  it('lets the person choose the place when the harness cannot make a directory, and keeps the typed name', async () => {
+    const rename = vi.fn(async () => true)
+    const { view, flow, setLevel } = setup(async () => 'trip', true, false, { create: async () => CHOOSE_FOLDER, rename })
+    expect(flow.last).toBeUndefined()
+    fireEvent.click(view.getByRole('button', { name: 'New folder' }))
+    fireEvent.change(view.getByRole('textbox', { name: 'Folder name' }), { target: { value: 'Weekend trip' } })
+    fireEvent.click(view.getByRole('button', { name: 'Create' }))
+    await waitFor(() => { expect(flow.last?.open).toBe(true) })
+    flow.last!.onPicked('/example/trip')
+    await waitFor(() => { expect(setLevel).toHaveBeenCalledWith('trip') })
+    expect(rename).toHaveBeenCalledWith('trip', 'Weekend trip')
+  })
+
+  it('leaves the name of a folder already in the list alone when it is the one chosen', async () => {
+    const rename = vi.fn(async () => true)
+    const { view, flow, setLevel } = setup(async () => 'travel', true, false, { create: async () => CHOOSE_FOLDER, rename })
+    fireEvent.click(view.getByRole('button', { name: 'New folder' }))
+    fireEvent.change(view.getByRole('textbox', { name: 'Folder name' }), { target: { value: 'Weekend trip' } })
+    fireEvent.click(view.getByRole('button', { name: 'Create' }))
+    await waitFor(() => { expect(flow.last?.open).toBe(true) })
+    flow.last!.onPicked('/example/travel')
+    await waitFor(() => { expect(setLevel).toHaveBeenCalledWith('travel') })
+    expect(rename).not.toHaveBeenCalled()
   })
 
   it('says so when the folder cannot be added, or the picker fails, or the harness has no picker', async () => {
@@ -112,9 +138,10 @@ describe('adding an existing folder', () => {
     expect(none.view.queryByRole('button', { name: 'Add an existing folder…' })).toBeNull()
   })
 
-  it('follows the setting when it arrives after the list has mounted (as in the desktop app)', () => {
+  it('follows the setting when it arrives after the list has mounted (as in the desktop app)', async () => {
     // A stand-in for DSH's services; the list's registration is captured as the harness would render it.
-    let saved: Record<string, unknown> | undefined
+    let saved: Record<string, unknown> | undefined = { hideWorkspaces: false }
+    let refusal = 'directory-picker/unavailable'
     const settingsListeners = new Set<() => void>()
     const settings = {
       getSnapshot: () => ({ value: saved }),
@@ -125,10 +152,10 @@ describe('adding an existing folder', () => {
     const scope = {
       sessions: { list: observable({ ids: [], byId: {} }) },
       workspaces: {
-        list: observable({ items: [{ workspaceId: 'root', title: 'Vesta', path: '/home/me/Vesta', sessionIds: [] }, { workspaceId: 'trip', title: 'Weekend trip', sessionIds: [] }], pinnedSessionIds: [], archivedSessionIds: [] }),
+        list: observable({ items: [{ workspaceId: 'root', title: 'Vesta', path: '/example/Vesta', sessionIds: [] }], pinnedSessionIds: [], archivedSessionIds: [] }),
         create: async () => ({ workspaceId: 'new', title: 'x' }), rename: async () => {}, delete: async () => {},
       },
-      uiWorkspace: { createDirectory: async () => '/home/me/Vesta/x', startSession: vi.fn() },
+      uiWorkspace: { createDirectory: async () => { throw Object.assign(new Error('refused'), { rpcError: { code: refusal } }) }, startSession: () => {} },
       layout: { toggleSidebar: () => {} },
       effect: (run: () => unknown) => { run() },
       slots: {
@@ -148,21 +175,15 @@ describe('adding an existing folder', () => {
     const chats = injected.hooks.chats
     const read = (): ChatListData => chats.getSnapshot()
     chats.subscribe(() => {})
-    injected.newChat()
-    expect(scope.uiWorkspace.startSession).toHaveBeenLastCalledWith('root')
-    injected.setLevel?.('trip')
-    injected.newChat()
-    expect(scope.uiWorkspace.startSession).toHaveBeenLastCalledWith('trip')
-    injected.setLevel?.(null)
-    expect(read().rootId).toBe('root')
-    expect(read().existingFolders).toBe(false)
-    saved = { hideWorkspaces: false }
-    for (const listener of [...settingsListeners]) listener()
-    expect(read().folders).toBeUndefined()
+    expect(read().existingFolders).toBeUndefined()
     saved = { hideWorkspaces: true, folders: true, existingFolders: true }
     for (const listener of [...settingsListeners]) listener()
     expect(read().existingFolders).toBe(true)
     expect(injected.folderActions?.addExisting).toBeTypeOf('function')
+    // A harness with the system's chooser makes no directory: the person chooses it. Any other refusal is a failure.
+    expect(await injected.folderActions!.create!('Trip')).toBe(CHOOSE_FOLDER)
+    refusal = 'directory-picker/create-failed'
+    expect(await injected.folderActions!.create!('Trip')).toBeNull()
   })
 })
 

@@ -7,4 +7,5 @@ export type VestaFrameKey = keyof typeof en
 export const en = {
   'back': 'Back to chats',
   'backTo': 'Back to {name}',
+  'backToChat': 'Back to the chat',
 } as const

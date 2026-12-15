@@ -1,0 +1,1460 @@
+/* DSH's right-hand panel in Hearth: its frame (ui-sidebar-right on ui-dockkit: the tab bar, the panes, the split and the
+   floating panes), its Start page, and three of its tabs: Files (ui-sidebar-files), the document preview
+   (ui-sidebar-documentpreview) and the Browser (ui-sidebar-browser). The fourth, the terminal, is terminal.css. All of it
+   stays DSH's component; this sheet gives it the theme's language from its markup.
+   1. the measures;
+   2. the panel and its tab bar: the same bar as the chat header beside it (48px, 44 on the phone, its buttons on one
+      line), the tabs a segmented track;
+   3. the edges that resize (two panes, the file tree beside a preview), the floating pane, the drop hints;
+   4. the Start page;
+   5. what every tab shares: the tools row under the tab bar, its quiet buttons, the split "open in" button, the notices;
+   6. Files: the search field, the tree, the search settings;
+   7. the document preview: text and code on the code ground, Markdown, images, PDF, the zoom bar, loading and errors;
+   8. the Browser;
+   9. the phone: the panel is a screen, and ‹ leaves it (frame/Frame.tsx).
+   Menus the panel opens are portalled to the page and take the theme's menu look and sheets from menus.css.
+
+   Keyed on DSH's data attributes (data-dockkit-*, data-sidebar-right-*, data-files-*, data-textpreview-*,
+   data-document-*, data-open-target) and, where it offers none, on its hashed class names by name only
+   ([class*='_header']). Everything is scoped to the panel's root, [data-sidebar-right-session], which also outweighs
+   DSH's one-class rules in the sheets it loads late (the PDF and spreadsheet viewers). If the markup changes, the part
+   keeps DSH's own look. Other plugins' tabs (a task, a subagent's chat) are left to their own sheets. */
+
+/* ── 1. Measures ───────────────────────────────────────────────────────────────────────────────────────────────── */
+
+[data-sidebar-right-session] {
+  --panel-bar: var(--vesta-bar-height, var(--vesta-space-48));
+  --panel-chrome: var(--vesta-chrome-button, var(--vesta-h-32));
+  --panel-tool: var(--vesta-h-28);
+  --panel-tool-icon: var(--vesta-icon-16);
+  --panel-tool-gap: var(--vesta-space-4);
+  --panel-row: var(--vesta-h-32);
+  --panel-field: var(--vesta-h-32);
+  --panel-corner: var(--vesta-radius-sm);
+  --panel-edge: inset 0 calc(-1 * var(--vesta-hairline)) 0 var(--vesta-separator);
+}
+
+@media (pointer: coarse) {
+  [data-sidebar-right-session] {
+    --panel-tool: var(--vesta-h-36);
+    --panel-tool-icon: var(--vesta-icon-20);
+    --panel-tool-gap: var(--vesta-space-8);
+    --panel-row: var(--vesta-h-44);
+    --panel-field: var(--vesta-h-44);
+    --panel-corner: var(--vesta-radius-md);
+  }
+}
+
+/* ── 2. The panel and its tab bar ──────────────────────────────────────────────────────────────────────────────── */
+
+/* The panel's edge against the chat: the hairline every other edge has. */
+[data-sidebar-right-session] [data-dockkit-host='dock'][data-dockkit-column='0'] > [data-dockkit-content] {
+  border-left: var(--vesta-hairline) solid var(--vesta-separator);
+}
+
+/* The bar: as tall as the chat header's, everything in it centred on one line. A floating pane's header is the same
+   row. DSH widens the start inset in the macOS app, where the window buttons sit over a full-screen panel. */
+[data-sidebar-right-session] :is([data-dockkit-strip], [data-dockkit-float-grip]) {
+  box-sizing: border-box;
+  height: var(--panel-bar);
+  gap: var(--vesta-space-4);
+  padding: 0 var(--vesta-space-8) 0 var(--dsh-dockkit-strip-inline-start, var(--vesta-space-12));
+}
+
+/* The tabs: the kit's segmented track (a fill track 2px round 32px segments), the tab in use raised and edged. */
+[data-sidebar-right-session] [data-dockkit-strip-tabs] {
+  box-sizing: border-box;
+  height: var(--vesta-h-36);
+  padding: var(--vesta-space-2);
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background-color: var(--vesta-fill);
+  --vesta-qa-exempt: "segmented track: 2px inset and inner radius 12 - 2, the kit's one segmented spec";
+}
+
+[data-sidebar-right-session] [data-dockkit-tab] {
+  box-sizing: border-box;
+  /* A tab keeps its name's width up to 168px and the track scrolls; DSH reads the minimum when it decides whether two
+     panes fit, so it stays small. */
+  flex: none;
+  min-width: calc(var(--vesta-space-40) + var(--vesta-space-48));
+  max-width: calc(var(--vesta-space-64) * 2 + var(--vesta-space-40));
+  height: var(--vesta-h-32);
+  padding: 0 var(--vesta-space-8);
+  border: 0 solid transparent;
+  border-radius: calc(var(--vesta-radius-md) - var(--vesta-space-2));
+  corner-shape: var(--dsw-corner-shape, round);
+  background: transparent;
+  background-clip: padding-box;
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  letter-spacing: var(--vesta-tr-subhead);
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), color var(--vesta-dur-fast) var(--vesta-ease-standard);
+  --vesta-qa-exempt: "segment: the track's inner corner (12 - 2), the kit's one segmented spec";
+}
+
+[data-sidebar-right-session] [data-dockkit-tab][aria-selected='true'] {
+  background-color: var(--vesta-selected);
+  box-shadow: inset 0 0 0 1px var(--vesta-control-edge);
+  color: var(--vesta-label-1);
+}
+
+@media (hover: hover) {
+  [data-sidebar-right-session] [data-dockkit-tab][aria-selected='false']:hover {
+    background-color: var(--vesta-hover);
+    color: var(--vesta-label-1);
+  }
+}
+
+[data-sidebar-right-session] [data-dockkit-tab][aria-selected='false']:active {
+  background-color: var(--vesta-pressed);
+}
+
+/* Inside the track, which clips what it scrolls. */
+[data-sidebar-right-session] [data-dockkit-tab]:focus-visible {
+  outline-offset: calc(-1 * var(--vesta-focus-width));
+}
+
+/* The name: one line with an ellipsis at a clean edge (DSH faded it out under the close button). */
+[data-sidebar-right-session] :is([data-dockkit-tab], [data-dockkit-float-title]) [data-dockkit-tab-title][data-dockkit-tab-title] {
+  display: block;
+  line-height: var(--vesta-space-20);
+  text-overflow: ellipsis;
+  mask-image: none;
+}
+
+[data-sidebar-right-session] [data-dockkit-tab-title] svg {
+  flex: none;
+  margin-right: var(--vesta-space-8);
+  /* Centred on the capitals, not on the x-height ("middle" sat it a pixel low). */
+  vertical-align: -0.25em;
+}
+
+/* A file's icon keeps its type's colour (it tells the tabs apart); the Files tab's folder and the Start page's compass
+   are the label's. */
+[data-sidebar-right-session] [data-dockkit-tab-title] svg:is([class*='_folder_'], [class*='_titleIcon']:not([class*='_icon_'])) {
+  color: inherit;
+}
+
+/* Close: on every tab, not only under the pointer (a control is never hover-only). It has its own room, so nothing
+   moves and no name runs under it. A touch screen keeps DSH's rule, the tab in use alone, so a tap on another tab's end
+   opens that tab instead of closing it. */
+[data-sidebar-right-session] [data-dockkit-tab-close] {
+  top: 50%;
+  right: var(--vesta-space-6);
+  width: var(--vesta-space-20);
+  height: var(--vesta-space-20);
+  translate: 0 -50%;
+  border-radius: var(--vesta-radius-xs);
+  corner-shape: var(--dsw-corner-shape, round);
+  color: var(--vesta-label-3);
+}
+
+[data-sidebar-right-session] [data-dockkit-tab-close] svg {
+  width: var(--vesta-icon-12);
+  height: var(--vesta-icon-12);
+}
+
+[data-sidebar-right-session] [data-dockkit-tab][aria-selected='true']:has([data-dockkit-tab-close]) {
+  padding-right: var(--vesta-space-32);
+}
+
+@media (hover: hover) {
+  [data-sidebar-right-session] [data-dockkit-tab]:has([data-dockkit-tab-close]) {
+    padding-right: var(--vesta-space-32);
+  }
+
+  [data-sidebar-right-session] [data-dockkit-tab-close] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  [data-sidebar-right-session] [data-dockkit-tab-close]:hover {
+    background: var(--vesta-pressed);
+    color: var(--vesta-label-1);
+  }
+}
+
+[data-sidebar-right-session] [data-dockkit-tab-close]:focus-visible {
+  outline-offset: 0;
+}
+
+/* The Start page alone: one name, no choice, so no track and no raised tab; it reads as the panel's title. */
+[data-sidebar-right-session] [data-dockkit-strip-tabs]:has(> [data-dockkit-tab-quiet]) {
+  padding-inline: 0;
+  background: transparent;
+}
+
+[data-sidebar-right-session] [data-dockkit-tab][data-dockkit-tab-quiet],
+[data-sidebar-right-session] [data-dockkit-tab][data-dockkit-tab-quiet]:hover {
+  padding-inline: var(--vesta-space-4);
+  background: transparent;
+  box-shadow: none;
+  color: var(--vesta-label-1);
+  font-weight: var(--vesta-fw-semibold);
+}
+
+/* The separators between tabs. DSH draws a 0.5px hairline, which at the fractional positions the tabs leave can round
+   to nothing in Chromium.
+   A 1px line at lower opacity reads the same and always draws. DSH still blanks the two beside the tab in use, and draws
+   its drop caret in the same slot. */
+[data-sidebar-right-session] [data-dockkit-strip-tabs] > :not([role='tab']) {
+  width: var(--vesta-space-8);
+}
+
+[data-sidebar-right-session] [data-dockkit-strip-tabs] > :not([role='tab'], [data-dockkit-caret])::before {
+  width: 1px;
+  opacity: 0.6;
+}
+
+/* +, and the panel's buttons (split, full screen, close): the frame's chrome buttons, as in the chat header. */
+[data-sidebar-right-session] [data-dockkit-strip-chrome] {
+  height: auto;
+  gap: var(--vesta-space-4);
+  margin-left: 0;
+}
+
+[data-sidebar-right-session] :is([data-dockkit-add-tab], [data-dockkit-split-button], [data-dockkit-strip-chrome] > button, [data-dockkit-float-grip] > button) {
+  box-sizing: border-box;
+  width: var(--panel-chrome);
+  min-width: var(--panel-chrome);
+  height: var(--panel-chrome);
+  padding: 0;
+  border-radius: var(--vesta-chrome-radius, var(--vesta-radius-sm));
+  corner-shape: var(--dsw-corner-shape, round);
+  color: var(--vesta-label-2);
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), color var(--vesta-dur-fast) var(--vesta-ease-standard), scale var(--vesta-dur-press) var(--vesta-ease-standard);
+}
+
+[data-sidebar-right-session] :is([data-dockkit-add-tab], [data-dockkit-split-button], [data-dockkit-strip-chrome] > button, [data-dockkit-float-grip] > button) svg {
+  width: var(--vesta-icon-20);
+  height: var(--vesta-icon-20);
+}
+
+@media (hover: hover) {
+  [data-sidebar-right-session] :is([data-dockkit-add-tab], [data-dockkit-split-button], [data-dockkit-strip-chrome] > button, [data-dockkit-float-grip] > button):hover:not(:disabled) {
+    background: var(--vesta-hover);
+    color: var(--vesta-label-1);
+  }
+}
+
+[data-sidebar-right-session] :is([data-dockkit-add-tab], [data-dockkit-split-button], [data-dockkit-strip-chrome] > button, [data-dockkit-float-grip] > button):active:not(:disabled) {
+  background: var(--vesta-pressed);
+  color: var(--vesta-label-1);
+  scale: var(--vesta-press-scale);
+}
+
+[data-sidebar-right-session] [data-dockkit-split-button]:disabled {
+  opacity: var(--vesta-disabled-opacity);
+}
+
+/* A narrow panel cannot split: DSH's reason is on the wrapper, which takes the focus. */
+[data-sidebar-right-session] [data-dockkit-split-control] {
+  display: flex;
+  flex: none;
+  border-radius: var(--vesta-chrome-radius, var(--vesta-radius-sm));
+}
+
+/* Touch: the track still draws 36 and its tabs 32, but a tab answers over the bar's full 44px. The tab's own transparent
+   border is the extra room (it counts as the tab for a finger, and its fill stops inside it). */
+@media (pointer: coarse) {
+  [data-sidebar-right-session] [data-dockkit-strip-tabs] {
+    height: var(--vesta-target);
+    padding: var(--vesta-space-4) 0;
+    border-radius: var(--vesta-radius-md) / var(--vesta-radius-lg);
+    background-clip: content-box;
+  }
+
+  [data-sidebar-right-session] [data-dockkit-tab] {
+    height: var(--vesta-target);
+    border-width: var(--vesta-space-6) var(--vesta-space-2);
+    border-radius: var(--vesta-radius-md) / var(--vesta-radius-lg);
+  }
+
+  [data-sidebar-right-session] [data-dockkit-tab-close]::after {
+    content: '';
+    position: absolute;
+    inset: calc((var(--vesta-space-20) - var(--vesta-target)) / 2) calc(-1 * var(--vesta-space-6));
+  }
+}
+
+/* An empty pane (its last tab moved away), and a tab whose plugin has gone. */
+[data-sidebar-right-session] :is([data-dockkit-empty] [class*='_empty_'], [data-sidebar-right-unavailable]) {
+  padding: var(--vesta-space-24);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+  text-align: center;
+}
+
+/* ── 3. Edges that resize, floating panes, drop hints ──────────────────────────────────────────────────────────── */
+
+/* The seam between two panes and the file tree's edge: a hairline with a small grip in its middle that is always there
+   (DSH showed the handle only under the pointer), brighter under the pointer, in the focus colour from the keyboard. */
+[data-sidebar-right-session] [data-dockkit-divider]::before {
+  width: var(--vesta-hairline);
+  left: calc(-0.5 * var(--vesta-hairline));
+  background: var(--vesta-separator);
+}
+
+[data-sidebar-right-session] [data-dockkit-divider]::after,
+[data-sidebar-right-session] [data-files-navigator-resize]::after {
+  content: '';
+  position: absolute;
+  opacity: 1;
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  background: linear-gradient(var(--panel-grip), var(--panel-grip)) center / var(--vesta-space-4) var(--vesta-space-32) no-repeat;
+  transition: none;
+  --panel-grip: var(--vesta-label-4);
+}
+
+[data-sidebar-right-session] [data-files-navigator-resize]::after {
+  inset: 0;
+}
+
+@media (hover: hover) {
+  [data-sidebar-right-session] :is([data-dockkit-divider], [data-files-navigator-resize]):hover::after {
+    --panel-grip: var(--vesta-label-2);
+  }
+}
+
+[data-sidebar-right-session] [data-files-navigator-resize]:focus-visible {
+  outline: none;
+}
+
+[data-sidebar-right-session] [data-files-navigator-resize]:focus-visible::after {
+  background-size: var(--vesta-focus-width) 100%;
+  --panel-grip: var(--vesta-focus);
+}
+
+/* A floating pane: the raised surface, the finish and the menu's shadow. Its resize corner is always drawn. */
+[data-sidebar-right-session] [data-dockkit-float] {
+  border-radius: var(--vesta-radius-lg);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-canvas);
+  box-shadow: 0 0 0 var(--vesta-hairline) var(--vesta-float-edge), var(--vesta-shadow-menu);
+}
+
+[data-sidebar-right-session] [data-dockkit-float-title] {
+  box-sizing: border-box;
+  height: var(--vesta-h-32);
+  max-width: none;
+  padding: 0 var(--vesta-space-4);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-subhead);
+  font-weight: var(--vesta-fw-semibold);
+}
+
+[data-sidebar-right-session] [data-dockkit-float-resize]::after {
+  width: var(--vesta-space-12);
+  height: var(--vesta-space-12);
+  border-color: var(--vesta-label-4);
+  border-bottom-right-radius: var(--vesta-radius-md);
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  [data-sidebar-right-session] [data-dockkit-float-resize]:hover::after {
+    border-color: var(--vesta-label-2);
+  }
+}
+
+/* Where a dragged tab would land. */
+[data-sidebar-right-session] [data-dockkit-dock-zone] > * {
+  border-color: var(--vesta-control-edge);
+  border-radius: var(--vesta-radius-lg);
+  corner-shape: var(--dsw-corner-shape, round);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+}
+
+[data-sidebar-right-session] [data-dockkit-drop-active] > * {
+  border-color: var(--vesta-focus);
+  background: var(--vesta-accent-soft);
+  color: var(--vesta-label-1);
+}
+
+/* ── 4. The Start page ─────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* DSH's outlined cards become rows like the sidebar's: no fill or border at rest, the hover wash under a pointer, a 32px
+   squared tile for the icon (in the accent for files and the terminal, neutral for the rest), the name, one quiet line,
+   the shortcut as small key caps. "New terminal" is a box with a full-size button over it (DSH's), which takes the same
+   corner and stays clear, and its own variant menu (a small chevron) is left as it is; "More tools" is the menu button
+   straight under the page. */
+[data-sidebar-right-guide] {
+  gap: var(--vesta-space-8);
+}
+
+/* The compass over them: a watermark in the theme's warm grey (DSH's is blue-grey on Light). */
+[data-sidebar-right-guide] > span[aria-hidden='true']:first-child {
+  color: var(--vesta-label-4);
+  opacity: 0.4;
+}
+
+[data-sidebar-right-guide] :is(button[data-sidebar-right-guide-entry], div[data-sidebar-right-guide-entry], [data-sidebar-right-guide] > span > button[aria-haspopup='menu']) {
+  gap: var(--vesta-space-12);
+  min-height: calc(var(--vesta-h-28) * 2);
+  padding: var(--vesta-space-8) var(--vesta-space-12);
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: transparent;
+  box-shadow: none;
+  color: var(--vesta-label-1);
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+[data-sidebar-right-guide] div[data-sidebar-right-guide-entry] > button:first-child {
+  border-radius: var(--vesta-radius-md);
+  background: transparent;
+}
+
+@media (hover: hover) {
+  [data-sidebar-right-guide] :is(button[data-sidebar-right-guide-entry], div[data-sidebar-right-guide-entry], [data-sidebar-right-guide] > span > button[aria-haspopup='menu']):hover {
+    background: var(--vesta-hover);
+  }
+}
+
+[data-sidebar-right-guide] :is(button[data-sidebar-right-guide-entry], div[data-sidebar-right-guide-entry], [data-sidebar-right-guide] > span > button[aria-haspopup='menu']):is(:active, [aria-expanded='true']) {
+  background: var(--vesta-pressed);
+}
+
+[data-sidebar-right-guide] :is(button[data-sidebar-right-guide-entry], div[data-sidebar-right-guide-entry], [data-sidebar-right-guide] > span > button[aria-haspopup='menu']) > span:first-of-type {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--vesta-space-32);
+  height: var(--vesta-space-32);
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+  color: var(--vesta-label-2);
+}
+
+/* (The doubled attribute outweighs the rule above, whose :is() counts the More card's longer selector.) */
+[data-sidebar-right-guide] :is(button, div)[data-sidebar-right-guide-entry][data-sidebar-right-guide-entry]:is([data-sidebar-right-guide-entry='files'], [data-sidebar-right-guide-entry='terminal']) > span:first-of-type {
+  background: var(--vesta-accent-soft);
+  color: var(--vesta-accent-ink);
+}
+
+[data-sidebar-right-guide] :is(button[data-sidebar-right-guide-entry], div[data-sidebar-right-guide-entry], [data-sidebar-right-guide] > span > button[aria-haspopup='menu']) > span:first-of-type svg {
+  width: var(--vesta-icon-20);
+  height: var(--vesta-icon-20);
+}
+
+/* The name, then the line: quiet, one line, cut short when long. */
+[data-sidebar-right-guide] [data-sidebar-right-guide-entry] > span:nth-of-type(2),
+[data-sidebar-right-guide] > span > button[aria-haspopup='menu'] > span:nth-of-type(2) {
+  gap: 0;
+}
+
+[data-sidebar-right-guide] [data-sidebar-right-guide-entry] > span:nth-of-type(2) > span:first-child,
+[data-sidebar-right-guide] > span > button[aria-haspopup='menu'] > span:nth-of-type(2) > span {
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+  font-weight: var(--vesta-fw-medium);
+}
+
+[data-sidebar-right-guide] [data-sidebar-right-guide-entry='terminal'] > span:nth-of-type(2) > span:first-child > span {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+[data-sidebar-right-guide] [data-sidebar-right-guide-entry] > span:nth-of-type(2) > span:last-child:not(:first-child) {
+  overflow: hidden;
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-sidebar-right-guide] [data-sidebar-right-guide-entry] > span:last-of-type:has(> kbd) {
+  padding: var(--vesta-space-2) var(--vesta-space-6);
+  border-radius: var(--vesta-radius-xs);
+  background: var(--vesta-surface);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-2);
+}
+
+/* On a touch screen New terminal's own menu (which shell) is a full target at the row's end. DSH's 20px chevron beside
+   the name sat in the middle of a phone's row, where a tap meant for the terminal opened the menu instead. */
+@media (pointer: coarse) {
+  [data-sidebar-right-guide] [data-sidebar-right-guide-entry='terminal'] > span:nth-of-type(2) > span:first-child > :has(> button[aria-haspopup='menu']) {
+    position: absolute;
+    top: 50%;
+    right: calc(-1 * var(--vesta-space-8));
+    translate: 0 -50%;
+  }
+
+  [data-sidebar-right-guide] [data-sidebar-right-guide-entry='terminal'] > span:nth-of-type(2) > span:first-child button[aria-haspopup='menu'] {
+    width: var(--vesta-target);
+    height: var(--vesta-target);
+    border-radius: var(--vesta-radius-md);
+  }
+
+  [data-sidebar-right-guide] [data-sidebar-right-guide-entry='terminal'] > span:nth-of-type(2) {
+    padding-right: var(--vesta-target);
+  }
+}
+
+/* Key caps are for a keyboard: on a touch screen the line takes their room. */
+@media (hover: none) and (pointer: coarse) {
+  [data-sidebar-right-guide] [data-sidebar-right-guide-entry] > span:last-of-type:has(> kbd) {
+    display: none;
+  }
+}
+
+/* ── 5. What every tab shares ──────────────────────────────────────────────────────────────────────────────────── */
+
+/* The tools row under the tab bar: the folder's or the file's path, then the controls; the Browser's address. 44px with
+   a hairline under it, the same row as the terminal's status line. */
+[data-sidebar-right-session] :is([data-files-page], [data-textpreview-state]) > [class*='_header'],
+[data-sidebar-right-session] form[class*='_toolbar']:has(> [class*='_addressBox']) {
+  box-sizing: border-box;
+  height: var(--vesta-h-44);
+  gap: var(--panel-tool-gap);
+  padding: 0 var(--vesta-space-8) 0 var(--vesta-space-16);
+  border-bottom: 0;
+  box-shadow: var(--panel-edge);
+}
+
+[data-sidebar-right-session] form[class*='_toolbar']:has(> [class*='_addressBox']) {
+  padding-left: var(--vesta-space-8);
+}
+
+/* The path: DSH cuts it at its start, so the name stays whole. */
+[data-sidebar-right-session] [data-path-label] {
+  margin-right: var(--vesta-space-4);
+  border-radius: var(--vesta-radius-xs);
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+[data-sidebar-right-session] [data-path-label] [class*='_name'] {
+  color: var(--vesta-label-1);
+  font-weight: var(--vesta-fw-medium);
+}
+
+/* The quiet icon buttons: the kit's small ones (28px with a 16px glyph; 36 and 20 on touch, answering over 44). The
+   Browser's form is in :where() so it adds no weight: the viewer's button below must still outweigh these. */
+[data-sidebar-right-session] :is([data-files-page], [data-files-navigator], [data-textpreview-state], :where(form:has(> [class*='_addressBox']))) button[class*='_tool'] {
+  position: relative;
+  box-sizing: border-box;
+  width: var(--panel-tool);
+  height: var(--panel-tool);
+  padding: 0;
+  border-radius: var(--panel-corner);
+  corner-shape: var(--dsw-corner-shape, round);
+  color: var(--vesta-label-2);
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), color var(--vesta-dur-fast) var(--vesta-ease-standard), scale var(--vesta-dur-press) var(--vesta-ease-standard);
+}
+
+[data-sidebar-right-session] :is([data-files-page], [data-files-navigator], [data-textpreview-state], :where(form:has(> [class*='_addressBox']))) button[class*='_tool'] svg {
+  width: var(--panel-tool-icon);
+  height: var(--panel-tool-icon);
+}
+
+@media (hover: hover) {
+  [data-sidebar-right-session] :is([data-files-page], [data-files-navigator], [data-textpreview-state], :where(form:has(> [class*='_addressBox']))) button[class*='_tool']:hover:not(:disabled) {
+    background-color: var(--vesta-hover);
+    color: var(--vesta-label-1);
+  }
+}
+
+[data-sidebar-right-session] :is([data-files-page], [data-files-navigator], [data-textpreview-state], :where(form:has(> [class*='_addressBox']))) button[class*='_tool']:is(:active, [aria-expanded='true'], [data-files-show-hidden][aria-pressed='true']):not(:disabled) {
+  background-color: var(--vesta-pressed);
+  color: var(--vesta-label-1);
+}
+
+[data-sidebar-right-session] :is([data-files-page], [data-files-navigator], [data-textpreview-state], :where(form:has(> [class*='_addressBox']))) button[class*='_tool']:active:not(:disabled) {
+  scale: var(--vesta-press-scale);
+}
+
+[data-sidebar-right-session] :is([data-files-page], [data-files-navigator], [data-textpreview-state], :where(form:has(> [class*='_addressBox']))) button[class*='_tool']:disabled {
+  opacity: var(--vesta-disabled-opacity);
+}
+
+@media (pointer: coarse) {
+  [data-sidebar-right-session] :is([data-files-page], [data-files-navigator], [data-textpreview-state], :where(form:has(> [class*='_addressBox']))) button[class*='_tool']::after {
+    content: '';
+    position: absolute;
+    inset: calc((var(--panel-tool) - var(--vesta-target)) / 2);
+  }
+}
+
+/* The viewer's name ("Markdown", "Code"): a word that opens a menu, so it is a filled control, not bare text. */
+[data-sidebar-right-session] [data-textpreview-state] button[data-document-viewer-menu] {
+  width: auto;
+  padding: 0 var(--vesta-space-12);
+  background-color: var(--vesta-fill);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+}
+
+@media (hover: hover) {
+  [data-sidebar-right-session] [data-textpreview-state] button[data-document-viewer-menu]:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--vesta-fill));
+  }
+}
+
+[data-sidebar-right-session] [data-textpreview-state] button[data-document-viewer-menu]:is(:active, [aria-expanded='true']):not(:disabled) {
+  background-color: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--vesta-fill));
+}
+
+/* Buttons with words (Open in an app, Try again, Reload now, Load more, Restore): the kit's secondary, filled with the
+   finish, never a faint outline; 28px (36 on touch), and 36 (44) for an empty state's one action. */
+[data-sidebar-right-session] [data-open-target],
+[data-sidebar-right-session] [data-textpreview-state] :is(button[data-textpreview-reload-now], button[data-textpreview-retry], button[data-textpreview-more], [role='alert'] > button),
+[data-sidebar-right-session] [data-files-navigator] [class*='_searchRetry'],
+[data-sidebar-right-session] form[class*='_toolbar'] ~ [class*='_content'] [class*='_restore'] > button {
+  box-sizing: border-box;
+  flex: none;
+  height: var(--panel-tool);
+  border: 0;
+  border-radius: var(--panel-corner);
+  corner-shape: var(--dsw-corner-shape, round);
+  background-color: var(--vesta-fill);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-1);
+  font-family: var(--dsw-font-family, inherit);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  letter-spacing: var(--vesta-tr-subhead);
+  white-space: nowrap;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), scale var(--vesta-dur-press) var(--vesta-ease-standard);
+}
+
+[data-sidebar-right-session] [data-textpreview-state] :is(button[data-textpreview-reload-now], button[data-textpreview-retry], button[data-textpreview-more], [role='alert'] > button),
+[data-sidebar-right-session] [data-files-navigator] [class*='_searchRetry'] {
+  padding: 0 var(--vesta-space-12);
+}
+
+@media (hover: hover) {
+  [data-sidebar-right-session] [data-textpreview-state] :is(button[data-textpreview-reload-now], button[data-textpreview-retry], button[data-textpreview-more], [role='alert'] > button):hover:not(:disabled),
+  [data-sidebar-right-session] [data-files-navigator] [class*='_searchRetry']:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--vesta-fill));
+  }
+}
+
+[data-sidebar-right-session] [data-textpreview-state] :is(button[data-textpreview-reload-now], button[data-textpreview-retry], button[data-textpreview-more], [role='alert'] > button):active:not(:disabled),
+[data-sidebar-right-session] [data-files-navigator] [class*='_searchRetry']:active:not(:disabled) {
+  background-color: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--vesta-fill));
+  scale: var(--vesta-press-scale);
+}
+
+/* The empty state's one action. */
+[data-sidebar-right-session] [data-textpreview-state] [class*='_empty'] > button,
+[data-sidebar-right-session] [data-textpreview-state] [class*='_status'][role='alert'] > button,
+[data-sidebar-right-session] [data-open-target][data-size='large'],
+[data-sidebar-right-session] form[class*='_toolbar'] ~ [class*='_content'] [class*='_restore'] > button {
+  height: var(--vesta-h-36);
+  padding: 0 var(--vesta-space-16);
+  border-radius: var(--vesta-radius-md);
+}
+
+/* Open in an app: one control in two halves, a hairline between them. */
+[data-sidebar-right-session] [data-open-target][data-open-target] {
+  overflow: visible;
+  padding: 0;
+}
+
+/* The halves carry the corners themselves, so nothing clips their rings or their touch area. */
+[data-sidebar-right-session] [data-open-target] > button:first-child {
+  border-radius: var(--panel-corner) 0 0 var(--panel-corner);
+  corner-shape: var(--dsw-corner-shape, round);
+}
+
+[data-sidebar-right-session] [data-open-target] > button:last-child {
+  border-radius: 0 var(--panel-corner) var(--panel-corner) 0;
+  corner-shape: var(--dsw-corner-shape, round);
+}
+
+[data-sidebar-right-session] [data-open-target] > button {
+  position: relative;
+  gap: var(--vesta-space-8);
+  padding: 0 var(--vesta-space-8);
+  border: 0;
+  color: var(--vesta-label-1);
+  font: inherit;
+}
+
+[data-sidebar-right-session] [data-open-target][data-size='large'] > button {
+  padding: 0 var(--vesta-space-12);
+}
+
+[data-sidebar-right-session] [data-open-target] > button[aria-haspopup='menu'] {
+  padding-inline: var(--vesta-space-6);
+  box-shadow: inset var(--vesta-hairline) 0 0 var(--vesta-separator);
+  color: var(--vesta-label-2);
+}
+
+[data-sidebar-right-session] [data-open-target] > button > img {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+}
+
+[data-sidebar-right-session] [data-open-target] > button > svg {
+  width: var(--vesta-icon-12);
+  height: var(--vesta-icon-12);
+}
+
+@media (hover: hover) {
+  [data-sidebar-right-session] [data-open-target] > button:hover:not(:disabled) {
+    background: var(--vesta-hover);
+  }
+}
+
+[data-sidebar-right-session] [data-open-target] > button:is(:active, [aria-expanded='true']):not(:disabled) {
+  background: var(--vesta-pressed);
+}
+
+/* The halves touch, so each ring is drawn inside its half. */
+[data-sidebar-right-session] [data-open-target] > button:focus-visible {
+  background: none;
+  outline-offset: calc(-1 * var(--vesta-focus-width));
+}
+
+@media (pointer: coarse) {
+  [data-sidebar-right-session] [data-open-target] > button {
+    min-width: var(--vesta-h-36);
+  }
+
+  [data-sidebar-right-session] [data-textpreview-state] :is(button[data-textpreview-reload-now], button[data-textpreview-retry], button[data-textpreview-more]) {
+    position: relative;
+  }
+
+  [data-sidebar-right-session] :is([data-open-target] > button, [data-textpreview-state] :is(button[data-textpreview-reload-now], button[data-textpreview-retry], button[data-textpreview-more]))::after {
+    content: '';
+    position: absolute;
+    inset: calc((var(--vesta-h-36) - var(--vesta-target)) / 2) 0;
+  }
+
+  [data-sidebar-right-session] [data-textpreview-state] [class*='_empty'] > button,
+  [data-sidebar-right-session] [data-textpreview-state] [class*='_status'][role='alert'] > button,
+  [data-sidebar-right-session] [data-open-target][data-size='large'],
+  [data-sidebar-right-session] form[class*='_toolbar'] ~ [class*='_content'] [class*='_restore'] > button {
+    height: var(--vesta-h-44);
+  }
+}
+
+/* Notices over a tab's contents (the file changed, the file has gone, the page could not open, the sandbox is off): one
+   line of label 1 on the wash of what it says, never coloured text to read; a plain change has no wash. */
+[data-sidebar-right-session] :is([data-textpreview-changed], [data-textpreview-meta-failed]),
+[data-sidebar-right-session] form[class*='_toolbar'] ~ :is([class*='_failure'], [class*='_sandboxWarning']),
+[data-sidebar-right-session] [data-excel-unsupported-notice] {
+  box-sizing: border-box;
+  min-height: var(--vesta-h-44);
+  padding: var(--vesta-space-12) var(--vesta-space-16);
+  border: 0;
+  background: transparent;
+  box-shadow: var(--panel-edge);
+  color: var(--vesta-label-1);
+  font: var(--vesta-fw-regular) var(--vesta-fs-chrome) / var(--vesta-lh-chrome) var(--dsw-font-family, inherit);
+  text-wrap: pretty;
+}
+
+[data-sidebar-right-session] :is([data-textpreview-changed], [data-textpreview-meta-failed]) {
+  gap: var(--vesta-space-12);
+  padding-block: var(--vesta-space-4);
+  padding-right: var(--vesta-space-8);
+}
+
+[data-sidebar-right-session] :is([data-textpreview-changed], [data-textpreview-meta-failed]) > span {
+  flex: 1;
+  min-width: 0;
+}
+
+[data-sidebar-right-session] [data-textpreview-meta-failed],
+[data-sidebar-right-session] form[class*='_toolbar'] ~ [class*='_failure'] {
+  background: var(--vesta-error-soft);
+}
+
+[data-sidebar-right-session] form[class*='_toolbar'] ~ [class*='_sandboxWarning'],
+[data-sidebar-right-session] [data-excel-unsupported-notice] {
+  background: var(--vesta-warn-soft);
+}
+
+[data-sidebar-right-session] [data-excel-unsupported-notice] > svg {
+  color: var(--vesta-warn);
+}
+
+/* ── 6. Files ──────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* The search field: the field family (the raised fill, the finish; the accent hairline and its glow while it has the
+   caret). The browser's own ring round the bare input inside it goes: the field already shows the focus. */
+[data-sidebar-right-session] [data-files-navigator] {
+  --files-search-bar-height: calc(var(--panel-field) + var(--vesta-space-12));
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+  background: var(--vesta-canvas);
+}
+
+[data-sidebar-right-session] [data-files-navigator] [class*='_searchBar'] {
+  padding: var(--vesta-space-8) var(--vesta-space-8) var(--vesta-space-4);
+}
+
+[data-sidebar-right-session] [data-files-navigator] [class*='_searchField'] {
+  gap: 0;
+  padding: 0 var(--vesta-space-2);
+  border: 0;
+  border-radius: var(--panel-corner);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-raised);
+  box-shadow: var(--vesta-finish);
+}
+
+[data-sidebar-right-session] [data-files-navigator] [class*='_searchField']:has(> input:focus) {
+  box-shadow: var(--vesta-field-focus);
+}
+
+[data-sidebar-right-session] [data-files-navigator] input[data-files-search] {
+  padding: 0 var(--vesta-space-4);
+  color: var(--vesta-label-1);
+}
+
+/* The input fills its field, so a tap anywhere in the field puts the caret there. */
+[data-sidebar-right-session] [data-files-navigator] :is([class*='_searchField'], [class*='_addRule']) > input {
+  align-self: stretch;
+}
+
+[data-sidebar-right-session] :is([data-files-navigator] input:not([type='checkbox']), form [class*='_address']) {
+  caret-color: var(--vesta-accent-ink);
+}
+
+[data-sidebar-right-session] [data-files-navigator] input:not([type='checkbox']):focus-visible {
+  outline: none;
+}
+
+[data-sidebar-right-session] [data-files-navigator] input::placeholder {
+  color: var(--vesta-label-3);
+  opacity: 1;
+}
+
+/* Results: the count, then the matches. */
+[data-sidebar-right-session] [data-files-navigator] [data-files-search-status]:not(:empty) {
+  min-height: var(--vesta-space-24);
+  padding: var(--vesta-space-4) var(--vesta-space-16) 0;
+  color: var(--vesta-label-3);
+  font: var(--vesta-fw-caption) var(--vesta-fs-caption) / var(--vesta-lh-caption) var(--dsw-font-family, inherit);
+  letter-spacing: var(--vesta-tr-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-sidebar-right-session] [data-files-entry] mark {
+  border-radius: var(--vesta-radius-xs);
+  background: var(--vesta-text-selection);
+  color: inherit;
+}
+
+/* The tree: rows of one height, an icon then the name 8px on; a level steps in 20px. */
+[data-sidebar-right-session] [data-files-body] {
+  padding: var(--vesta-space-8) var(--vesta-space-6) var(--vesta-space-8) var(--vesta-space-8);
+}
+
+[data-sidebar-right-session] [data-files-entry] > ul {
+  padding-left: var(--vesta-space-20);
+}
+
+[data-sidebar-right-session] [data-files-entry] > div {
+  border-radius: var(--panel-corner);
+  corner-shape: var(--dsw-corner-shape, round);
+}
+
+[data-sidebar-right-session] [data-files-entry] > div > :is(button, span) {
+  box-sizing: border-box;
+  min-height: var(--panel-row);
+  gap: var(--vesta-space-8);
+  padding: 0 var(--vesta-space-8);
+  border-radius: var(--panel-corner);
+  corner-shape: var(--dsw-corner-shape, round);
+}
+
+[data-sidebar-right-session] [data-files-entry] > div > button:focus-visible {
+  outline-offset: calc(-1 * var(--vesta-focus-width));
+}
+
+[data-sidebar-right-session] [data-files-entry='directory'] > div > button > svg {
+  color: var(--vesta-label-3);
+}
+
+@media (hover: hover) {
+  [data-sidebar-right-session] [data-files-entry] > div:has(> button):hover {
+    background: var(--vesta-hover);
+  }
+}
+
+[data-sidebar-right-session] [data-files-entry] > div:has(> button:active) {
+  background: var(--vesta-pressed);
+}
+
+/* The open file: the raised, edged row with a semibold name, as the open chat in the chat list. */
+[data-sidebar-right-session] [data-files-entry] > div:has(> button[aria-current]) {
+  background: var(--vesta-selected);
+  box-shadow: var(--vesta-finish);
+  font-weight: var(--vesta-fw-semibold);
+}
+
+/* A dot file, then something no viewer opens: quieter in steps, both readable. */
+[data-sidebar-right-session] [data-files-entry] > div > [class*='_hidden'] {
+  color: var(--vesta-label-2);
+}
+
+[data-sidebar-right-session] [data-files-entry] > div > [aria-disabled='true'] {
+  color: var(--vesta-label-3);
+}
+
+/* Lines in the tree's place: an empty folder, loading, no matches, a failure. They start under the names. */
+[data-sidebar-right-session] [data-files-body] :is([data-files-row], [class*='_note']) {
+  box-sizing: border-box;
+  min-height: var(--panel-row);
+  padding: 0 var(--vesta-space-8);
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--panel-row);
+}
+
+[data-sidebar-right-session] [data-files-body] [class*='_infoButton'] {
+  width: var(--vesta-h-28);
+  height: var(--vesta-h-28);
+  margin: 0;
+  color: var(--vesta-label-3);
+}
+
+[data-sidebar-right-session] [data-files-state='no-workspace'] {
+  align-items: center;
+  padding: var(--vesta-space-24);
+  text-align: center;
+}
+
+[data-sidebar-right-session] [data-files-state='no-workspace'] > p {
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+}
+
+/* Beside a preview the tree is a raised card with the finish and the float shadow. */
+@media (width >= 768px) {
+  [data-sidebar-right-session] [data-files-navigator]:is([data-files-navigator-mode='push'], [data-files-navigator-mode='overlay']) {
+    border-radius: var(--vesta-radius-md);
+    corner-shape: var(--dsw-corner-shape, round);
+    background: var(--vesta-surface);
+    box-shadow: var(--vesta-finish), var(--vesta-shadow-float);
+  }
+}
+
+/* The search settings: a raised sheet over the tree; hairlines between its rules. */
+[data-sidebar-right-session] [data-files-navigator] > section[class*='_settings'] {
+  padding: var(--vesta-space-8) var(--vesta-space-4) var(--vesta-space-4) var(--vesta-space-12);
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-raised);
+  box-shadow: var(--vesta-finish), var(--vesta-shadow-menu);
+}
+
+[data-sidebar-right-session] [data-files-navigator] [class*='_settingsTitle'] {
+  font-weight: var(--vesta-fw-semibold);
+}
+
+[data-sidebar-right-session] [data-files-navigator] :is([class*='_settingsDescription'], [class*='_settingsError']) {
+  margin-bottom: var(--vesta-space-8);
+  color: var(--vesta-label-2);
+  font: var(--vesta-fw-caption) var(--vesta-fs-caption) / var(--vesta-lh-caption) var(--dsw-font-family, inherit);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+[data-sidebar-right-session] [data-files-navigator] [class*='_settingsError'] {
+  padding: var(--vesta-space-4) var(--vesta-space-8);
+  border-radius: var(--vesta-radius-sm);
+  background: var(--vesta-error-soft);
+  color: var(--vesta-label-1);
+}
+
+[data-sidebar-right-session] [data-files-navigator] section[class*='_settings'] [class*='_rule']:is(div, li):not([class*='_addRule']) {
+  min-height: var(--vesta-h-36);
+  gap: var(--vesta-space-8);
+  padding-left: 0;
+  border-top: 0;
+  box-shadow: inset 0 var(--vesta-hairline) 0 var(--vesta-separator);
+}
+
+[data-sidebar-right-session] [data-files-navigator] section[class*='_settings'] [class*='_ruleLabel'] {
+  gap: var(--vesta-space-8);
+}
+
+[data-sidebar-right-session] [data-files-navigator] section[class*='_settings'] input[type='checkbox'] {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+  margin: 0;
+  accent-color: var(--vesta-accent);
+}
+
+/* Adding a rule: the row is the field, so the row shows the focus. */
+[data-sidebar-right-session] [data-files-navigator] section[class*='_settings'] [class*='_addRule'] {
+  min-height: var(--panel-field);
+  gap: var(--vesta-space-8);
+  border: 0;
+  margin: 0 var(--vesta-space-8) var(--vesta-space-8) 0;
+  padding: 0 var(--vesta-space-8);
+  border-radius: var(--panel-corner);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-surface);
+  box-shadow: var(--vesta-finish);
+}
+
+[data-sidebar-right-session] [data-files-navigator] section[class*='_settings'] [class*='_addRule']:focus-within {
+  box-shadow: var(--vesta-field-focus);
+}
+
+@media (pointer: coarse) {
+  [data-sidebar-right-session] [data-files-navigator] section[class*='_settings'] [class*='_rule']:is(div, li):not([class*='_addRule']) {
+    min-height: var(--vesta-h-44);
+  }
+}
+
+/* ── 7. The document preview ───────────────────────────────────────────────────────────────────────────────────── */
+
+/* Text and code read on the code ground, as a code block in the chat does, in the mono at its size (13/20). */
+[data-sidebar-right-session] [data-textpreview-body]:has([data-code-preview], [data-textpreview-plain]) {
+  background: var(--dsw-alias-markdown-code-block, var(--vesta-sidebar));
+}
+
+[data-sidebar-right-session] [data-textpreview-plain] {
+  padding: var(--vesta-space-12) 0;
+}
+
+[data-sidebar-right-session] [data-textpreview-plain] pre {
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-space-20);
+}
+
+[data-sidebar-right-session] [data-textpreview-plain] [data-textpreview-line] {
+  padding: 0 var(--vesta-space-16);
+}
+
+/* Code: the language in the caption type and Copy on one 36px row, as a code block's header. */
+[data-sidebar-right-session] [data-code-preview] > * {
+  --dsl-code-block-banner-background-color: transparent;
+}
+
+[data-sidebar-right-session] [data-code-preview] :has(> [data-code-block-banner]) {
+  background: transparent;
+}
+
+[data-sidebar-right-session] [data-textpreview-state] [data-code-block-banner] {
+  box-sizing: border-box;
+  min-height: var(--vesta-h-36);
+  padding: var(--vesta-space-4) var(--vesta-space-8) var(--vesta-space-4) var(--vesta-space-16);
+  color: var(--vesta-label-3);
+  font: var(--vesta-fw-caption) var(--vesta-fs-caption) / var(--vesta-lh-caption) var(--dsw-font-family, inherit);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+[data-sidebar-right-session] [data-textpreview-state] [data-code-block-banner] > :first-child,
+[data-sidebar-right-session] [data-textpreview-state] [data-code-block-banner] > :first-child > :first-child {
+  color: var(--vesta-label-3);
+  font: inherit;
+}
+
+[data-sidebar-right-session] [data-textpreview-state] [data-code-block-banner] button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--vesta-h-28);
+  height: var(--vesta-h-28);
+  padding: 0;
+  border: 0;
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: transparent;
+  color: var(--vesta-label-3);
+}
+
+[data-sidebar-right-session] [data-textpreview-state] [data-code-block-banner] button svg {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+}
+
+@media (hover: hover) {
+  [data-sidebar-right-session] [data-textpreview-state] [data-code-block-banner] button:hover {
+    background: var(--vesta-hover);
+    color: var(--vesta-label-1);
+  }
+}
+
+@media (pointer: coarse) {
+  [data-sidebar-right-session] [data-textpreview-state] [data-code-block-banner] button::after {
+    content: '';
+    position: absolute;
+    inset: calc((var(--vesta-h-28) - var(--vesta-target)) / 2);
+  }
+}
+
+[data-sidebar-right-session] [data-textpreview-state] .md-code-block :where(pre) {
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-space-20);
+}
+
+[data-sidebar-right-session] [data-code-preview] .md-code-block :where(pre) {
+  padding: 0 var(--vesta-space-16) var(--vesta-space-16);
+}
+
+/* Markdown: the text on the conversation's column, centred once the panel is wider than it; its code and its front
+   matter are the chat's panels (one ground, one finish, one corner). */
+[data-sidebar-right-session] [data-document-markdown] {
+  box-sizing: border-box;
+  max-width: calc(var(--vesta-column) + var(--vesta-space-32));
+  margin-inline: auto;
+  padding: var(--vesta-space-16) var(--vesta-space-16) var(--vesta-space-32);
+}
+
+[data-sidebar-right-session] [data-document-frontmatter]:not(:empty) {
+  padding: var(--vesta-space-12) var(--vesta-space-16);
+  border: 0;
+  border-radius: var(--vesta-radius-lg);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-surface);
+  box-shadow: var(--vesta-finish);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-space-20);
+}
+
+[data-sidebar-right-session] [data-document-frontmatter] dt {
+  color: var(--vesta-label-3);
+}
+
+[data-sidebar-right-session] [data-document-markdown] .md-code-block {
+  border-radius: var(--vesta-radius-lg);
+  corner-shape: round;
+}
+
+[data-sidebar-right-session] [data-document-markdown] .md-code-block::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  border-radius: inherit;
+  corner-shape: round;
+  box-shadow: var(--vesta-finish);
+  pointer-events: none;
+}
+
+[data-sidebar-right-session] [data-document-markdown] .md-code-block :has(> [data-code-block-banner]) {
+  background: var(--dsw-alias-markdown-code-block, var(--vesta-sidebar));
+}
+
+[data-sidebar-right-session] [data-document-markdown] .md-code-block :where(pre) {
+  padding: 0 var(--vesta-space-16) var(--vesta-space-16);
+}
+
+[data-sidebar-right-session] [data-document-markdown] .md-code-block [data-code-block-banner] {
+  padding-right: var(--vesta-space-4);
+  background: transparent;
+}
+
+[data-sidebar-right-session] [data-document-markdown] table {
+  font-variant-numeric: tabular-nums;
+}
+
+[data-sidebar-right-session] [data-document-markdown] :is(th, td) {
+  border-color: var(--vesta-separator);
+}
+
+/* An image and a PDF's pages lie on the well; a page keeps its own paper. Both leave room under the last line for the
+   zoom bar, so it never covers what is being read. */
+[data-sidebar-right-session] [data-textpreview-body]:has([data-pdf-preview]),
+[data-sidebar-right-session] [data-pdf-preview] {
+  background: var(--vesta-sidebar);
+}
+
+[data-sidebar-right-session] [data-pdf-preview] {
+  padding: var(--vesta-space-12) var(--vesta-space-12) var(--vesta-space-64);
+}
+
+[data-sidebar-right-session] [data-pdf-page] [data-document-zoom-surface] {
+  box-shadow: 0 0 0 var(--vesta-hairline) var(--vesta-float-edge);
+}
+
+[data-sidebar-right-session] [data-image-preview] {
+  padding: var(--vesta-space-12) var(--vesta-space-12) var(--vesta-space-64);
+}
+
+[data-sidebar-right-session] [data-image-preview] img {
+  border-radius: var(--vesta-radius-sm);
+}
+
+/* The zoom bar: always there (DSH slid it in under the pointer), the raised surface with the finish and the float
+   shadow, the kit's small buttons. */
+[data-sidebar-right-session] [data-document-zoom-controls] {
+  bottom: var(--vesta-space-12);
+  gap: var(--vesta-space-4);
+  padding: var(--vesta-space-4);
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-raised);
+  box-shadow: var(--vesta-finish), var(--vesta-shadow-float);
+  color: var(--vesta-label-1);
+  font-family: var(--dsw-font-family, inherit);
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+  transition: none;
+  white-space: nowrap;
+}
+
+[data-sidebar-right-session] [data-document-zoom-controls] button {
+  position: relative;
+  min-width: var(--panel-tool);
+  height: var(--panel-tool);
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  color: var(--vesta-label-1);
+  font-family: inherit;
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+}
+
+[data-sidebar-right-session] [data-document-zoom-controls] button[aria-expanded] {
+  min-width: var(--vesta-space-64);
+  padding: 0 var(--vesta-space-8);
+  gap: var(--vesta-space-4);
+}
+
+[data-sidebar-right-session] [data-document-zoom-controls] button:disabled {
+  opacity: var(--vesta-disabled-opacity);
+}
+
+@media (pointer: coarse) {
+  [data-sidebar-right-session] [data-document-zoom-controls] button::after {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--vesta-space-4)) calc(-1 * var(--vesta-space-2));
+  }
+}
+
+/* Loading, nothing to show, and what went wrong: one centred column in the interface type (DSH left some of them in the
+   mono, at the top left), the line in the secondary ink. */
+[data-sidebar-right-session] [data-textpreview-state] :is([data-document-loading]:not(button *), [class*='_empty'], [class*='_status'][role='alert']) {
+  color: var(--vesta-label-2);
+  font-family: var(--dsw-font-family, inherit);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+}
+
+[data-sidebar-right-session] [data-textpreview-state] [data-textpreview-body] [class*='_status'][role='alert'] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vesta-space-16);
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: var(--vesta-space-24);
+  text-align: center;
+  text-wrap: balance;
+  white-space: normal;
+}
+
+[data-sidebar-right-session] [data-image-preview]:has([role='alert']) {
+  height: 100%;
+}
+
+/* One page of a PDF that failed sits among the others. */
+[data-sidebar-right-session] [data-textpreview-state] [data-textpreview-body] [data-pdf-page] [class*='_status'][role='alert'] {
+  height: auto;
+}
+
+[data-sidebar-right-session] [data-textpreview-state] [class*='_empty'] {
+  padding: 0 var(--vesta-space-24);
+}
+
+[data-sidebar-right-session] [data-textpreview-state] [class*='_statusLine'] {
+  gap: var(--vesta-space-12);
+  padding: var(--vesta-space-8) var(--vesta-space-16);
+  color: var(--vesta-label-2);
+  font-family: var(--dsw-font-family, inherit);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+}
+
+[data-sidebar-right-session] [data-textpreview-state] button[data-textpreview-more] {
+  margin: var(--vesta-space-8) var(--vesta-space-16) var(--vesta-space-16);
+}
+
+/* ── 8. The Browser ────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* The address: the field family at the row's size; focused, the accent hairline and its glow, with no second ring. */
+[data-sidebar-right-session] form [class*='_addressBox'] {
+  margin-inline: var(--vesta-space-4);
+}
+
+[data-sidebar-right-session] form [class*='_addressBox'] > input {
+  height: var(--vesta-h-32);
+  padding: 0 var(--vesta-space-32) 0 var(--vesta-space-12);
+  border: 0;
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-raised);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-1);
+  font: var(--vesta-fw-regular) var(--vesta-fs-subhead) / var(--vesta-space-20) var(--dsw-font-family, inherit);
+  text-overflow: ellipsis;
+}
+
+[data-sidebar-right-session] form [class*='_addressBox'] > input::placeholder {
+  color: var(--vesta-label-3);
+  opacity: 1;
+}
+
+[data-sidebar-right-session] form [class*='_addressBox'] > input:is(:focus, :focus-visible) {
+  outline: none;
+  box-shadow: var(--vesta-field-focus);
+}
+
+/* A page that moved on by itself: its address is not known. */
+[data-sidebar-right-session] form [class*='_addressBox'] > input[class*='_addressUnknown']:not(:focus) {
+  color: var(--vesta-label-3);
+}
+
+[data-sidebar-right-session] form [class*='_addressBox'] > [class*='_addressChanged'] {
+  top: var(--vesta-space-8);
+  right: var(--vesta-space-12);
+  background: var(--vesta-raised);
+  color: var(--vesta-label-3);
+  font: var(--vesta-fw-caption) var(--vesta-fs-caption) / var(--vesta-lh-caption) var(--dsw-font-family, inherit);
+}
+
+/* Go, inside the field while it is being typed in. */
+[data-sidebar-right-session] form [class*='_addressBox'] > button[class*='_addressGo'] {
+  position: absolute;
+  top: var(--vesta-space-2);
+  right: var(--vesta-space-2);
+  width: var(--vesta-h-28);
+  height: var(--vesta-h-28);
+  border-radius: var(--vesta-radius-sm);
+}
+
+/* The sandbox switched off is a risk the person took, so it wears the warning, not an error. */
+[data-sidebar-right-session] form button[class*='_sandboxOff'][aria-pressed='true']:not(:disabled) {
+  background-color: var(--vesta-warn-soft);
+  color: var(--vesta-warn);
+}
+
+@media (pointer: coarse) {
+  [data-sidebar-right-session] form [class*='_addressBox'] > input {
+    height: var(--vesta-h-36);
+    padding-left: var(--vesta-space-8);
+    border-radius: var(--vesta-radius-md);
+    font-size: max(16px, var(--vesta-fs-callout));
+  }
+
+  [data-sidebar-right-session] form[class*='_toolbar']:has(> [class*='_addressBox']) {
+    --panel-tool-gap: var(--vesta-space-4);
+  }
+
+  [data-sidebar-right-session] form [class*='_addressBox'] > button[class*='_addressGo'] {
+    top: 0;
+    width: var(--vesta-h-32);
+    height: var(--vesta-h-36);
+  }
+}
+
+/* Nothing open yet, opening, and the page from last time. */
+[data-sidebar-right-session] form[class*='_toolbar'] ~ [class*='_content'] [class*='_start'] {
+  color: var(--vesta-label-2);
+  font: var(--vesta-fw-regular) var(--vesta-fs-chrome) / var(--vesta-lh-chrome) var(--dsw-font-family, inherit);
+}
+
+[data-sidebar-right-session] form[class*='_toolbar'] ~ [class*='_content'] > [class*='_restore'] {
+  gap: var(--vesta-space-8);
+}
+
+[data-sidebar-right-session] form[class*='_toolbar'] ~ [class*='_content'] :is([class*='_restoreLabel'], [class*='_restoreUrl']) {
+  color: var(--vesta-label-3);
+  font: var(--vesta-fw-caption) var(--vesta-fs-caption) / var(--vesta-lh-caption) var(--dsw-font-family, inherit);
+}
+
+[data-sidebar-right-session] form[class*='_toolbar'] ~ [class*='_content'] [class*='_restoreTitle'] {
+  font: var(--vesta-fw-headline) var(--vesta-fs-headline) / var(--vesta-lh-headline) var(--dsw-font-family, inherit);
+  letter-spacing: var(--vesta-tr-headline);
+}
+
+/* The way back to it is the one thing to do here: the kit's primary. */
+[data-sidebar-right-session] form[class*='_toolbar'] ~ [class*='_content'] [class*='_restore'] > button {
+  margin-top: var(--vesta-space-8);
+  background-color: var(--vesta-accent);
+  color: var(--vesta-on-accent);
+}
+
+@media (hover: hover) {
+  [data-sidebar-right-session] form[class*='_toolbar'] ~ [class*='_content'] [class*='_restore'] > button:hover:not(:disabled) {
+    background-color: var(--vesta-accent-hover);
+  }
+}
+
+[data-sidebar-right-session] form[class*='_toolbar'] ~ [class*='_limit'] {
+  padding: var(--vesta-space-8) var(--vesta-space-16);
+  border-top: 0;
+  box-shadow: inset 0 var(--vesta-hairline) 0 var(--vesta-separator);
+  color: var(--vesta-label-3);
+  font: var(--vesta-fw-caption) var(--vesta-fs-caption) / var(--vesta-lh-caption) var(--dsw-font-family, inherit);
+}
+
+/* ── 9. The phone: the panel is a screen ───────────────────────────────────────────────────────────────────────── */
+
+/* ‹ floats over the panel's top left corner (the frame's back button), so the bar starts after it; its width is the
+   frame's to say. Not keyed on [data-rightbar-shown]: DSH reports that once the panel
+   has slid in, and the tabs would jump then. */
+[data-vesta-shell][data-vesta-phone] [data-sidebar-right-session] [data-dockkit-host='dock'][data-dockkit-column='0'] [data-dockkit-strip],
+[data-vesta-shell][data-vesta-phone] [data-sidebar-right-session] [data-dockkit-empty] [data-dockkit-strip] {
+  padding-left: var(--vesta-back-clearance, calc(var(--vesta-target) + var(--vesta-space-8)));
+}
+
+[data-vesta-shell][data-vesta-phone] [data-sidebar-right-session] [data-dockkit-strip] {
+  padding-right: var(--vesta-space-4);
+}
+
+/* On a phone the panel always fills the screen, so DSH's "Exit fullscreen" and "Collapse" both do what ‹ now does: close
+   it. The two repeats give their 92px to the tabs (one tab fitted before). They stay in the page for the shortcuts'
+   sake, and ‹ presses the second. */
+[data-vesta-shell][data-vesta-phone] [data-sidebar-right-session] [data-dockkit-strip-chrome] {
+  display: none;
+}
+
+/* Two panes side by side need more than a phone's width, so Split and the gap DSH leaves for it go there. By width
+   alone, never by [data-dockkit-split-blocked]: DSH measures the bar to decide whether a split fits, and a bar that
+   changes with the answer changes the answer (the panel then crashes in a render loop). */
+@media (max-width: 599.98px) {
+  [data-sidebar-right-session] [data-dockkit-split-control] {
+    display: none;
+  }
+}
+
+/* ── Reduced motion ────────────────────────────────────────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sidebar-right-session] :is([data-dockkit-strip], [data-dockkit-float-grip], [data-files-page], [data-files-navigator], [data-textpreview-state], :where(form:has(> [class*='_addressBox']))) button:active:not(:disabled) {
+    scale: none;
+  }
+
+  [data-sidebar-right-session] [data-dockkit-strip-tabs] {
+    scroll-behavior: auto;
+  }
+}

@@ -1,0 +1,2090 @@
+/* DSH's interactive cards inside a chat, in Hearth. The cards stay DSH's components; this sheet draws them from their markup:
+   1. the cards that take the composer's place while she waits for an answer (an approval, a question, a plan to
+      review): one card, the composer's own surface, edge and width, with the kit's buttons;
+   2. what sits on the composer: the goal bar, the plan mode pill;
+   3. the header's counts of background jobs and subagents, and the lists they open;
+   4. what a turn leaves behind: the changed files, the files she delivers, a plan;
+   5. runs inside the step card: a workflow, a skill; and the answers the user gave;
+   6. the feedback form and a subagent's read-only foot.
+
+   Nothing here depends on a pointer hovering: what DSH shows or swaps on hover (a blocked goal's reason, a file's
+   counts and description, the plan pill's cross, a skill's Inspect) is always in sight.
+
+   Keyed on DSH's data attributes and ARIA states first; its hashed class names ("hash_name") only where it offers
+   nothing else, by the name at the end of the attribute ([class$='_name']) or inside it. A root carries one attribute
+   more than it needs, so each rule outranks DSH's own whatever order the sheets load in. If the markup changes, a card
+   keeps DSH's look. */
+
+[data-approval-key][aria-busy],
+[data-question-key],
+[data-plan-review-key],
+[data-goal-bar],
+[data-changed-files],
+[data-presented-files-row],
+[data-plan-artifacts],
+[data-workflow-run],
+[data-tool='skill'][data-state],
+[data-question-reply],
+[data-menu-material] > [class$='_menuBody'],
+[role='dialog'][aria-modal]:has([class$='_categories']) {
+  /* Controls: the kit's medium button (36, 44 on touch) and its small icon button (28, 44 on touch). */
+  --cards-control: var(--vesta-h-36);
+  --cards-icon: var(--vesta-h-28);
+  --cards-row: var(--vesta-h-36);
+}
+
+@media (pointer: coarse) {
+  [data-approval-key][aria-busy],
+  [data-question-key],
+  [data-plan-review-key],
+  [data-goal-bar],
+  [data-changed-files],
+  [data-presented-files-row],
+  [data-plan-artifacts],
+  [data-workflow-run],
+  [data-tool='skill'][data-state],
+  [data-question-reply],
+  [data-menu-material] > [class$='_menuBody'],
+  [role='dialog'][aria-modal]:has([class$='_categories']) {
+    --cards-control: var(--vesta-h-44);
+    --cards-icon: var(--vesta-h-44);
+    --cards-row: var(--vesta-h-44);
+  }
+}
+
+/* ── 1. The cards that wait for an answer ──────────────────────────────────────────────────────────────────────────── */
+
+/* The seat: the composer card's own box, so the card the user answers stands exactly where the composer stood. */
+[data-approval-key][aria-busy],
+[data-question-key][data-question-key],
+[data-plan-review-key][data-plan-review-key] {
+  padding: 0 var(--dsh-composer-side-clearance, var(--vesta-space-16)) var(--vesta-space-12);
+}
+
+/* The card: the composer's raised surface, 24px corner, finish and float shadow. No warning frame or yellow band: what
+   is asked is said in words, and the card in the composer's place is already the thing to answer. */
+[data-approval-key][aria-busy] > div,
+[data-question-key] > section[aria-labelledby],
+[data-plan-review-key] > section[aria-busy] {
+  box-sizing: border-box;
+  max-width: var(--dsh-chat-content-width, var(--vesta-column, 720px));
+  border: 0;
+  border-radius: var(--vesta-radius-2xl);
+  corner-shape: round;
+  background: var(--vesta-raised);
+  box-shadow: var(--vesta-finish), var(--vesta-shadow-float);
+  color: var(--vesta-label-1);
+}
+
+/* The first line: the pilot light (she waits for the user) and what kind of answer she needs, quiet. */
+[data-approval-key][aria-busy] [class$='_strip'],
+[data-plan-review-key] > section[aria-busy] > [class$='_strip'] {
+  min-height: var(--vesta-h-28);
+  gap: var(--vesta-space-8);
+  padding: var(--vesta-space-12) var(--vesta-space-16) 0;
+  background: transparent;
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  letter-spacing: var(--vesta-tr-subhead);
+}
+
+:is([data-approval-key][aria-busy], [data-plan-review-key] > section[aria-busy]) [class$='_strip'] > span[data-state='warning'] {
+  color: var(--vesta-pilot);
+  background-color: transparent;
+}
+
+:is([data-approval-key][aria-busy], [data-plan-review-key] > section[aria-busy]) [class$='_strip'] > span[data-state='warning']::before {
+  content: '';
+  display: block;
+  width: var(--vesta-space-8);
+  height: var(--vesta-space-8);
+  margin: auto;
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  background: var(--vesta-pilot);
+  box-shadow: 0 0 0 var(--vesta-space-2) var(--vesta-pilot-glow);
+  animation: none;
+}
+
+/* The kit's buttons. Medium: 36, 44 on touch. */
+[data-approval-key][aria-busy] [class$='_actionRow'] > button,
+[data-question-key] footer > [class$='_footerActions'] > button,
+[data-plan-review-key] [class$='_actions'] > button {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  height: auto;
+  min-height: var(--cards-control);
+  margin: 0;
+  padding: var(--vesta-space-4) var(--vesta-space-16);
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  box-shadow: var(--vesta-finish);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  letter-spacing: var(--vesta-tr-subhead);
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), transform var(--vesta-dur-fast) var(--vesta-ease-standard), opacity var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+/* On touch the kit's medium button takes the headline type. */
+@media (pointer: coarse) {
+  [data-approval-key][aria-busy] [class$='_actionRow'] > button,
+  [data-question-key] footer > [class$='_footerActions'] > button,
+  [data-plan-review-key] [class$='_actions'] > button {
+    font-size: var(--vesta-fs-headline);
+    line-height: var(--vesta-lh-headline);
+    font-weight: var(--vesta-fw-headline);
+    letter-spacing: var(--vesta-tr-headline);
+  }
+}
+
+/* DSH draws an outline button's edge with a pseudo-element; the finish is the edge here. */
+[data-approval-key][aria-busy] [class$='_actionRow'] > button::before,
+[data-question-key] footer > [class$='_footerActions'] > button::before,
+[data-plan-review-key] [class$='_actions'] > button::before {
+  border: 0;
+}
+
+/* Secondary: No and the other answers are whole, filled buttons, never faint outlines. */
+[data-approval-key][aria-busy] [class$='_actionRow'] > button,
+[data-question-key] footer > [class$='_footerActions'] > button:first-child,
+[data-plan-review-key] [class$='_actions'] > button:first-child {
+  --cards-bg: var(--vesta-fill);
+  background-color: var(--cards-bg);
+  color: var(--vesta-label-1);
+}
+
+/* Primary, the accent (act here). In an approval it is the narrow yes, the one answer that lasts for this request only:
+   DSH gives the accent to Always allow when a caller offers it, which made a standing permission the easiest press.
+   Allow once is the second button, with or without Always allow after it (the theme changes no order, so the keys and
+   the reading order are DSH's). */
+[data-approval-key][aria-busy] [class$='_actionRow'] > button:nth-child(2),
+[data-question-key] footer > [class$='_footerActions'] > button:last-child,
+[data-plan-review-key] [class$='_actions'] > button:last-child {
+  --cards-bg: var(--vesta-accent);
+  background-color: var(--cards-bg);
+  color: var(--vesta-on-accent);
+}
+
+@media (hover: hover) {
+  :is([data-approval-key][aria-busy] [class$='_actionRow'], [data-question-key] [class$='_footerActions'], [data-plan-review-key] [class$='_actions']) > button:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--cards-bg));
+    color: var(--vesta-label-1);
+  }
+
+  [data-approval-key][aria-busy] [class$='_actionRow'] > button:nth-child(2):hover:not(:disabled),
+  :is([data-question-key] [class$='_footerActions'], [data-plan-review-key] [class$='_actions']) > button:last-child:hover:not(:disabled) {
+    background-color: var(--vesta-accent-hover);
+    color: var(--vesta-on-accent);
+  }
+}
+
+:is([data-approval-key][aria-busy] [class$='_actionRow'], [data-question-key] [class$='_footerActions'], [data-plan-review-key] [class$='_actions']) > button:active:not(:disabled) {
+  background-color: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--cards-bg));
+  transform: scale(var(--vesta-press-scale));
+  transition-duration: var(--vesta-dur-press);
+}
+
+:is([data-approval-key][aria-busy] [class$='_actionRow'], [data-question-key] [class$='_footerActions'], [data-plan-review-key] [class$='_actions']) > button:disabled {
+  opacity: var(--vesta-disabled-opacity);
+}
+
+:is([data-approval-key], [data-question-key], [data-plan-review-key], [data-goal-bar], [data-menu-material] > [class$='_menuBody']) button:focus-visible {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: var(--vesta-focus-offset);
+}
+
+/* ---- The approval ---- */
+
+/* What she wants to do, then the thing itself. The scrolling part takes up to half the screen, so a long command reads
+   with room while the answers stay under it. */
+[data-approval-key][aria-busy] [data-approval-scroll] {
+  gap: var(--vesta-space-8);
+  max-height: min(var(--dsh-composer-text-max-height, 50dvh), 50dvh);
+  margin-top: var(--vesta-space-4);
+  padding: var(--vesta-space-4) var(--vesta-space-16) var(--vesta-space-4);
+  overscroll-behavior: contain;
+}
+
+/* Keyboard: Enter allows once and Escape refuses while this part has the focus, so its ring must show. */
+[data-approval-key][aria-busy] [data-approval-scroll]:focus-visible {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: calc(var(--vesta-focus-width) * -1);
+  border-radius: var(--vesta-radius-md);
+}
+
+[data-approval-key][aria-busy] [class$='_headline'] {
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+  font-weight: var(--vesta-fw-medium);
+  letter-spacing: var(--vesta-tr-body);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  --vesta-qa-exempt: "what is asked is a sentence, so it stays at the chrome body size, at 500";
+}
+
+[data-approval-key][aria-busy] [class$='_heading'] {
+  gap: var(--vesta-space-8);
+}
+
+[data-approval-key][aria-busy] [class$='_description'] {
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+}
+
+/* Who asks, when the caller names one (an app): its icon and name. */
+[data-approval-key][aria-busy] [class$='_subject'] {
+  gap: var(--vesta-space-12);
+  font-size: var(--vesta-fs-headline);
+  line-height: var(--vesta-lh-headline);
+}
+
+[data-approval-key][aria-busy] [class$='_subject'] > strong {
+  font-weight: var(--vesta-fw-headline);
+}
+
+/* The command or the file: the code well, in the strongest ink, its own lines kept and broken between words, never in
+   the middle of a path (DSH ran a command's lines together in grey and cut words anywhere). */
+[data-approval-key][aria-busy] [class$='_command'] {
+  box-sizing: border-box;
+  padding: var(--vesta-space-12);
+  border-radius: var(--vesta-radius-md);
+  corner-shape: round;
+  background: var(--vesta-sidebar);
+  box-shadow: inset 0 0 0 var(--vesta-hairline) var(--vesta-code-edge);
+  color: var(--vesta-label-1);
+  font-family: var(--ds-font-family-code);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-callout);
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  user-select: text;
+  --vesta-qa-exempt: "code: 13/20, as every code panel";
+}
+
+/* No detail to show: no empty well. */
+[data-approval-key][aria-busy] [class$='_command']:has(> [data-slot]:empty) {
+  display: none;
+}
+
+[data-approval-key][aria-busy] [data-vesta-approval] {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+/* The folder a command runs in, over it. */
+[data-vesta-approval-folder] {
+  display: block;
+  margin-bottom: var(--vesta-space-4);
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+/* The risk, when the caller states one: a warm tag that opens its explanation; said plainly, not shouted. */
+[data-approval-key][aria-busy] [class$='_warningTrigger'] {
+  position: relative;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border-radius: var(--vesta-radius-sm);
+}
+
+[data-approval-key][aria-busy] [class$='_warningTrigger'] > [class$='_warningTag'],
+[data-approval-key][aria-busy] [class$='_warningTrigger'] > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vesta-space-4);
+  min-height: var(--vesta-h-28);
+  padding: 0 var(--vesta-space-8);
+  border-radius: var(--vesta-radius-sm);
+  background: var(--vesta-warn-soft);
+  color: var(--vesta-warn);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+  font-weight: var(--vesta-fw-subhead);
+}
+
+@media (pointer: coarse) {
+  [data-approval-key][aria-busy] [class$='_warningTrigger']::after {
+    content: '';
+    position: absolute;
+    inset: calc((var(--vesta-h-28) - var(--vesta-target)) / 2) 0;
+  }
+}
+
+[data-menu-material][class$='_warningPopover'] {
+  padding: var(--vesta-space-16);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+}
+
+[data-menu-material][class$='_warningPopover'] > h3 {
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-headline);
+  line-height: var(--vesta-lh-headline);
+  font-weight: var(--vesta-fw-headline);
+  letter-spacing: var(--vesta-tr-headline);
+}
+
+[data-menu-material][class$='_warningPopover'] > p {
+  margin-top: var(--vesta-space-12);
+}
+
+[data-menu-material][class$='_warningPopover'] > p + p:last-child {
+  padding-top: var(--vesta-space-12);
+  border-top: 0;
+  box-shadow: inset 0 var(--vesta-hairline) 0 var(--vesta-separator);
+  font-weight: var(--vesta-fw-medium);
+}
+
+/* The answers: at the right on a desktop; on a phone they share the width, No and Yes the same size, a standing
+   permission on a line of its own under them. */
+[data-approval-key][aria-busy] [class$='_actionRow'] {
+  flex-wrap: wrap;
+  gap: var(--vesta-space-8);
+  padding: var(--vesta-space-12) var(--vesta-space-16) var(--vesta-space-16);
+}
+
+@media (max-width: 600px) {
+  [data-approval-key][aria-busy] [class$='_actionRow'] > button {
+    flex: 1 1 calc(50% - var(--vesta-space-4));
+  }
+
+  /* "Request changes" is the longer by its icon: the two share the line by their words, on one line each. */
+  [data-plan-review-key] [class$='_actions'] > button {
+    flex: 1 1 auto;
+    padding-inline: var(--vesta-space-12);
+    white-space: nowrap;
+  }
+
+  /* The sheet's own frame pads 8px; the text stands on the sheets' 24px edge. */
+  [data-menu-material][class$='_warningPopover'] > :is(h3, p) {
+    margin-right: var(--vesta-space-16);
+    margin-left: var(--vesta-space-16);
+  }
+}
+
+/* ---- The question ---- */
+
+[data-question-key] > section[aria-labelledby] {
+  max-height: min(60dvh, 560px);
+  padding: 0;
+}
+
+[data-question-key] > section[aria-labelledby]:has(> header [aria-expanded='false']) {
+  max-height: none;
+}
+
+/* While the phone's keyboard is open the card keeps to what is left of the screen under the chat's header, so the field
+   the user types in and the answers stay in sight (theme/viewport.ts sets the visible height). */
+html[data-vesta-keyboard] [data-question-key] > section[aria-labelledby] {
+  max-height: min(560px, calc(var(--vesta-visual-height, 60dvh) - var(--vesta-space-64)));
+}
+
+/* One inner line for the header, the question and the choices' edge: 16px. */
+[data-question-key] > section[aria-labelledby] > header {
+  align-items: center;
+  gap: var(--vesta-space-8);
+  min-height: var(--cards-icon);
+  padding: var(--vesta-space-8) var(--vesta-space-8) 0 var(--vesta-space-16);
+}
+
+[data-question-key] header [class$='_eyebrow'] {
+  margin: 0;
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+}
+
+[data-question-key] header [class$='_waitStatus'] {
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-question-key] header [class$='_headerActions'] {
+  gap: var(--vesta-space-4);
+}
+
+[data-question-key] header [class*='_waitButton'] {
+  min-height: var(--vesta-h-28);
+  padding: 0 var(--vesta-space-12);
+  border: 0;
+  border-radius: var(--vesta-radius-sm);
+  background: var(--vesta-fill);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+}
+
+/* Icon buttons: the kit's small one (28, a full target on touch). */
+[data-question-key] button[class*='_iconButton'] {
+  width: var(--cards-icon);
+  height: var(--cards-icon);
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  color: var(--vesta-label-2);
+}
+
+[data-question-key] button[class*='_iconButton'] > svg {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+}
+
+[data-question-key] button[class*='_iconButton']:disabled {
+  opacity: var(--vesta-disabled-opacity);
+  color: var(--vesta-label-2);
+}
+
+@media (hover: hover) {
+  [data-question-key] button[class*='_iconButton']:hover:not(:disabled) {
+    background: var(--vesta-hover);
+    color: var(--vesta-label-1);
+  }
+}
+
+[data-question-key] button[class*='_iconButton']:active:not(:disabled) {
+  background: var(--vesta-pressed);
+}
+
+[data-question-key] [data-question-scroll] > [class$='_questionTitle'] {
+  margin: var(--vesta-space-4) var(--vesta-space-16) 0;
+}
+
+[data-question-key] section h2[class*='_title'] {
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-headline);
+  line-height: var(--vesta-lh-headline);
+  font-weight: var(--vesta-fw-headline);
+  letter-spacing: var(--vesta-tr-headline);
+}
+
+/* Folded to its first line: the heading and the question, 12px under it. */
+[data-question-key] > section[aria-labelledby]:has(> header [aria-expanded='false']) > header {
+  padding-bottom: var(--vesta-space-12);
+}
+
+[data-question-key] [data-question-scroll] > [class$='_detail'] {
+  margin: var(--vesta-space-8) var(--vesta-space-16) 0;
+  color: var(--vesta-label-2);
+}
+
+[data-question-key] [data-question-scroll] > [class$='_options'] {
+  gap: var(--vesta-space-4);
+  margin: var(--vesta-space-8) 0 0;
+  padding: var(--vesta-space-4) var(--vesta-space-8);
+}
+
+/* A choice: a row of the theme (8px in, so its content stands on the card's 16px line), its name over what it means.
+   Chosen, it takes the selection: the selection fill, the hairline, its name at 600, and its mark filled. */
+[data-question-key] [data-option-row][data-option-row],
+[data-question-key] [class$='_options'] > [class*='_customRow'] {
+  box-sizing: border-box;
+  min-height: var(--vesta-h-44);
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), box-shadow var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+[data-question-key] [data-option-row] > button[role] {
+  gap: var(--vesta-space-12);
+  min-height: var(--vesta-h-44);
+  padding: var(--vesta-space-12) var(--vesta-space-8);
+  border-radius: inherit;
+  text-align: left;
+}
+
+@media (hover: hover) {
+  [data-question-key] [data-option-row][data-option-row]:hover:has(> button:not(:disabled)) {
+    background: var(--vesta-hover);
+  }
+}
+
+[data-question-key] [data-option-row][data-option-row]:has(> button:active:not(:disabled)) {
+  background: var(--vesta-pressed);
+}
+
+[data-question-key] [data-option-row][data-option-row]:has(> button[aria-checked='true']):is(*, :hover) {
+  background: var(--vesta-fill);
+  box-shadow: var(--vesta-finish);
+}
+
+[data-question-key] [data-option-row] > button[role]:focus-visible {
+  outline-offset: calc(var(--vesta-focus-width) * -1);
+}
+
+[data-question-key] [data-option-row] [class$='_optionCopy'] {
+  gap: 0;
+}
+
+[data-question-key] [data-option-line] {
+  flex: 1 0 100%;
+  align-items: center;
+  gap: var(--vesta-space-4) var(--vesta-space-8);
+}
+
+[data-question-key] [data-option-line] > [class$='_optionLabel'] {
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+  font-weight: var(--vesta-fw-medium);
+  overflow-wrap: anywhere;
+  --vesta-qa-exempt: "a choice's name, at 500 over what it means";
+}
+
+[data-question-key] button[aria-checked='true'] [data-option-line] > [class$='_optionLabel'] {
+  font-weight: var(--vesta-fw-semibold);
+  --vesta-qa-exempt: "a chosen row's name is at 600";
+}
+
+[data-question-key] [data-option-description] {
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-callout);
+  --vesta-qa-exempt: "what a choice means, a sentence that wraps: 13 on the 20px line, so two lines read";
+}
+
+/* Recommended: a quiet neutral tag (the accent on the beige fill fell under 4.5:1 in Light, and the accent is for
+   acting). */
+[data-question-key] [data-option-line] > [class$='_badge'] {
+  padding: 0 var(--vesta-space-4);
+  border-radius: var(--vesta-radius-xs);
+  background: var(--vesta-raised);
+  box-shadow: inset 0 0 0 var(--vesta-hairline) var(--vesta-control-edge);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+  font-weight: var(--vesta-fw-caption);
+}
+
+/* The marks: a number for one choice, a box for several, 20px, centred on the name's line. */
+[data-question-key] :is([data-option-row], [class*='_customRow']) :is([class*='_number'], [class*='_checkbox']) {
+  flex: 0 0 var(--vesta-icon-20);
+  width: var(--vesta-icon-20);
+  height: var(--vesta-icon-20);
+  margin-top: calc((var(--vesta-lh-chrome) - var(--vesta-icon-20)) / 2);
+  border-radius: var(--vesta-radius-xs);
+}
+
+[data-question-key] :is([data-option-row], [class*='_customRow']) [class*='_number'] {
+  background: var(--vesta-fill);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+  font-weight: var(--vesta-fw-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-question-key] button[aria-checked='true'] [class*='_number'] {
+  background: var(--vesta-label-1);
+  color: var(--vesta-raised);
+}
+
+[data-question-key] :is([data-option-row], [class*='_customRow']) [class*='_checkbox']::before {
+  box-sizing: border-box;
+  width: var(--vesta-icon-20);
+  height: var(--vesta-icon-20);
+  border: 0;
+  border-radius: var(--vesta-radius-xs);
+  box-shadow: inset 0 0 0 1px var(--vesta-control-edge);
+}
+
+[data-question-key] [class*='_checkboxChecked']::before {
+  background: var(--vesta-label-1);
+  box-shadow: none;
+}
+
+/* The tick: over its box in every engine (in WebKit the box covered it: a chosen answer was a plain dark square). */
+[data-question-key] [class*='_checkbox'] > svg {
+  position: relative;
+  z-index: 1;
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+  color: var(--vesta-raised);
+}
+
+/* The user's own words: a field of the theme's family, always visible as one (the raised field with its edge; the accent
+   hairline and glow while the user types). */
+[data-question-key] [class$='_options'] > [class*='_customRow'] {
+  align-items: flex-start;
+  gap: var(--vesta-space-12);
+  padding: var(--vesta-space-12) var(--vesta-space-8);
+  margin-top: var(--vesta-space-4);
+}
+
+[data-question-key] [class$='_options'] > [class*='_customRow'],
+[data-question-key] [class$='_options'] > [class*='_customBlock'] {
+  border: 0;
+  background: var(--vesta-surface);
+  box-shadow: inset 0 0 0 1px var(--vesta-control-edge);
+}
+
+[data-question-key] [class$='_options'] > [class*='_customRow']:focus-within,
+[data-question-key] [class$='_options'] > [class*='_customBlock']:focus-within {
+  background: var(--vesta-surface);
+  box-shadow: var(--vesta-field-focus);
+}
+
+[data-question-key] [class$='_options'] > [class*='_customBlock'] {
+  margin: 0 var(--vesta-space-8);
+  border-radius: var(--vesta-radius-md);
+  --dsh-answer-field-padding: var(--vesta-space-12);
+}
+
+/* The ruler and the text share one type, or the field's height drifts from its text (DSH's AnswerField). */
+[data-question-key] [class*='_field'] > :is([class$='_fieldMirror'], textarea) {
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+}
+
+[data-question-key] [class*='_field'] > textarea {
+  color: var(--vesta-label-1);
+  caret-color: var(--vesta-accent-ink);
+}
+
+[data-question-key] [class*='_field'] > textarea:focus-visible {
+  outline: none;
+}
+
+[data-question-key] [class*='_field'] > textarea::placeholder {
+  color: var(--vesta-label-3);
+  opacity: 1;
+}
+
+[data-question-key] [class$='_reviewNote'] {
+  padding: var(--vesta-space-8);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+}
+
+/* The foot: where the user is in the questions, then the answers. One question needs no counter. */
+[data-question-key] > section[aria-labelledby] > footer {
+  align-items: center;
+  gap: var(--vesta-space-8);
+  margin: 0;
+  padding: var(--vesta-space-8) var(--vesta-space-16) var(--vesta-space-16) var(--vesta-space-8);
+}
+
+[data-question-key] footer > [class$='_pager'] {
+  gap: 0;
+}
+
+[data-question-key] footer > [class$='_pager']:not(:has(> button:not(:disabled))) {
+  visibility: hidden;
+}
+
+[data-question-key] footer [class$='_progress'] {
+  padding: 0 var(--vesta-space-4);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-question-key] footer > [class$='_feedback'],
+[data-plan-review-key] [class$='_footer'] > [class$='_feedback'] {
+  color: var(--vesta-error);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+[data-question-key] footer > [class$='_footerActions'] {
+  gap: var(--vesta-space-8);
+}
+
+/* ---- The plan to review ---- */
+
+[data-plan-review-key] [class$='_reviewLink'] {
+  box-sizing: border-box;
+  gap: var(--vesta-space-4);
+  min-height: var(--cards-icon);
+  margin: 0 calc(var(--vesta-space-8) * -1) 0 0;
+  padding: 0 var(--vesta-space-8);
+  border-radius: var(--vesta-radius-sm);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+}
+
+@media (hover: hover) {
+  [data-plan-review-key] [class$='_reviewLink']:hover {
+    background: var(--vesta-hover);
+  }
+}
+
+[data-plan-review-key] [class$='_reviewLink']:active {
+  background: var(--vesta-pressed);
+}
+
+[data-plan-review-key] > section[aria-busy] > [class$='_summary'] {
+  padding: var(--vesta-space-8) var(--vesta-space-16) 0;
+}
+
+[data-plan-review-key] [class$='_summary'] > h3 {
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-headline);
+  line-height: var(--vesta-lh-headline);
+  font-weight: var(--vesta-fw-headline);
+  letter-spacing: var(--vesta-tr-headline);
+  white-space: normal;
+}
+
+[data-plan-review-key] [class$='_summary'] > p {
+  -webkit-line-clamp: 4;
+  margin: var(--vesta-space-4) 0 0;
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+}
+
+[data-plan-review-key] > section[aria-busy] > [class$='_footer'] {
+  flex-wrap: wrap;
+  gap: var(--vesta-space-8);
+  padding: var(--vesta-space-12) var(--vesta-space-16) var(--vesta-space-16);
+}
+
+[data-plan-review-key] [class$='_footer'] > [class$='_feedback']:empty {
+  display: none;
+}
+
+[data-plan-review-key] [class$='_footer'] > [class$='_actions'] {
+  flex: 1 1 auto;
+  justify-content: flex-end;
+}
+
+/* ── 2. On the composer ────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* What docks on the composer (the goal, the to-dos, the queue) shares its edges: DSH sets these bars 16px in on each
+   side of a card 32px wider than the text; the theme's card is the column. */
+[data-composer-seat]:not(:has([data-slot^='conversation.hero'])) {
+  --dsh-composer-card-max-width: var(--dsh-chat-content-width, var(--vesta-column, 720px));
+  --dsh-composer-dock-inset: 0px;
+}
+
+/* The goal: one bar of the composer's family. Its state, then the goal itself, then its three controls. A blocked goal
+   says why on a second line (DSH kept the reason in a tooltip). */
+[data-goal-bar] > div {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--vesta-space-8);
+  height: auto;
+  min-height: var(--cards-row);
+  padding: var(--vesta-space-4) var(--vesta-space-4) var(--vesta-space-4) var(--vesta-space-12);
+  border-radius: var(--vesta-radius-md);
+  corner-shape: round;
+  background: var(--vesta-raised);
+  box-shadow: var(--vesta-finish), var(--vesta-shadow-float);
+}
+
+[data-goal-bar] > div::before {
+  content: none;
+}
+
+[data-goal-bar] [class$='_goalGlyph'] {
+  color: var(--vesta-label-2);
+}
+
+[data-goal-bar] [class$='_goalGlyph'] > svg {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+}
+
+[data-goal-bar] > div > [class$='_label'] {
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-semibold);
+  --vesta-qa-exempt: "the goal's state, at 600 beside its own words";
+}
+
+[data-goal-bar] > div > [class$='_objective'] {
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  --vesta-qa-exempt: "the goal's own words: subhead at 400 beside its state at 600";
+}
+
+[data-goal-bar] > div > [class$='_error'] {
+  grid-column: 2 / 4;
+  grid-row: 2;
+  color: var(--vesta-error);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+  white-space: normal;
+}
+
+[data-goal-bar] > div[title] > :is([class$='_goalGlyph'], [class$='_label']) {
+  color: var(--vesta-warn);
+}
+
+[data-goal-bar] > div[title]::after {
+  content: attr(title);
+  grid-column: 2 / 4;
+  padding-bottom: var(--vesta-space-4);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+[data-goal-bar] > div > [class$='_actions'] {
+  grid-column: -2;
+  grid-row: 1;
+  gap: var(--vesta-space-4);
+}
+
+[data-goal-bar] button[class$='_iconBtn'] {
+  width: var(--cards-icon);
+  height: var(--cards-icon);
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  color: var(--vesta-label-2);
+}
+
+[data-goal-bar] button[class$='_iconBtn'] > svg {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+}
+
+@media (hover: hover) {
+  [data-goal-bar] button[class$='_iconBtn']:hover:not(:disabled) {
+    background: var(--vesta-hover);
+    color: var(--vesta-label-1);
+  }
+}
+
+[data-goal-bar] button[class$='_iconBtn']:active:not(:disabled) {
+  background: var(--vesta-pressed);
+}
+
+/* Editing it: a field of the theme's family over the bar's width. */
+[data-goal-bar] > div:has(> textarea) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  padding: var(--vesta-space-8);
+}
+
+[data-goal-bar] > div > textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--cards-control);
+  padding: var(--vesta-space-8) var(--vesta-space-12);
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+  background: var(--vesta-surface);
+  box-shadow: inset 0 0 0 1px var(--vesta-control-edge);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+}
+
+[data-goal-bar] > div > textarea:is(:focus, :focus-visible) {
+  outline: none;
+  box-shadow: var(--vesta-field-focus);
+}
+
+[data-goal-bar] > div:has(> textarea) > [class$='_error'] {
+  grid-column: 1 / -1;
+}
+
+/* The phone: the goal takes the line under its state, up to two lines, so it can be read beside full-size controls. */
+@media (max-width: 600px) {
+  [data-goal-bar] > div:not(:has(> textarea)) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding-block: var(--vesta-space-8);
+  }
+
+  [data-goal-bar] > div:not(:has(> textarea)) > [class$='_label'] {
+    grid-column: 2;
+  }
+
+  [data-goal-bar] > div > [class$='_objective'] {
+    display: -webkit-box;
+    grid-column: 2;
+    grid-row: 2;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  [data-goal-bar] > div:not(:has(> textarea)) > [class$='_goalGlyph'] {
+    align-self: start;
+  }
+
+  [data-goal-bar] > div:not(:has(> textarea)) > [class$='_actions'] {
+    grid-row: 1 / span 2;
+    gap: 0;
+  }
+
+  [data-goal-bar] > div:not(:has(> textarea)) > [class$='_error'],
+  [data-goal-bar] > div[title]::after {
+    grid-column: 2 / -1;
+    grid-row: 3;
+    padding: var(--vesta-space-4) 0 0;
+  }
+}
+
+/* Plan mode: a mode that changes what she may do, so its pill is the row's pill in the accent's wash (as a mode that
+   asks first takes the warning's), and the cross that leaves it is always there, not only under a pointer. */
+[data-composer-card] [data-slot='conversation.input.plan'] > span {
+  flex: none;
+}
+
+[data-composer-card] [data-slot='conversation.input.plan'] > span > button {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  gap: var(--vesta-space-8);
+  height: var(--vesta-composer-pill);
+  padding: 0 var(--vesta-space-12);
+  border: 0;
+  border-radius: var(--vesta-composer-control-radius);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-accent-soft);
+  box-shadow: inset 0 0 0 var(--vesta-hairline) color-mix(in srgb, var(--vesta-accent-ink) 40%, transparent), inset 0 1px 0 var(--vesta-highlight);
+  color: var(--vesta-accent-text);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  letter-spacing: var(--vesta-tr-subhead);
+  white-space: nowrap;
+}
+
+[data-composer-card] [data-slot='conversation.input.plan'] > span > button > span {
+  display: contents;
+}
+
+[data-composer-card] [data-slot='conversation.input.plan'] > span > button > span > svg[class] {
+  display: block;
+  flex: none;
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+}
+
+[data-composer-card] [data-slot='conversation.input.plan'] > span > button > span > svg:last-child {
+  order: 2;
+}
+
+[data-composer-card] [data-slot='conversation.input.plan'] > span > button:disabled {
+  opacity: var(--vesta-disabled-opacity);
+}
+
+@media (hover: hover) {
+  [data-composer-card] [data-slot='conversation.input.plan'] > span > button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--vesta-accent-soft));
+  }
+}
+
+[data-composer-card] [data-slot='conversation.input.plan'] > span > button:active:not(:disabled) {
+  background: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--vesta-accent-soft));
+  transform: scale(var(--vesta-press-scale));
+}
+
+@media (pointer: coarse) {
+  [data-composer-card] [data-slot='conversation.input.plan'] > span > button::before {
+    content: '';
+    position: absolute;
+    inset: calc((var(--vesta-composer-pill) - var(--vesta-target)) / 2);
+  }
+}
+
+/* ── 3. Background jobs and subagents ──────────────────────────────────────────────────────────────────────────────── */
+
+/* The header's counts. The views stand in the middle of the chat's header, so the room beside the title is short: DSH's
+   "2 background jobs" broke onto three lines there and slid under the views, which took its clicks. Each is the kit's
+   small pill: what it counts (layers for jobs, people for subagents), a ring while any is running, and the number; the
+   words are its label and its tooltip. On a phone, where DSH showed the bare icon, the number and the ring show too. */
+header button[aria-expanded]:has(> [data-job-count], > [data-subagent-count]) {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  gap: var(--vesta-space-4);
+  width: auto;
+  height: var(--vesta-h-28);
+  min-height: 0;
+  padding: 0 var(--vesta-space-8);
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  font-variant-numeric: tabular-nums;
+}
+
+header button[aria-expanded]:has(> [data-job-count], > [data-subagent-count]) > [class$='_activitySlot'] {
+  gap: var(--vesta-space-4);
+  width: auto;
+  height: var(--vesta-icon-16);
+  color: var(--vesta-label-2);
+}
+
+header button[aria-expanded]:has(> [data-job-count], > [data-subagent-count]) > [class$='_activitySlot'] > svg {
+  display: block;
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+}
+
+header button[aria-expanded]:has(> [data-job-count], > [data-subagent-count]) > [class$='_activitySlot'] > svg[data-state] {
+  width: var(--vesta-icon-12);
+  height: var(--vesta-icon-12);
+  color: var(--vesta-accent-ink);
+}
+
+/* The number is the count's first word: the box is as wide as two figures, the words wrap under it and are cut. */
+header button[aria-expanded] > :is([data-job-count], [data-subagent-count]) {
+  display: block;
+  width: 2ch;
+  height: var(--vesta-lh-subhead);
+  overflow-x: visible;
+  overflow-y: clip;
+  text-align: center;
+  white-space: normal;
+}
+
+@media (hover: hover) {
+  header button[aria-expanded]:has(> [data-job-count], > [data-subagent-count]):hover {
+    background: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--vesta-fill));
+    color: var(--vesta-label-1);
+  }
+}
+
+header button[aria-expanded]:has(> [data-job-count], > [data-subagent-count]):is(:active, [aria-expanded='true']) {
+  background: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--vesta-fill));
+}
+
+header button[aria-expanded]:has(> [data-job-count], > [data-subagent-count]):focus-visible {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: calc(var(--vesta-focus-width) * -1);
+}
+
+@media (pointer: coarse) {
+  header button[aria-expanded]:has(> [data-job-count], > [data-subagent-count])::after {
+    content: '';
+    position: absolute;
+    inset: calc((var(--vesta-h-28) - var(--vesta-target)) / 2) calc(var(--vesta-space-4) * -1);
+  }
+}
+
+/* The counts keep their place: the title is cut before them, and the mode's passive label (DSH drops it too on a narrow
+   header; the composer's pills carry the chat's settings) gives them its room. */
+[data-slot='conversation.session.header.actions'] > div:has([data-job-count], [data-subagent-count]) {
+  flex: none;
+}
+
+[data-slot='conversation.session.header'] > :first-child > :first-child > nav + :has([data-job-count], [data-subagent-count]) {
+  flex: none;
+  overflow: visible;
+}
+
+[data-slot='conversation.session.header.actions']:has([data-job-count], [data-subagent-count]) > span:has(> svg) {
+  display: none;
+}
+
+/* The lists they open (DSH's menu card, the frame's bottom sheet on a phone): the theme's rows. */
+[data-menu-material] > [class$='_menuBody'] {
+  gap: var(--vesta-space-4);
+  padding: var(--vesta-space-8);
+  font-size: var(--vesta-fs-callout);
+  line-height: var(--vesta-lh-callout);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-menu-material] > ul[class$='_menuBody'] > [class$='_sectionHeader'] {
+  box-sizing: border-box;
+  min-height: var(--vesta-h-28);
+  margin: 0;
+  padding: 0 0 0 var(--vesta-space-8);
+  border: 0;
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-overline);
+  line-height: var(--vesta-lh-overline);
+  font-weight: var(--vesta-fw-overline);
+  letter-spacing: var(--vesta-tr-overline);
+  text-transform: uppercase;
+}
+
+[data-menu-material] > ul[class$='_menuBody'] > [class$='_sectionHeader'] > button {
+  min-height: var(--cards-icon);
+  gap: var(--vesta-space-4);
+  padding: 0 var(--vesta-space-8);
+  border-radius: var(--vesta-radius-sm);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  letter-spacing: var(--vesta-tr-subhead);
+}
+
+[data-menu-material] > ul[class$='_menuBody'] > [class$='_sectionHeader'] > button[aria-expanded] {
+  margin-left: calc(var(--vesta-space-8) * -1);
+}
+
+[data-menu-material] > ul[class$='_menuBody'] [class*='_rowLine'] {
+  align-items: center;
+  gap: var(--vesta-space-4);
+  padding: 0 var(--vesta-space-8) 0 0;
+  border-radius: var(--vesta-radius-md);
+}
+
+[data-menu-material] > ul[class$='_menuBody'] [class*='_rowLineLive'] {
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-menu-material] > ul[class$='_menuBody'] [class*='_rowLine'] > [class*='_row'] {
+  gap: var(--vesta-space-8);
+  min-height: var(--cards-row);
+  padding: var(--vesta-space-4) var(--vesta-space-4) var(--vesta-space-4) var(--vesta-space-8);
+  border-radius: var(--vesta-radius-md);
+  background: transparent;
+  color: var(--vesta-label-1);
+}
+
+@media (hover: hover) {
+  [data-menu-material] > ul[class$='_menuBody'] [class*='_rowLine']:hover:has(> button[aria-expanded]) {
+    background: var(--vesta-hover);
+  }
+
+  [data-menu-material] > ul[class$='_menuBody'] > [class$='_sectionHeader'] > button:hover {
+    background: var(--vesta-hover);
+    color: var(--vesta-label-1);
+  }
+}
+
+[data-menu-material] > ul[class$='_menuBody'] button:focus-visible {
+  outline-offset: calc(var(--vesta-focus-width) * -1);
+}
+
+[data-menu-material] > ul[class$='_menuBody'] [class$='_main'] {
+  gap: 0;
+}
+
+[data-menu-material] > ul[class$='_menuBody'] [class$='_secondary'],
+[data-changed-files] [class$='_counts'] {
+  gap: var(--vesta-space-8);
+}
+
+/* The command is the row's name, in mono at the code size; its kind, outcome and time are captions. */
+[data-menu-material] > ul[class$='_menuBody'] [class$='_label'] {
+  font-family: var(--ds-font-family-code);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-callout);
+}
+
+[data-menu-material] > ul[class$='_menuBody'] :is([class$='_kind'], [class$='_status'], [class$='_duration']) {
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-menu-material] > ul[class$='_menuBody'] [class$='_kind'] {
+  padding: 0 var(--vesta-space-4);
+  border-radius: var(--vesta-radius-xs);
+  background: var(--vesta-fill);
+}
+
+[data-menu-material] > ul[class$='_menuBody'] [class$='_status'] {
+  max-width: 40%;
+}
+
+[data-menu-material] > ul[class$='_menuBody'] [class$='_chevronBox'] {
+  width: var(--vesta-h-28);
+  height: var(--vesta-h-28);
+  border: 0;
+  border-radius: var(--vesta-radius-sm);
+  background: transparent;
+}
+
+[data-menu-material] > ul[class$='_menuBody'] [class$='_chevronBox'] > svg {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+  color: var(--vesta-label-2);
+}
+
+/* Stop: the kit's filled icon button; its second press, the destructive fill, in words. */
+[data-menu-material] button[data-kill-state] {
+  position: relative;
+  width: var(--vesta-h-28);
+  height: var(--vesta-h-28);
+  border: 0;
+  border-radius: var(--vesta-radius-sm);
+  background: var(--vesta-fill);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-1);
+}
+
+@media (pointer: coarse) {
+  [data-menu-material] button[data-kill-state]::after {
+    content: '';
+    position: absolute;
+    inset: calc((var(--vesta-h-28) - var(--vesta-target)) / 2);
+  }
+}
+
+@media (hover: hover) {
+  [data-menu-material] button[data-kill-state]:hover {
+    background: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--vesta-fill));
+    color: var(--vesta-label-1);
+  }
+}
+
+[data-menu-material] button[data-kill-state='failed'] {
+  color: var(--vesta-error);
+}
+
+[data-menu-material] button[data-kill-state='armed']:is(*, :hover, :focus-visible) {
+  gap: var(--vesta-space-4);
+  width: auto;
+  padding: 0 var(--vesta-space-12);
+  background: var(--vesta-danger-fill);
+  color: var(--vesta-on-fill);
+}
+
+[data-menu-material] button[data-kill-state='armed'] > span {
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+}
+
+[data-menu-material] > ul[class$='_menuBody'] [class$='_panel'] {
+  margin: var(--vesta-space-4) var(--vesta-space-8) var(--vesta-space-8);
+  --dsl-terminal-radius: var(--vesta-radius-md);
+}
+
+[data-menu-material] > ul[class$='_menuBody'] [class$='_panel'] > [data-terminal] {
+  box-shadow: inset 0 0 0 var(--vesta-hairline) var(--vesta-code-edge);
+}
+
+[data-menu-material] > ul[class$='_menuBody'] [class*='_notice'] {
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+[data-menu-material] > ul[class$='_menuBody'] [class*='_noticeError'] {
+  color: var(--vesta-error);
+}
+
+/* Subagents: each a row, its task over its name, what it used at the right, and the button that opens it beside the
+   chat. */
+[data-subagent-panel][data-menu-material] {
+  padding: 0;
+}
+
+[data-subagent-panel][data-menu-material] > [class$='_menuBody'] {
+  margin-right: 0;
+}
+
+[data-subagent-panel][data-menu-material] [role='treeitem'] {
+  gap: var(--vesta-space-8);
+  min-height: var(--vesta-h-44);
+  padding: var(--vesta-space-4) var(--vesta-space-8);
+  border-radius: var(--vesta-radius-md);
+  font-size: var(--vesta-fs-callout);
+  line-height: var(--vesta-lh-callout);
+}
+
+[data-subagent-panel][data-menu-material] [role='tree'] > [class$='_node'] {
+  margin-left: 0;
+}
+
+[data-subagent-panel][data-menu-material] [role='treeitem'] > [class$='_clickarea'] {
+  align-items: center;
+  gap: var(--vesta-space-8);
+  margin: calc(var(--vesta-space-4) * -1) calc(var(--vesta-space-8) * -1);
+  padding: var(--vesta-space-4) var(--vesta-space-8);
+  border-radius: var(--vesta-radius-md);
+}
+
+@media (hover: hover) {
+  [data-subagent-panel][data-menu-material] [role='treeitem'] > [class$='_clickarea']:hover {
+    background: var(--vesta-hover);
+  }
+}
+
+[data-subagent-panel][data-menu-material] [role='treeitem']:focus-visible {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: calc(var(--vesta-focus-width) * -1);
+}
+
+[data-subagent-panel][data-menu-material] [role='treeitem'] [class*='_label'] {
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+}
+
+[data-subagent-panel][data-menu-material] [role='treeitem'] [class$='_secondaryLabel'] {
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+[data-subagent-panel][data-menu-material] [class$='_metrics'] {
+  grid-template-rows: var(--vesta-lh-chrome) var(--vesta-lh-caption);
+  align-items: center;
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+[data-subagent-panel][data-menu-material] [class$='_metrics'] > [class$='_metricToken'] {
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+[data-subagent-panel][data-menu-material] [class$='_sidebarButton'] {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--vesta-radius-sm);
+  color: var(--vesta-label-2);
+}
+
+[data-subagent-panel][data-menu-material] [class$='_sidebarButton'] > svg {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+}
+
+@media (pointer: coarse) {
+  [data-subagent-panel][data-menu-material] [class$='_sidebarButton']::after {
+    content: '';
+    position: absolute;
+    inset: calc((var(--vesta-h-28) - var(--vesta-target)) / 2);
+  }
+}
+
+/* A team's two sections (its members, its shared tasks): a headed list each. */
+[data-subagent-panel][data-menu-material] [data-subagent-section-header],
+[data-team-panel][data-with-members] > h3 {
+  align-items: center;
+  gap: var(--vesta-space-8);
+  min-height: var(--vesta-h-28);
+  margin: 0;
+  padding: 0 var(--vesta-space-8);
+}
+
+[data-subagent-panel][data-menu-material] [data-subagent-section-header] > :is(h3, span),
+[data-team-panel][data-with-members] > h3 > span {
+  height: auto;
+  margin: 0;
+  padding: 0;
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+}
+
+[data-subagent-panel][data-menu-material] [data-subagent-section-header] > h3,
+[data-team-panel][data-with-members] > h3 > [class$='_title'] {
+  font-weight: var(--vesta-fw-semibold);
+  --vesta-qa-exempt: "a list's heading inside the panel, at 600";
+}
+
+[data-subagent-panel][data-menu-material] [data-subagent-section-header] > [class$='_sectionProgress'],
+[data-team-panel][data-with-members] > h3 > [class$='_progress'] {
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+[data-team-panel][data-with-members] {
+  margin-top: var(--vesta-space-4);
+  padding: var(--vesta-space-8) 0 0;
+  box-shadow: inset 0 var(--vesta-hairline) 0 var(--vesta-separator);
+}
+
+[data-team-panel] [data-team-task] > button,
+[data-team-panel] [data-team-task] span > button[aria-controls] {
+  gap: var(--vesta-space-8);
+  width: 100%;
+  min-height: var(--vesta-h-36);
+  margin: 0;
+  padding: var(--vesta-space-8);
+  border-radius: var(--vesta-radius-md);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+}
+
+@media (pointer: coarse) {
+  [data-team-panel] [data-team-task] > button,
+  [data-team-panel] [data-team-task] span > button[aria-controls] {
+    min-height: var(--vesta-h-44);
+  }
+}
+
+[data-team-panel] [data-team-task] button [class$='_glyph'],
+[data-team-panel] [data-team-task] button [class$='_chevron'] {
+  height: var(--vesta-lh-chrome);
+}
+
+[data-team-panel] [data-team-task-details] {
+  padding: 0 var(--vesta-space-8) var(--vesta-space-8) calc(var(--vesta-space-8) * 2 + 14px);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-callout);
+}
+
+/* ── 4. Files and plans a turn leaves ──────────────────────────────────────────────────────────────────────────────── */
+
+/* One card for the three: the surface, the finish, the large corner, on the answer's column. */
+[data-changed-files][data-changed-files],
+[data-presented-files-row] > [data-presented-file],
+[data-plan-artifacts] > button[data-plan-card] {
+  border: 0;
+  border-radius: var(--vesta-radius-lg);
+  corner-shape: round;
+  background: var(--vesta-surface);
+  box-shadow: var(--vesta-finish);
+}
+
+[data-changed-files] > button:first-child,
+[data-changed-files] > span:first-child > button,
+[data-presented-files-row] > [data-presented-file],
+[data-plan-artifacts] > button[data-plan-card] {
+  gap: var(--vesta-space-12);
+  height: auto;
+  min-height: var(--vesta-space-64);
+  padding: var(--vesta-space-12);
+}
+
+[data-changed-files] > button:first-child,
+[data-changed-files] > span:first-child > button {
+  background: transparent;
+}
+
+/* The file's tile: the control corner on the fill, its own type icon. */
+[data-changed-files] [class$='_tile'],
+[data-presented-file] [class$='_fileIcon'],
+[data-plan-card] [class$='_cardIcon'] {
+  border: 0;
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+  box-shadow: var(--vesta-finish);
+}
+
+/* Names: the chrome body at 500; a long name wraps to a second line before it is cut. */
+[data-changed-files] [class$='_title'],
+[data-presented-file] [class$='_fileName'],
+[data-plan-card] [class$='_cardTitle'] {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+  font-weight: var(--vesta-fw-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  --vesta-qa-exempt: "a card's name, at 500 over its caption";
+}
+
+[data-presented-file] [class$='_details'],
+[data-plan-card] [class$='_cardDetails'] {
+  gap: 0;
+}
+
+[data-changed-files] [class$='_stat'],
+[data-changed-files] [class$='_counts'],
+[data-presented-file] [data-presented-description],
+[data-plan-card] [class$='_cardDescription'] {
+  color: var(--vesta-label-2);
+  font-family: inherit;
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-presented-file] [data-presented-description] {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+[data-presented-file] [data-presented-description][data-error='true'] {
+  color: var(--vesta-error);
+}
+
+/* The counts and the description stay when the pointer is on the card (DSH swapped them for "Preview in sidebar"). */
+[data-changed-files] :is(button, span) [class$='_stat'] > [class$='_statCounts'] {
+  display: inline-flex;
+  gap: var(--vesta-space-8);
+  font-family: inherit;
+}
+
+/* (Four of DSH's own conditions stand on its hover rule; these carry one more.) */
+[data-presented-files-row] > [data-presented-file][data-presented-file] [data-presented-description][data-presented-description] > [class$='_secondaryText'] {
+  display: inline;
+}
+
+[data-changed-files] :is(button, span) [class$='_stat'] > [class$='_previewHint'],
+[data-presented-files-row] > [data-presented-file][data-presented-file] [data-presented-description][data-presented-description] > [class$='_previewHint'] {
+  display: none;
+}
+
+[data-changed-files] > ul {
+  border: 0;
+}
+
+[data-changed-files] > ul > li {
+  box-shadow: inset 0 var(--vesta-hairline) 0 var(--vesta-separator);
+}
+
+[data-changed-files] > ul > li button,
+[data-changed-files] > button[aria-expanded] {
+  min-height: var(--cards-row);
+  gap: var(--vesta-space-12);
+  padding: var(--vesta-space-8) var(--vesta-space-12);
+  color: var(--vesta-label-2);
+}
+
+[data-changed-files] > ul > li button > [class$='_path'] {
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-callout);
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  --vesta-qa-exempt: "a path that wraps: 13 on the 20px line, so two lines read";
+}
+
+[data-changed-files] > button[aria-expanded] {
+  align-items: center;
+  gap: var(--vesta-space-4);
+  box-shadow: inset 0 var(--vesta-hairline) 0 var(--vesta-separator);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+}
+
+@media (hover: hover) {
+  [data-changed-files] button:hover:not(:disabled),
+  [data-presented-files-row] > [data-presented-file] > button:first-child:hover,
+  [data-plan-artifacts] > button[data-plan-card]:hover {
+    background-color: var(--vesta-hover);
+  }
+
+  [data-plan-artifacts] > button[data-plan-card]:hover {
+    background: linear-gradient(var(--vesta-hover), var(--vesta-hover)), var(--vesta-surface);
+  }
+
+  [data-presented-files-row] > [data-presented-file]:hover {
+    background: var(--vesta-surface);
+  }
+}
+
+[data-changed-files] button:active:not(:disabled),
+[data-presented-files-row] > [data-presented-file] > button:first-child:active {
+  background-color: var(--vesta-pressed);
+}
+
+[data-changed-files] button:focus-visible,
+[data-presented-files-row] > [data-presented-file] > button:first-child:focus-visible,
+[data-plan-artifacts] > button[data-plan-card]:focus-visible {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: calc(var(--vesta-focus-width) * -1);
+  box-shadow: none;
+}
+
+[data-plan-artifacts] > button[data-plan-card]:focus-visible {
+  box-shadow: var(--vesta-finish);
+}
+
+[data-presented-files-row][data-presented-files-row],
+[data-plan-artifacts][data-plan-artifacts] {
+  gap: var(--vesta-space-8);
+}
+
+/* The card's own action: the kit's secondary button. Opening a file is one control in two parts (the app, the other
+   ways), 32 high and 44 on touch. */
+[data-presented-file] [data-open-target] {
+  box-sizing: border-box;
+  height: var(--vesta-h-32);
+  border: 0;
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+  box-shadow: var(--vesta-finish);
+}
+
+[data-presented-file] [data-open-target] > button {
+  width: var(--vesta-h-32);
+  height: 100%;
+  padding: 0;
+  color: var(--vesta-label-2);
+}
+
+[data-presented-file] [data-open-target] > button > img {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+}
+
+[data-presented-file] [data-open-target] > button:focus-visible {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: calc(var(--vesta-focus-width) * -1);
+}
+
+/* On touch it is drawn 36 high, so the file's name keeps the line, and each half takes a full target around it. */
+@media (pointer: coarse) {
+  [data-presented-file] [data-open-target] {
+    height: var(--vesta-h-36);
+    overflow: visible;
+  }
+
+  [data-presented-file] [data-open-target] > button {
+    position: relative;
+    width: var(--vesta-h-36);
+  }
+
+  [data-presented-file] [data-open-target] > button::after {
+    content: '';
+    position: absolute;
+    inset: calc((var(--vesta-h-36) - var(--vesta-target)) / 2) 0 calc((var(--vesta-h-36) - var(--vesta-target)) / 2) calc(var(--vesta-h-36) - var(--vesta-target));
+  }
+
+  [data-presented-file] [data-open-target] > button + button::after {
+    right: calc(var(--vesta-h-36) - var(--vesta-target));
+    left: 0;
+  }
+}
+
+[data-plan-card] > [class$='_cardOpen'] {
+  height: var(--vesta-h-32);
+  padding: 0 var(--vesta-space-12);
+  border: 0;
+  border-radius: var(--vesta-radius-sm);
+  background: var(--vesta-fill);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+}
+
+/* "All 6 files": the kit's small quiet button. */
+[data-presented-files-row] ~ button[aria-expanded] {
+  min-height: var(--vesta-h-32);
+  padding: 0 var(--vesta-space-12);
+  border-radius: var(--vesta-radius-sm);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+}
+
+@media (pointer: coarse) {
+  [data-presented-files-row] ~ button[aria-expanded] {
+    min-height: var(--vesta-h-44);
+  }
+}
+
+/* ── 5. Runs inside the step card, and the user's answers ─────────────────────────────────────────────────────────────────── */
+
+/* A workflow under its step: the run, its phases and their members as rows of the timeline, the states in words at the
+   right, whole (DSH's fixed columns cut "Completed" to "Complet…" and the counts to "3 me…"). */
+[data-workflow-run][data-run-status] :is([data-disclosure-row], [data-disclosure-row] [class*='_headerContentLayout']) {
+  gap: var(--vesta-space-8);
+}
+
+/* (The circle before the name brings its own 8px.) */
+[data-workflow-run][data-run-status] [data-disclosure-row] {
+  column-gap: 0;
+  height: auto;
+  padding: 0;
+  border-radius: var(--vesta-radius-sm);
+  background: transparent;
+}
+
+[data-workflow-run][data-run-status] [data-disclosure-row] :is([class*='_runTitle'], [class*='_phaseTitle']) {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: none;
+  color: var(--vesta-label-1);
+  font-weight: var(--vesta-fw-medium);
+}
+
+[data-workflow-run][data-run-status][data-run-status] [data-disclosure-row] :is([class$='_runSummary'], [class$='_phaseCount']) {
+  flex: 1 0 auto;
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+  letter-spacing: var(--vesta-tr-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-workflow-run][data-run-status][data-run-status] :is([class$='_statusTail'], [class$='_phaseStatus'], [class$='_memberStatus']),
+[data-workflow-run][data-run-status][data-run-status] [class$='_statusTail'] > span:not([data-state]) {
+  flex: none;
+  width: auto;
+  height: auto;
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+  font-weight: var(--vesta-fw-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-workflow-run][data-run-status] [class*='_members'] {
+  gap: 0;
+  padding: 0 0 var(--vesta-space-4) var(--vesta-space-8);
+}
+
+[data-workflow-run][data-run-status] [class*='_phaseList'] {
+  padding: 0 0 0 var(--vesta-space-12);
+}
+
+[data-workflow-run][data-run-status] :is([class$='_memberRow'], [class$='_memberButton']) {
+  min-height: var(--vesta-h-28);
+  gap: var(--vesta-space-12);
+  border-radius: var(--vesta-radius-sm);
+}
+
+[data-workflow-run][data-run-status] [class$='_memberLabelWrap'] {
+  padding: 0;
+  border-radius: var(--vesta-radius-sm);
+}
+
+@media (pointer: coarse) {
+  [data-workflow-run][data-run-status] [class$='_memberButton'] {
+    min-height: var(--vesta-h-44);
+  }
+}
+
+[data-workflow-run][data-run-status] [class$='_memberLabel'] {
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-callout);
+  font-weight: var(--vesta-fw-subhead);
+  --vesta-qa-exempt: "13 on the 20px line: the label cuts its overflow, and the link's underline needs the room";
+}
+
+/* A member whose conversation opens is a link, and reads as one without a pointer. */
+[data-workflow-run][data-run-status] [class$='_memberButton'] [class$='_memberLabel'] {
+  color: var(--vesta-accent-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* A skill: the timeline's own row (the circle, the title over the skill's name), where DSH drew a thinner line of its
+   own that stood off the rail. */
+[data-step-process-content] [data-tool='skill'][data-state] > [class$='_row'] {
+  height: auto;
+  min-height: var(--vesta-step-head);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-callout);
+  line-height: var(--vesta-lh-callout);
+  font-weight: var(--vesta-fw-medium);
+}
+
+[data-step-process-content] [data-tool='skill'][data-state] > [class$='_row'] > [class$='_leading'] {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  width: var(--vesta-step-dot);
+  height: var(--vesta-step-dot);
+  margin-right: var(--vesta-step-gap);
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  background: var(--vesta-surface);
+  box-shadow: inset 0 0 0 calc(var(--vesta-step-dot) / 2) var(--vesta-tool-tint-read, var(--vesta-fill));
+  color: var(--vesta-label-2);
+}
+
+[data-step-process-content] [data-tool='skill']:is([data-state='running'], [data-state='preparing']) > [class$='_row'] {
+  color: var(--vesta-accent-text);
+}
+
+[data-step-process-content] [data-tool='skill']:is([data-state='running'], [data-state='preparing']) > [class$='_row'] > [class$='_leading'] {
+  box-shadow: inset 0 0 0 1.5px var(--vesta-accent-ink), inset 0 0 0 calc(var(--vesta-step-dot) / 2) var(--vesta-glow), 0 0 0 4px var(--vesta-glow);
+  color: var(--vesta-accent-ink);
+}
+
+[data-step-process-content] [data-tool='skill'][data-state='error'] > [class$='_row'] > [class$='_leading'] {
+  box-shadow: inset 0 0 0 calc(var(--vesta-step-dot) / 2) var(--vesta-error-soft);
+  color: var(--vesta-error);
+}
+
+[data-step-process-content] [data-tool='skill'][data-state] > [class$='_row'] > [class$='_leading'] svg {
+  width: var(--vesta-step-glyph);
+  height: var(--vesta-step-glyph);
+}
+
+[data-step-process-content] [data-tool='skill'] > [class$='_row'] span:has(> [data-shimmer-decoration]) {
+  display: grid;
+  min-width: 0;
+}
+
+[data-step-process-content] [data-tool='skill'] > [class$='_row'] span > [data-shimmer-decoration] {
+  display: none;
+}
+
+[data-step-process-content] [data-tool='skill'] > [class$='_row'] :is([class$='_title'], [class$='_title'] span) {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+[data-step-process-content] [data-tool='skill'] > [class$='_row'] :is([class*='_summary'], [class*='_summary'] span) {
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+[data-step-process-content] [data-tool='skill'][data-state='error'] > [class$='_row'] :is([class*='_summary'], [class*='_summary'] span) {
+  color: var(--vesta-error);
+}
+
+/* Its instructions: the timeline's panel, the one darker well. */
+[data-step-process-content] [data-tool='skill'] section[class$='_instructionsCard'] {
+  margin: var(--vesta-space-4) 0 var(--vesta-space-8) var(--vesta-block-indent);
+  border: 0;
+  border-radius: var(--vesta-radius-lg);
+  corner-shape: round;
+  background: var(--vesta-well);
+  box-shadow: 0 0 0 1px var(--vesta-code-edge);
+}
+
+[data-step-process-content] [data-tool='skill'] [class$='_instructionsHeader'] {
+  padding: var(--vesta-space-8) var(--vesta-space-12);
+  border-bottom: 1px solid var(--vesta-code-edge);
+  background: transparent;
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+  letter-spacing: var(--vesta-tr-caption);
+  text-transform: none;
+}
+
+[data-step-process-content] [data-tool='skill'] pre[class$='_instructions'] {
+  padding: var(--vesta-space-12);
+  color: var(--vesta-label-2);
+}
+
+/* Inspect is there without a pointer. */
+[data-step-process-content] [data-tool='skill'] button[class$='_inspectButton'] {
+  min-height: var(--vesta-h-28);
+  margin: 0 0 var(--vesta-space-8) var(--vesta-block-indent);
+  padding: 0 var(--vesta-space-12);
+  border: 0;
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  opacity: 1;
+}
+
+@media (pointer: coarse) {
+  [data-step-process-content] [data-tool='skill'] button[class$='_inspectButton'] {
+    min-height: var(--vesta-h-44);
+  }
+}
+
+/* What the user answered: a message of the user's, so the user's bubble: each question quiet over the user's answer. */
+[data-question-reply][role='group'] {
+  gap: var(--vesta-space-8);
+}
+
+[data-question-reply][role='group'] > [class$='_bubbleWidth'] {
+  max-width: min(calc(var(--dsh-chat-content-width, 748px) * 0.8), 80%);
+}
+
+[data-question-reply][role='group'] > [class$='_bubbleWidth'] > * {
+  padding: var(--vesta-space-12) var(--vesta-space-16);
+  border-radius: var(--vesta-radius-xl) var(--vesta-radius-xl) var(--vesta-radius-sm) var(--vesta-radius-xl);
+  corner-shape: round;
+  background: var(--vesta-bubble-user);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-1);
+}
+
+[data-question-reply][role='group'] dt {
+  gap: 0;
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-callout);
+}
+
+/* The heading ("Contents") only repeats what the question says. It stays for a question that has no words of its own. */
+[data-question-reply][role='group'] dt > [class$='_header'] {
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+[data-question-reply][role='group'] dd {
+  margin: var(--vesta-space-2) 0 0;
+  font-weight: var(--vesta-fw-medium);
+}
+
+@media (max-width: 600px) {
+  [data-question-reply][role='group'] > [class$='_bubbleWidth'] {
+    max-width: 88%;
+  }
+}
+
+/* ── 6. Feedback, and a subagent's foot ────────────────────────────────────────────────────────────────────────────── */
+
+/* The form behind the thumbs: categories as the kit's pills (one chosen: the selected fill, edge and 600), the words in
+   the field family, Send as the kit's button. */
+[role='dialog'][aria-modal]:has([class$='_categories']) {
+  gap: var(--vesta-space-16);
+}
+
+[role='dialog'][aria-modal] [class$='_categories'] {
+  gap: var(--vesta-space-8);
+  margin-top: 0;
+}
+
+[role='dialog'][aria-modal] [class$='_categories'] > button[aria-pressed] {
+  height: auto;
+  min-height: var(--vesta-h-32);
+  padding: var(--vesta-space-4) var(--vesta-space-12);
+  border: 0;
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+}
+
+/* On touch: 36 drawn, 8 apart, so each has 44 of its own from edge to edge. */
+@media (pointer: coarse) {
+  [role='dialog'][aria-modal] [class$='_categories'] > button[aria-pressed] {
+    position: relative;
+    min-height: var(--vesta-h-36);
+  }
+
+  [role='dialog'][aria-modal] [class$='_categories'] > button[aria-pressed]::after {
+    content: '';
+    position: absolute;
+    inset: calc((var(--vesta-h-36) - var(--vesta-target)) / 2) 0;
+  }
+}
+
+@media (hover: hover) {
+  [role='dialog'][aria-modal] [class$='_categories'] > button[aria-pressed]:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--vesta-fill));
+    color: var(--vesta-label-1);
+  }
+}
+
+[role='dialog'][aria-modal] [class$='_categories'] > button[aria-pressed='true']:is(*, :hover:not(:disabled)) {
+  background: var(--vesta-selected);
+  box-shadow: inset 0 0 0 1px var(--vesta-control-edge), inset 0 1px 0 var(--vesta-highlight);
+  color: var(--vesta-label-1);
+  font-weight: var(--vesta-fw-semibold);
+  --vesta-qa-exempt: "a chosen pill's label is at 600";
+}
+
+[role='dialog'][aria-modal] [class$='_categories'] + textarea {
+  margin-top: var(--vesta-space-16);
+  padding: var(--vesta-space-12);
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+  background: var(--vesta-surface);
+  box-shadow: inset 0 0 0 1px var(--vesta-control-edge);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+}
+
+[role='dialog'][aria-modal] [class$='_categories'] + textarea::placeholder {
+  color: var(--vesta-label-3);
+  opacity: 1;
+}
+
+[role='dialog'][aria-modal] [class$='_categories'] + textarea:is(:focus, :focus-visible) {
+  outline: none;
+  box-shadow: var(--vesta-field-focus);
+}
+
+[role='dialog'][aria-modal]:has([class$='_categories']) button[class$='_submit'] {
+  padding: 0 var(--vesta-space-16);
+  border-radius: var(--vesta-radius-md);
+  box-shadow: var(--vesta-finish);
+  font-size: var(--vesta-fs-headline);
+  line-height: var(--vesta-lh-headline);
+  font-weight: var(--vesta-fw-headline);
+  letter-spacing: var(--vesta-tr-headline);
+}
+
+/* A subagent's chat that takes no message: a quiet note where the composer stands. */
+[data-composer-seat] [role='status'][class$='_frame']:has(> strong) {
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  gap: 0 var(--vesta-space-8);
+  width: calc(100% - 2 * var(--dsh-composer-side-clearance, var(--vesta-space-16)));
+  max-width: var(--dsh-chat-content-width, var(--vesta-column, 720px));
+  margin: 0 auto var(--vesta-space-16);
+  border: 0;
+  border-radius: var(--vesta-radius-lg);
+  corner-shape: round;
+  background: var(--vesta-surface);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-callout);
+  text-align: center;
+}
+
+[data-composer-seat] [role='status'][class$='_frame'] > strong {
+  color: var(--vesta-label-1);
+  font-weight: var(--vesta-fw-semibold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is([data-approval-key][aria-busy] [class$='_actionRow'], [data-question-key] [class$='_footerActions'], [data-plan-review-key] [class$='_actions']) > button,
+  [data-question-key] [data-option-row][data-option-row] {
+    transition: none;
+  }
+
+  :is([data-approval-key][aria-busy] [class$='_actionRow'], [data-question-key] [class$='_footerActions'], [data-plan-review-key] [class$='_actions'], [data-composer-card] [data-slot='conversation.input.plan'] > span) > button:active:not(:disabled) {
+    transform: none;
+  }
+}

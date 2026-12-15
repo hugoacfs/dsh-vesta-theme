@@ -1,0 +1,215 @@
+/* DSH's Terminal (ui-sidebar-terminal: a shell tab in the right panel, drawn by xterm.js), from its markup. The section
+   is `[data-sidebar-terminal]`; inside it the screen (the div that holds `.xterm`), a status row (`[role='status']`), an
+   error line (`p[role='alert']`) or, for a terminal that has gone, an empty state. xterm's own class names (`.xterm-*`)
+   are its public styling surface and do not change between builds. Five parts:
+   1. the ground and the ink: DSH reads the screen's background and text colour into xterm as the terminal's defaults
+      (its cursor and selection follow them), so the screen takes the theme's colours and xterm takes them from there.
+      The ground is the well, the same as the chat's terminal panels (conversation.css), so a terminal reads as one
+      thing wherever it shows. xterm keeps every ANSI colour at 4.5:1 or better against that ground (DSH sets its
+      minimum contrast ratio), so red stays red and readable in every palette;
+   2. the selection: the theme's warm wash under the text, which keeps label 1 (DSH selects in full inverse: a slab of
+      ivory in the dark palettes, of near-black in Light);
+   3. the cursor: DSH's own (label 1, kept at 3:1 on any cell), steady under reduced motion;
+   4. the status row, the error line and the empty state in the theme's type, with the kit's buttons;
+   5. the rename field in the tab: the theme's text field.
+   The panel round it (its tab bar, its Start page, and on the phone the room the back button needs) is side-panel.css.
+   What CSS cannot reach: the sixteen ANSI colours. DSH hands xterm only a background and a foreground; xterm keeps its
+   own palette and, where one of its colours falls under 4.5:1, writes a corrected colour inline with no class. A class
+   rule would recolour only the indices that already pass on that ground (red, blue and magenta are not among them in
+   the dark palettes; green, yellow and cyan are not in Light), leaving two families of colour on one screen; and a
+   recoloured background would break the contrast xterm measured for the text on it. So the ANSI colours stay xterm's,
+   with DSH's contrast floor, until DSH lets a theme pass its palette in. Nor the font: xterm measures its cells from the
+   font family it is given (the terminal font in Settings, then DSH's mono stack), so a family set here would misalign
+   the grid. */
+
+/* ── 1. Ground and ink ─────────────────────────────────────────────────────────────────────────────────────────── */
+
+section[data-sidebar-terminal] {
+  padding-top: 0;
+  background-color: var(--vesta-sidebar);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+}
+
+/* The screen: DSH paints it (and xterm's viewport) the page colour. Its text starts 12px in, on the tab bar's edge. */
+[data-sidebar-terminal] > div:has(> .xterm) {
+  padding: var(--vesta-space-12);
+  background-color: var(--vesta-sidebar);
+  color: var(--vesta-label-1);
+  /* xterm's scroll shadow (a black inset line once the output scrolls): nothing casts a shadow but the float scale. */
+  --vscode-scrollbar-shadow: transparent;
+}
+
+[data-sidebar-terminal] .xterm .xterm-viewport {
+  background-color: var(--vesta-sidebar);
+}
+
+/* The one scrollbar (theme.css): a quiet thumb, a clearer one under the pointer and while dragged. */
+[data-sidebar-terminal] .xterm-scrollable-element > .scrollbar > .slider {
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  background: var(--vesta-scrollbar) !important;
+}
+
+[data-sidebar-terminal] .xterm-scrollable-element > .scrollbar > :is(.slider:hover, .slider.active) {
+  background: var(--vesta-scrollbar-hover) !important;
+}
+
+/* ── 2. Selection ──────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* The selection layer: the warm wash, focused or not. */
+[data-sidebar-terminal] .xterm .xterm-selection div {
+  background-color: var(--vesta-text-selection) !important;
+}
+
+/* A selected cell is lifted over the layer with DSH's inverse written inline (the foreground as its fill, the ground
+   as its ink); it takes the wash's ink instead and lets the wash show through. xterm marks such a cell
+   `xterm-decoration-top`; DSH's terminal adds no decorations of its own. */
+[data-sidebar-terminal] .xterm-rows span.xterm-decoration-top {
+  background-color: transparent !important;
+  color: var(--vesta-label-1) !important;
+}
+
+/* ── 3. Cursor ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sidebar-terminal] .xterm .xterm-rows .xterm-cursor {
+    animation: none !important;
+  }
+}
+
+/* ── 4. Status, error and the empty state ──────────────────────────────────────────────────────────────────────── */
+
+/* The status row (loading, exited, read-only, disconnected): one line over the screen, the secondary ink, a hairline
+   under it; its buttons at the end of the text. */
+[data-sidebar-terminal] > [role='status'] {
+  box-sizing: border-box;
+  min-height: var(--vesta-h-44);
+  gap: var(--vesta-space-8);
+  padding: var(--vesta-space-4) var(--vesta-space-12);
+  background: transparent;
+  box-shadow: inset 0 calc(-1 * var(--vesta-hairline)) 0 var(--vesta-separator);
+  color: var(--vesta-label-2);
+}
+
+/* The error line: label 1 on the error wash, never red text to read. */
+[data-sidebar-terminal] > p[role='alert'] {
+  padding: var(--vesta-space-12);
+  background: var(--vesta-error-soft);
+  color: var(--vesta-label-1);
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* The empty state (the terminal has gone): DSH's mark, drawn in black and white, becomes the Start page's terminal
+   tile (the accent wash, the accent ink); the line in the secondary ink. */
+[data-sidebar-terminal] > div:not([role]):not(:has(> .xterm)) {
+  gap: var(--vesta-space-16);
+  padding: var(--vesta-space-24);
+}
+
+[data-sidebar-terminal] > div:not([role]):not(:has(> .xterm)) > svg rect {
+  fill: var(--vesta-accent-soft);
+}
+
+[data-sidebar-terminal] > div:not([role]):not(:has(> .xterm)) > svg path {
+  stroke: var(--vesta-accent-ink);
+}
+
+[data-sidebar-terminal] > div:not([role]):not(:has(> .xterm)) > p {
+  color: var(--vesta-label-2);
+  line-height: inherit;
+}
+
+/* (DSH's lazily loaded terminal sheet lands after the theme's: the attribute is doubled to outweigh its button rules.) */
+/* The buttons (New terminal, Take control, Reconnect, Retry): the kit's. DSH's primary is the kit's primary; its
+   outline button is the kit's secondary, filled, never a faint outline. 28px with a mouse, 36 on touch; the empty
+   state's one action at 36 and 44. */
+[data-sidebar-terminal][data-sidebar-terminal] button {
+  box-sizing: border-box;
+  min-height: var(--vesta-h-28);
+  height: auto;
+  padding: 0 var(--vesta-space-12);
+  border: 0;
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background-color: var(--vesta-fill);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  letter-spacing: var(--vesta-tr-subhead);
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), scale var(--vesta-dur-press) var(--vesta-ease-standard);
+}
+
+[data-sidebar-terminal][data-sidebar-terminal] button[class*='_primary'] {
+  background-color: var(--vesta-accent);
+  color: var(--vesta-on-accent);
+}
+
+[data-sidebar-terminal][data-sidebar-terminal] > div:not([role]) > button {
+  min-height: var(--vesta-h-36);
+  padding: 0 var(--vesta-space-16);
+  border-radius: var(--vesta-radius-md);
+}
+
+@media (hover: hover) {
+  [data-sidebar-terminal][data-sidebar-terminal] button:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--vesta-fill));
+  }
+
+  [data-sidebar-terminal][data-sidebar-terminal] button[class*='_primary']:hover:not(:disabled) {
+    background-color: var(--vesta-accent-hover);
+  }
+}
+
+[data-sidebar-terminal][data-sidebar-terminal] button:active:not(:disabled) {
+  background-color: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--vesta-fill));
+  scale: var(--vesta-press-scale);
+  transition-duration: var(--vesta-dur-press);
+}
+
+[data-sidebar-terminal][data-sidebar-terminal] button[class*='_primary']:active:not(:disabled) {
+  background-color: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--vesta-accent-hover));
+}
+
+[data-sidebar-terminal][data-sidebar-terminal] button:focus-visible {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: var(--vesta-focus-offset);
+}
+
+[data-sidebar-terminal][data-sidebar-terminal] button:disabled {
+  opacity: var(--vesta-disabled-opacity);
+}
+
+@media (pointer: coarse) {
+  [data-sidebar-terminal][data-sidebar-terminal] button {
+    min-height: var(--vesta-h-36);
+  }
+
+  [data-sidebar-terminal][data-sidebar-terminal] > div:not([role]) > button {
+    min-height: var(--vesta-h-44);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sidebar-terminal][data-sidebar-terminal] button:active:not(:disabled) {
+    scale: none;
+  }
+}
+
+/* ── 5. The rename field in the tab (a double-click on the tab's name) ─────────────────────────────────────────── */
+
+[data-dockkit-tab] input:not([type]) {
+  box-sizing: border-box;
+  height: var(--vesta-h-28);
+  padding: 0 var(--vesta-space-8);
+  border: 0;
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-surface);
+  box-shadow: var(--vesta-field-focus);
+  color: var(--vesta-label-1);
+}

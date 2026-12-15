@@ -1,0 +1,325 @@
+/* The access panel (AccessPanel.tsx), on the Hearth scale: the model picker's panel (its widget width on wide
+   screens, its bottom sheet on the phone; the panel class and the `.picker` root come from ModelPicker.module.css),
+   holding a ladder of modes or the question before a risky one. Selection is neutral ink; the warning's colour
+   marks only the modes that ask first. Text starts 12 in from the panel's edge in the widget, 24 in the sheet. */
+
+.panel {
+  /* The rows' own inset and the rail's measures: a 16 column, an 8 node, the rail one hairline. */
+  --rung-pad-block: var(--vesta-space-8);
+  --rung-pad-inline: var(--vesta-space-8);
+  --rung-name-lh: var(--vesta-lh-body-desktop);
+  --rail: var(--vesta-space-16);
+  --node: var(--vesta-space-8);
+  --rail-ink: var(--vesta-label-4);
+}
+
+/* ── The ladder ────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* The widget's head: the panel's name as the picker's overline, on the text edge. */
+.head {
+  flex: none;
+  padding: var(--vesta-space-12) var(--vesta-space-12) var(--vesta-space-4);
+}
+
+.ladder {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+  padding: 0 var(--vesta-space-4) var(--vesta-space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* A mode: the rail's node, the name over the line that says what it allows, the tick when it is the current one. The
+   picker's row family: the same corner, the same washes, pressed without a scale. Rows touch, so the rail runs on. */
+.rung {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr) auto;
+  flex: none;
+  align-items: start;
+  column-gap: var(--vesta-space-8);
+  min-height: var(--vesta-h-36);
+  padding: var(--rung-pad-block) var(--rung-pad-inline);
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: transparent;
+  color: var(--vesta-label-1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+@media (hover: hover) {
+  .rung:hover {
+    background-color: var(--vesta-hover);
+  }
+}
+
+.rung:active {
+  background-color: var(--vesta-pressed);
+  transition-duration: var(--vesta-dur-press);
+}
+
+.rung:focus-visible {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: calc(-1 * var(--vesta-focus-width));
+}
+
+/* The rail: a hairline down the ladder, broken around each node. The column reaches the row's whole height (its
+   padding included), so the lines of neighbouring rows meet. */
+.rail {
+  position: relative;
+  align-self: stretch;
+  margin-block: calc(-1 * var(--rung-pad-block));
+}
+
+.rail::before,
+.rail::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - var(--vesta-hairline) / 2);
+  width: var(--vesta-hairline);
+  background: var(--rail-ink);
+}
+
+/* Above the node, from the row's top to 4 short of it; below, from 4 past it to the row's bottom. The first mode has
+   nothing above, the last nothing below. */
+.rail::before {
+  top: 0;
+  height: calc(var(--rung-pad-block) + var(--rung-name-lh) / 2 - var(--node) / 2 - var(--vesta-space-4));
+}
+
+.rail::after {
+  top: calc(var(--rung-pad-block) + var(--rung-name-lh) / 2 + var(--node) / 2 + var(--vesta-space-4));
+  bottom: 0;
+}
+
+.rung:first-child .rail::before,
+.rung:last-child .rail::after {
+  content: none;
+}
+
+/* The node, centred on the name's line: a ring for every mode, filled for the current one. */
+.node {
+  position: absolute;
+  top: calc(var(--rung-pad-block) + var(--rung-name-lh) / 2 - var(--node) / 2);
+  left: calc(50% - var(--node) / 2);
+  box-sizing: border-box;
+  width: var(--node);
+  height: var(--node);
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  box-shadow: inset 0 0 0 var(--vesta-space-2) var(--vesta-label-3);
+}
+
+.rung[data-on] .node {
+  background: var(--vesta-label-1);
+  box-shadow: none;
+}
+
+/* A danger mode's rung and its question take the danger red in place of the warning amber: the warning's tokens,
+   swapped for the error's on that rung or panel only (Chips.module.css does the same for the pill). */
+.rung[data-danger],
+.panel[data-danger] {
+  --vesta-warn: var(--vesta-error);
+  --vesta-warn-soft: var(--vesta-error-soft);
+  --vesta-warn-fill: var(--vesta-danger-fill);
+}
+
+/* Where the ladder crosses into the modes that ask first, the rail and their nodes turn to the warning's colour. */
+.rung[data-elevated] {
+  --rail-ink: color-mix(in srgb, var(--vesta-warn) 60%, transparent);
+}
+
+.rung[data-elevated] .node {
+  box-shadow: inset 0 0 0 var(--vesta-space-2) var(--vesta-warn);
+}
+
+.rung[data-elevated][data-on] .node {
+  background: var(--vesta-warn);
+}
+
+.text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.nameLine {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--vesta-space-8);
+  font-size: var(--vesta-fs-body-desktop);
+  line-height: var(--rung-name-lh);
+  font-weight: var(--vesta-fw-regular);
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rung[data-on] .name {
+  font-weight: var(--vesta-fw-semibold);
+}
+
+/* What the mode allows: a caption, whole (a safety line is never cut off). */
+.about {
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+  letter-spacing: var(--vesta-tr-caption);
+  text-wrap: pretty;
+}
+
+/* A mode that asks first: the warning shield beside its name, at meta size. */
+.asks {
+  display: inline-flex;
+  flex: none;
+  color: var(--vesta-warn);
+  font-size: var(--vesta-icon-16);
+}
+
+/* The tick marks the current mode in neutral ink, on the name's line. */
+.check {
+  height: var(--rung-name-lh);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-icon-16);
+}
+
+/* ── The question ──────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vesta-space-12);
+  padding: var(--vesta-space-12);
+}
+
+.question {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--vesta-space-12);
+}
+
+/* The warning shield on the warning's wash: the pill, opened. */
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--vesta-h-32);
+  height: var(--vesta-h-32);
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-warn-soft);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-warn);
+  font-size: var(--vesta-icon-20);
+}
+
+.title {
+  min-width: 0;
+  margin: 0;
+  font-family: var(--vesta-font-display);
+  font-size: var(--vesta-fs-headline);
+  line-height: var(--vesta-lh-headline);
+  font-weight: var(--vesta-fw-headline);
+  letter-spacing: var(--vesta-tr-headline);
+  text-wrap: balance;
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vesta-space-4);
+}
+
+.words p {
+  margin: 0;
+}
+
+.consequence {
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-body-desktop);
+  line-height: var(--vesta-lh-body-desktop);
+}
+
+.caution {
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vesta-space-8);
+  margin-top: var(--vesta-space-4);
+}
+
+/* Turning it on is the warning's fill with the fill's own ink: unmistakable, not the red of deleting something. The
+   class is doubled to outweigh the kit's tone whatever order the sheets load in. */
+.turnOn.turnOn {
+  --_bg: var(--vesta-warn-fill);
+  color: var(--vesta-on-fill);
+  box-shadow: var(--vesta-finish);
+}
+
+/* ── Touch on a wide screen: the widget keeps its shape, its targets grow to 44 ─────────────────────────────────── */
+
+@media (pointer: coarse) {
+  .rung {
+    min-height: var(--vesta-h-44);
+  }
+}
+
+/* ── The phone: the sheet for the thumb ────────────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 767.98px) {
+  .panel {
+    --rung-pad-block: var(--vesta-space-12);
+    --rung-pad-inline: var(--vesta-space-12);
+    --rung-name-lh: var(--vesta-lh-body);
+  }
+
+  .ladder {
+    padding: var(--vesta-space-4) var(--vesta-space-12) var(--vesta-space-8);
+  }
+
+  .rung {
+    min-height: var(--vesta-h-44);
+  }
+
+  .nameLine,
+  .consequence {
+    font-size: var(--vesta-fs-body);
+    line-height: var(--vesta-lh-body);
+  }
+
+  .confirm {
+    padding: var(--vesta-space-8) var(--vesta-space-24) var(--vesta-space-16);
+  }
+
+  .tile {
+    width: var(--vesta-h-44);
+    height: var(--vesta-h-44);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rung {
+    transition: none;
+  }
+}

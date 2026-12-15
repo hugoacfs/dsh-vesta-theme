@@ -47,9 +47,12 @@ export interface ThemeSettings {
   toolRows: unknown
   /** Access modes that ask before they turn on, beyond DSH's full access and automatic review. */
   confirmAccessModes: unknown
-  /** The font pack: IBM Plex, Fira, Geist (default) or System. */
+  dangerAccessModes?: unknown
+  /** The font pack: IBM Plex (default), Fira, Geist or System. */
   fontPack: string
-  /** The icon pack: Phosphor, Solar (default), Liquid glass or DSH. */
+  /** The answers' face: sans (default) or serif. */
+  readingFont: string
+  /** The icon pack: Phosphor (default), Solar, Liquid glass or DSH. */
   iconPack: string
   /** Liquid glass's tint: original, amber or sunset (default). */
   iconTint: string
@@ -57,9 +60,9 @@ export interface ThemeSettings {
   font: string
   /** The uploaded mark in use (asset id), empty for the theme's own. */
   mark: string
-  /** Use the open folder or root workspace for new chats. */
+  /** Hide workspaces and start every new chat in the fixed workspace. */
   hideWorkspaces: boolean
-  /** The fixed workspace's folder path; empty for the workspace holding most chats. */
+  /** The fixed workspace's folder path; empty for the first one made. */
   workspace: string
   /** The accent: amber (default) or blue (a native app's Local mode). */
   accent: string
@@ -111,7 +114,7 @@ export function applyTheme(ctx: Context, settings: ConfigForm<ThemeSettings>, co
       try {
         return ctx.theme.register({ ...definition, icons })
       } catch (error) {
-        // This DSH build rejected the icon set: keep the colours, report the icons.
+        // This DSH build rejected the icon set: keep the colours, report the icons (DIST-6).
         compat.report('icons', `DSH rejected the icon set (${error instanceof Error ? error.message : String(error)}); DSH's own icons stay.`)
         return ctx.theme.register(definition)
       }
@@ -123,7 +126,7 @@ export function applyTheme(ctx: Context, settings: ConfigForm<ThemeSettings>, co
   // send DSH back to its default palette for a moment).
   const stale: PaletteSet[] = []
   ctx.effect(() => {
-    // A fetched pack this browser keeps is drawn from the first paint; otherwise the bundled default until it arrives.
+    // A fetched pack this browser keeps is drawn from the first paint; otherwise Phosphor until it arrives.
     const wanted = iconPack()
     current = registerSet(restoreIconPack(wanted) ? wanted : DEFAULT_ICON_PACK, iconTint(), accent())
     iconPackStore.set(current.pack)
@@ -194,8 +197,8 @@ export function applyTheme(ctx: Context, settings: ConfigForm<ThemeSettings>, co
     queueMicrotask(() => {
       scheduled = false
       if (disposed) return
-      const saved = settings.getSnapshot().value?.darkPalette
-      if (pendingDark !== undefined && asDarkPalette(saved) === pendingDark) pendingDark = undefined
+      const saved = settings.getSnapshot().value
+      if (pendingDark !== undefined && asDarkPalette(saved?.darkPalette) === pendingDark) pendingDark = undefined
       if (pendingPack !== undefined && asIconPack(settings.getSnapshot().value?.iconPack) === pendingPack) pendingPack = undefined
       if (pendingTint !== undefined && asIconTint(settings.getSnapshot().value?.iconTint) === pendingTint) pendingTint = undefined
       if (current === undefined) return
@@ -315,7 +318,8 @@ export function applyTheme(ctx: Context, settings: ConfigForm<ThemeSettings>, co
   compat.settingsRow((slot) => ctx.slots.register({
     name: slot,
     id: 'vesta-theme-icons',
-    order: 10.6,
+    // Before the Font row (10.6), which DSH's Font size row follows: the Font card then holds both.
+    order: 10.5,
     locale: 'vesta-theme',
     inject: (): IconRowInjected => ({ hooks: { iconPack: packObservable, iconTint: tintObservable }, choosePack, chooseTint }),
   }, IconRow))
@@ -323,6 +327,6 @@ export function applyTheme(ctx: Context, settings: ConfigForm<ThemeSettings>, co
   ctx.slots.inject('shell.overlay', () => ctx.slots.register({
     name: 'shell.overlay',
     id: 'vesta-kit-gallery',
-    inject: (): GalleryOverlayInjected => ({ enabled: () => settings.getSnapshot().value?.gallery === true }),
+    inject: (): GalleryOverlayInjected => ({ enabled: () => settings.getSnapshot().value?.gallery === true, subscribe: (listener) => settings.subscribe(listener) }),
   }, GalleryOverlay))
 }

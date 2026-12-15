@@ -11,10 +11,12 @@
 
 [data-step-process] {
   box-sizing: border-box;
-  padding: 6px 12px 8px;
+  /* The card is the answer column's width (no outset): its edges are the column's edges. */
+  padding: var(--vesta-space-4) var(--vesta-space-12) var(--vesta-space-8);
   border-radius: var(--vesta-radius-card);
   background: var(--vesta-surface);
-  transition: background-color var(--vesta-duration, 0.3s) ease;
+  /* The raised-surface finish: a hairline edge and a top inner highlight, no layout shift. */
+  box-shadow: inset 0 0 0 var(--vesta-hairline, 1px) var(--vesta-edge, var(--vesta-separator)), inset 0 1px 0 var(--vesta-top-highlight, transparent);
 }
 
 /* A folded turn (its header's arrow): DSH hides each step card with `hidden="until-found"`, which skips the contents but still
@@ -22,24 +24,25 @@
    line of the reply. While DSH folds a card away (it animates the height to 0) and once it is hidden, the card has no padding or
    colour; the padding eases so the fold does not jump. */
 [data-step-process] {
-  transition: background-color var(--vesta-duration, 0.3s) ease, padding 0.2s ease;
+  transition: background-color var(--vesta-dur-slow) var(--vesta-ease-standard), padding var(--vesta-dur-base) var(--vesta-ease-standard);
 }
 
 [data-step-process]:is([hidden], [data-chat-motion='collapse']) {
   padding-top: 0;
   padding-bottom: 0;
   background: transparent;
+  box-shadow: none;
 }
 
-/* An open Vesta turn header sits directly on top of the card. */
-[data-chat-flow-kind='turn-process']:has([data-open]) + [data-step-process] {
-  margin-top: 0 !important;
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
+/* A card DSH does not fold (a turn whose steps are only context injections): the turn header folds it, and while
+   folded the card is not drawn (TurnHeader.tsx). */
+[data-chat-flow-kind='turn-process']:has([data-vesta-fold='closed']) + [data-step-process] {
+  display: none;
 }
 
-/* The live card: the last group of the running turn (after the last user message), before DSH's live line. */
-[data-step-process]:not(:has(~ [data-step-process], ~ [data-chat-flow-kind='user'])):has(~ [data-chat-running]) {
+/* The live card (C's colour): the running turn's working card, as live-card.ts marks it. The tint leaves with the light
+   when the card settles, in one step (it used to drop a beat before the light and the live row). */
+[data-step-process][data-vesta-live]:not([data-vesta-settling]) {
   background: var(--vesta-accent-soft);
 }
 
@@ -49,112 +52,271 @@
   font-weight: 500;
 }
 
-[data-step-process]:not(:has(~ [data-step-process], ~ [data-chat-flow-kind='user'])):has(~ [data-chat-running]) button[data-process-activity] {
+[data-step-process][data-vesta-live]:not([data-vesta-settling]) button[data-process-activity] {
   color: var(--vesta-label-1);
 }
 
-[data-step-process]:not(:has(~ [data-step-process], ~ [data-chat-flow-kind='user'])):has(~ [data-chat-running]) [data-step-process-icon] {
-  color: var(--vesta-accent);
+[data-step-process][data-vesta-live]:not([data-vesta-settling]) [data-step-process-icon] {
+  color: var(--vesta-accent-ink);
 }
 
-/* ── Timeline rows: a rail between round state dots ───────────────────────── */
-/* Closed rows and expanded blocks share the same leading slot. Every row's leading slot is the step dot (22px), whether it
-   shows the row's icon or, while open, DSH's chevron, so the dot never vanishes. The rows: DSH's disclosure rows
-   (thinking, context, tools), its bash row and its compaction row. */
+/* ── Timeline rows: tinted tool circles on a rail ───────────────────────────────────────────
+   Every step is a rich row: its tool's icon in a small circle tinted by what the step does (search, read, edit, run,
+   web, think, context; tools/kinds.ts marks each row's kind from DSH's row variant, the theme's toolRows and the tool's
+   name), its title, and a quiet detail line under it (the file, the query, the command, the first words of a thought).
+   A rail joins the circles. The live step glows amber, a circling light round its circle; a finished step cools to its
+   calm kind tint; an error is red. The circle is the list and menus' leading-icon size, so a step reads like any other
+   row in the app. The rows: DSH's disclosure rows (thinking, context, tools), its bash row and its compaction row; the
+   card's title row (DSH's compact modes) takes the same circle, tinted by its activity. */
+
+[data-step-process] {
+  /* The leading circle: the dense control height, holding the 16px meta glyph, so a tool circle reads at
+     the optical size of the 20px icons elsewhere. */
+  --vesta-step-dot: 28px;
+  --vesta-step-glyph: var(--vesta-icon-16);
+  /* A row's header: a desktop row (the title and detail lines, 20 + 16), a touch row on a phone. */
+  --vesta-step-head: 36px;
+  /* Icon to label: 8px everywhere. */
+  --vesta-step-gap: var(--vesta-space-8);
+}
+
+@media (pointer: coarse) {
+  [data-step-process] { --vesta-step-head: var(--vesta-target); }
+}
+
+/* The kind tints: washes the palettes set (--vesta-tool-tint-<kind>, warm: sand, honey, clay, olive); each falls back to a
+   faint wash of a state hue. Context and other tools take the plain fill. The circle lays its wash over the card's
+   surface (it is opaque, so the rail passes behind it); the glyph is the secondary label ink on every kind. */
+:where([data-step-process-content] > [data-chat-flow-kind], [data-step-process] button[data-process-activity]) {
+  --vesta-step-tint: var(--vesta-tool-tint-other, var(--vesta-fill));
+}
+[data-vesta-kind='search'] { --vesta-step-tint: var(--vesta-tool-tint-search, color-mix(in srgb, var(--vesta-info) 18%, transparent)); }
+[data-vesta-kind='read'] { --vesta-step-tint: var(--vesta-tool-tint-read, color-mix(in srgb, var(--vesta-label-2) 16%, transparent)); }
+[data-vesta-kind='edit'] { --vesta-step-tint: var(--vesta-tool-tint-edit, color-mix(in srgb, var(--vesta-error) 18%, transparent)); }
+[data-vesta-kind='run'] { --vesta-step-tint: var(--vesta-tool-tint-run, color-mix(in srgb, var(--vesta-done) 18%, transparent)); }
+[data-vesta-kind='web'] { --vesta-step-tint: var(--vesta-tool-tint-web, color-mix(in srgb, var(--vesta-warn) 18%, transparent)); }
+[data-vesta-kind='think'] { --vesta-step-tint: var(--vesta-tool-tint-think, color-mix(in srgb, var(--vesta-label-3) 14%, transparent)); }
+[data-vesta-kind='context'] { --vesta-step-tint: var(--vesta-tool-tint-context, var(--vesta-fill)); }
+[data-vesta-kind='other'] { --vesta-step-tint: var(--vesta-tool-tint-other, var(--vesta-fill)); }
 
 [data-step-process-content] > [data-chat-flow-kind] {
   position: relative;
 }
 
+/* The rail: from this circle's centre to the next one's, behind the circles (they are opaque). */
 [data-step-process-content] > [data-chat-flow-kind]:not(:last-child)::after {
   content: '';
   position: absolute;
-  top: 26px;
-  bottom: -6px;
-  left: 10px;
-  width: 1.5px;
-  border-radius: 1px;
+  top: calc(var(--vesta-step-head) / 2);
+  bottom: calc(var(--vesta-step-head) / -2);
+  left: calc(var(--vesta-step-dot) / 2 - var(--vesta-hairline, 1px) / 2);
+  width: var(--vesta-hairline, 1px);
   background: var(--vesta-separator);
   pointer-events: none;
 }
 
-[data-step-process-content] :is([data-disclosure-row] > :first-child, [data-variant='bash'] > span:first-child, [data-chat-flow-kind='compaction'] button > span:first-child) {
+/* Rows: the circle, then the title over its detail. A folded thinking row is a fixed-height box in DSH (it contains its
+   size); it takes the rich row's height. */
+[data-step-process-content] [data-variant='think']:not([data-expanded]) {
+  height: var(--vesta-step-head);
+}
+
+[data-step-process-content] :is([data-disclosure-row], [data-variant='bash'][data-sample], [data-chat-flow-kind='compaction'] button),
+[data-step-process] button[data-process-activity] {
+  align-items: center;
+  min-height: var(--vesta-step-head);
+}
+
+/* The circle. */
+[data-step-process-content] :is([data-disclosure-row] > :first-child, [data-variant='bash'] > span:first-child, [data-chat-flow-kind='compaction'] button > span:first-child),
+[data-step-process] button[data-process-activity] > span:first-child {
+  position: relative;
+  z-index: 1;
   display: inline-grid;
   flex: none;
   place-items: center;
   box-sizing: border-box;
-  width: 22px;
-  min-width: 22px;
-  height: 22px;
-  margin-right: 8px;
-  /* A rounded square like every other control and badge. */
-  border-radius: 30%;
-  corner-shape: var(--dsw-corner-shape, round);
+  width: var(--vesta-step-dot);
+  min-width: var(--vesta-step-dot);
+  height: var(--vesta-step-dot);
+  margin-right: var(--vesta-step-gap);
+  border-radius: var(--vesta-radius-full);
   corner-shape: round;
-  background: var(--vesta-fill);
+  /* The wash is an inset shadow filling the circle, so the live amber crossfades to it (shadows interpolate). */
+  background: var(--vesta-surface);
+  box-shadow: inset 0 0 0 0 transparent, inset 0 0 0 calc(var(--vesta-step-dot) / 2) var(--vesta-step-tint), 0 0 0 0 transparent;
   color: var(--vesta-label-2);
-  transition: background-color 0.2s ease, color 0.2s ease;
+  /* Embers cool (Hearth): a step that finishes keeps the element and loses the live amber, so its circle crossfades to
+     its kind's calm wash over the long duration. A chat loading its history draws every circle settled. */
+  transition: background-color var(--vesta-dur-linger) var(--vesta-ease-standard), color var(--vesta-dur-linger) var(--vesta-ease-standard), box-shadow var(--vesta-dur-linger) var(--vesta-ease-standard);
 }
 
-/* The glyphs inside the dot: one size. The icon is the dot's only in-flow child (centred by the grid); DSH's hover
-   chevron is absolutely placed over the whole dot (inset 0, auto margins), so it lands on the same centre. */
-[data-step-process-content] :is([data-disclosure-row] > :first-child, [data-variant='bash'] > span:first-child, [data-chat-flow-kind='compaction'] button > span:first-child) svg {
-  width: 13px;
-  height: 13px;
+/* The glyphs inside the circle: one size. The icon is the circle's only in-flow child (centred by the grid); DSH's hover
+   chevron is absolutely placed over the whole circle, so it lands on the same centre. */
+[data-step-process-content] :is([data-disclosure-row] > :first-child, [data-variant='bash'] > span:first-child, [data-chat-flow-kind='compaction'] button > span:first-child) svg,
+[data-step-process] button[data-process-activity] > span:first-child svg {
+  width: var(--vesta-step-glyph);
+  height: var(--vesta-step-glyph);
 }
 
-/* Finished tools: green. */
-[data-step-process-content] :is([data-state='ok'] [data-disclosure-row], [data-disclosure-row][data-state='ok']) > :first-child,
-[data-step-process-content] [data-variant='bash'][data-state='ok'] > span:first-child {
-  background: var(--vesta-done-soft);
-  color: var(--vesta-done);
-}
-
+/* The live step glows: an amber circle with a soft halo, and a slow light circling it (the card's light, in small). */
 [data-step-process-content] :is([data-state='running'], [data-state='preparing']) [data-disclosure-row] > :first-child,
 [data-step-process-content] [data-disclosure-row]:is([data-state='running'], [data-state='preparing']) > :first-child,
 [data-step-process-content] [data-variant='bash']:is([data-state='running'], [data-state='preparing']) > span:first-child {
-  background: var(--vesta-accent-soft);
-  color: var(--vesta-accent);
-  box-shadow: inset 0 0 0 1.5px var(--vesta-accent);
+  color: var(--vesta-accent-ink);
+  box-shadow: inset 0 0 0 1.5px var(--vesta-accent-ink), inset 0 0 0 calc(var(--vesta-step-dot) / 2) var(--vesta-glow), 0 0 0 4px var(--vesta-glow);
 }
 
+[data-step-process-content] :is([data-state='running'], [data-state='preparing']) [data-disclosure-row] > :first-child::after,
+[data-step-process-content] [data-variant='bash']:is([data-state='running'], [data-state='preparing']) > span:first-child::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  padding: 1.5px;
+  background: conic-gradient(from var(--vesta-live-spin), transparent 0 60%, var(--vesta-accent-ink) 90%, transparent 100%) border-box;
+  -webkit-mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(black 0 0) content-box exclude, linear-gradient(black 0 0);
+  pointer-events: none;
+  animation: vesta-live-spin calc(var(--vesta-dur-linger) * 2) linear infinite;
+}
+
+/* An error stays clearly red: the glyph in the error colour on a red-washed circle. */
 [data-step-process-content] [data-state='error'] [data-disclosure-row] > :first-child,
 [data-step-process-content] [data-disclosure-row][data-state='error'] > :first-child,
 [data-step-process-content] [data-variant='bash'][data-state='error'] > span:first-child {
-  background: var(--vesta-error-soft);
+  box-shadow: inset 0 0 0 0 transparent, inset 0 0 0 calc(var(--vesta-step-dot) / 2) var(--vesta-error-soft), 0 0 0 0 transparent;
   color: var(--vesta-error);
 }
 
 [data-step-process-content] [data-state='stopped'] [data-disclosure-row] > :first-child,
 [data-step-process-content] [data-variant='bash'][data-state='stopped'] > span:first-child {
+  box-shadow: inset 0 0 0 0 transparent, inset 0 0 0 calc(var(--vesta-step-dot) / 2) var(--vesta-fill), 0 0 0 0 transparent;
   color: var(--vesta-label-3);
 }
 
-/* Thinking and context rows stay neutral when finished: colour marks tools and live work. */
-[data-step-process-content] > :is([data-chat-flow-kind='assistant-step'], [data-chat-flow-kind='context']) :is([data-state='ok'] [data-disclosure-row], [data-disclosure-row][data-state='ok']) > :first-child {
-  background: var(--vesta-fill);
-  color: var(--vesta-label-2);
+/* The live card's title row: amber while the card works. */
+[data-step-process][data-vesta-live]:not([data-vesta-settling]) button[data-process-activity] > span:first-child {
+  box-shadow: inset 0 0 0 0 transparent, inset 0 0 0 calc(var(--vesta-step-dot) / 2) var(--vesta-glow), 0 0 0 0 transparent;
+  color: var(--vesta-accent-ink);
 }
 
-/* Row titles: one colour, open or closed (DSH's open thinking header no longer darkens; see the open blocks below). */
+/* Row titles: one colour, open or closed. The live step's title glows in the accent's text colour and cools with its
+   circle. */
 [data-step-process-content] :is([data-disclosure-row], [data-variant='bash'], [data-chat-flow-kind='compaction'] button) {
-  color: var(--vesta-label-2);
+  color: var(--vesta-label-1);
+  /* Steps are the work, not the answer: callout type, a step below her text, so the turn's line outranks its rows. */
+  font-size: var(--vesta-fs-callout);
+  line-height: var(--vesta-lh-callout);
+  font-weight: 500;
+  transition: color var(--vesta-dur-linger) var(--vesta-ease-standard);
+}
+
+/* DSH sizes the row's words themselves (the content size); they follow the row. */
+[data-step-process-content] :is([data-disclosure-row], [data-variant='bash'], [data-chat-flow-kind='compaction'] button) :is(span, button):not([data-tone], [data-tone] *) {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* Title over detail: the row's words wrap after the title, its separator dot goes, and what followed it (the file, the
+   query, the command, a thought's first words, a context block's source) is the quiet detail line, cut to one line. The
+   same layout applies to the shimmer's copy of the words, so the running sweep stays on them. */
+[data-step-process-content] :is([data-disclosure-row], [data-variant='bash']) span:is(:has(> [data-shimmer-decoration]), :has(> [data-context-source])) {
+  /* A grid, not a wrapping flex row: the detail's parts (a source and a summary, a command and its exit code) share the
+     second line, a short part whole and a long one cut, instead of a part wrapping to a third line. */
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, max-content)) minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--vesta-space-6);
+  width: 100%;
+  min-width: 0;
+}
+
+/* The words take the row's width after the circle (so the title is cut only by the row, not by its detail). */
+[data-step-process-content] :is([data-disclosure-row], [data-variant='bash'][data-sample]) > span:last-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+[data-step-process-content] :is([data-disclosure-row], [data-variant='bash']) span:is(:has(> [data-shimmer-decoration]), :has(> [data-context-source])) > :first-child {
+  /* The title spans the row without sizing its columns (no width of its own; the full row at least). */
+  grid-column: 1 / -1;
+  width: 0;
+  min-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-step-process-content] :is([data-disclosure-row], [data-variant='bash']) span:is(:has(> [data-shimmer-decoration]), :has(> [data-context-source])) > :first-child + [aria-hidden] {
+  display: none;
+}
+
+[data-step-process-content] :is([data-disclosure-row], [data-variant='bash']) span:is(:has(> [data-shimmer-decoration]), :has(> [data-context-source])) > :not(:first-child) {
+  grid-row: 2;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--vesta-label-3);
+  /* The subhead role, figures in columns. */
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-caption);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The detail's words follow its size (DSH sizes its spans itself). */
+[data-step-process-content] :is([data-disclosure-row], [data-variant='bash']) span:is(:has(> [data-shimmer-decoration]), :has(> [data-context-source])) > :not(:first-child) :is(span, button) {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* A step's tag ("exit code 1"): caption type, so the words lead. */
+[data-step-process-content] :is([data-disclosure-row], [data-variant='bash']) [data-tone] {
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+}
+
+[data-step-process-content] :is([data-state='running'], [data-state='preparing']) [data-disclosure-row],
+[data-step-process-content] :is([data-disclosure-row], [data-variant='bash']):is([data-state='running'], [data-state='preparing']) {
+  color: var(--vesta-accent-text);
+}
+
+/* A failed step's detail (its first error line) in the error colour, so the failure reads without opening it. */
+[data-step-process-content] :is([data-state='error'] [data-disclosure-row], [data-variant='bash'][data-state='error']) span:has(> [data-shimmer-decoration]) > :not(:first-child) {
+  color: var(--vesta-error);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-step-process-content] :is([data-disclosure-row], [data-variant='bash'], [data-chat-flow-kind='compaction'] button),
+  [data-step-process-content] :is([data-disclosure-row] > :first-child, [data-variant='bash'] > span:first-child, [data-chat-flow-kind='compaction'] button > span:first-child) {
+    transition-duration: var(--vesta-dur-base);
+  }
+
+  [data-step-process-content] :is([data-disclosure-row] > :first-child, [data-variant='bash'] > span:first-child)::after {
+    animation: none;
+    background: none;
+  }
 }
 
 /* ── Open blocks: one darker panel ────────────────────────────────────────── */
 /* Every open block sits in the same panel: the sidebar's colour (darker than the card; the context block's look),
-   12px corners, from under the row's title (dot 22 + gap 8) to the card's padding on the right. Text blocks (thinking,
+   12px corners, from under the row's title (the circle and its gap) to the card's padding on the right. Text blocks (thinking,
    context, compaction, the theme's own rows) are the panel; DSH's tool bodies (bash, file, read, web, search, and the
    generic in/out card) keep their inner card but it melts into the panel. Long lines wrap instead of being cut off. */
 
 [data-step-process] {
-  --vesta-block-indent: 30px;
+  --vesta-block-indent: calc(var(--vesta-step-dot) + var(--vesta-step-gap));
   --vesta-well: var(--vesta-sidebar);
   /* What the card paints, for DSH's sticky open-thinking header (it used the page colour, a darker strip). */
   --vesta-card-paint: var(--vesta-surface);
 }
 
-[data-step-process]:not(:has(~ [data-step-process], ~ [data-chat-flow-kind='user'])):has(~ [data-chat-running]) {
+[data-step-process][data-vesta-live]:not([data-vesta-settling]) {
   --vesta-card-paint: linear-gradient(var(--vesta-accent-soft), var(--vesta-accent-soft)), var(--vesta-canvas);
 }
 
@@ -175,7 +337,7 @@
   min-width: 0;
   margin: 4px 0 6px var(--vesta-block-indent) !important;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--vesta-radius-md);
   corner-shape: round;
   background: var(--vesta-well) !important;
   /* Nothing is cut off: what cannot wrap (a context block's tool list, a wide table) scrolls sideways in the panel. */
@@ -208,6 +370,55 @@
   border-radius: 0 !important;
   background-color: transparent !important;
   box-shadow: none !important;
+}
+
+/* Tool output panels: a terminal, a file read, a diff or a search result is a proper mono panel,
+   the same role as a code block in her answer and so the same look: the large corner, the code edge, one surface. Its
+   header (the tool's place and target: the working folder and command, the language and path, the line count) sits on
+   a hairline over the output, in the caption type; its copy (and wrap) actions are always shown, quiet, brighter under
+   the pointer. The output scrolls inside the panel. */
+[data-step-process-content] :is([data-chat-flow-kind='tool-call'] [data-open] > :not([data-disclosure-header]), [data-variant='bash'] + *):has([data-terminal], [data-read], [data-diff], [data-search]) {
+  border-radius: var(--vesta-radius-lg);
+  box-shadow: 0 0 0 1px var(--vesta-code-edge);
+  overflow: clip;
+}
+
+[data-step-process-content] :is([data-read] > [data-code-block-banner], [data-diff] > [data-code-block-banner], [data-search] > [data-code-block-banner]) {
+  padding: var(--vesta-space-6) var(--vesta-space-8) var(--vesta-space-6) var(--vesta-space-12);
+}
+
+/* (The terminal keeps DSH's header padding: its run-state dot hangs in it.) */
+[data-step-process-content] :is([data-terminal] > :first-child, [data-read] > [data-code-block-banner], [data-diff] > [data-code-block-banner], [data-search] > [data-code-block-banner]) {
+  box-sizing: border-box;
+  min-height: var(--vesta-target);
+  border-bottom: 1px solid var(--vesta-code-edge);
+  background: transparent;
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+}
+
+/* The header's target (a command, a path) reads in the secondary label colour. */
+[data-step-process-content] :is([data-terminal] [data-command-text], [data-terminal] [data-command-text] *, [data-code-block-banner] [title]) {
+  color: var(--vesta-label-2);
+}
+
+[data-step-process-content] :is([data-terminal], [data-read], [data-diff], [data-search]) :is([data-code-block-banner], [data-terminal] > :first-child) button {
+  opacity: 1 !important;
+  visibility: visible !important;
+  color: var(--vesta-label-3);
+  transition: color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+@media (hover: hover) {
+  [data-step-process-content] :is([data-terminal], [data-read], [data-diff], [data-search]) :is([data-code-block-banner], [data-terminal] > :first-child) button:hover {
+    color: var(--vesta-label-1);
+  }
+}
+
+[data-step-process-content] :is([data-terminal], [data-read], [data-diff], [data-search]) :is([data-code-block-banner], [data-terminal] > :first-child) button:focus-visible {
+  outline: 2px solid var(--vesta-focus);
+  outline-offset: -2px;
 }
 
 /* A context block's lists (tools added or removed) wrap like its text. */
@@ -268,33 +479,62 @@
   z-index: 1;
   padding: 1.5px;
   border-radius: calc(var(--vesta-radius-card, 16px) + 1.5px);
-  background: conic-gradient(from var(--vesta-live-spin), transparent 0 66%, color-mix(in srgb, var(--vesta-accent) 95%, transparent) 86%, transparent 100%) border-box;
+  background: conic-gradient(from var(--vesta-live-spin), transparent 0 66%, color-mix(in srgb, var(--vesta-accent-ink) 95%, transparent) 86%, transparent 100%) border-box;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   pointer-events: none;
-  animation: vesta-live-spin 3s linear infinite;
+  /* The light fades in as it starts, so a turn moving on to a new card (the light starting again at the top) is not a
+     jump; it fades out while the card settles (live-card.ts). */
+  animation: vesta-live-spin calc(var(--vesta-dur-linger) * 3.75) linear infinite, vesta-live-in var(--vesta-dur-slow) var(--vesta-ease-standard) both;
+}
+
+[data-step-process][data-vesta-live][data-vesta-settling]::after {
+  animation: vesta-live-spin calc(var(--vesta-dur-linger) * 3.75) linear infinite, vesta-live-out var(--vesta-dur-base) var(--vesta-ease-exit) both;
 }
 
 @keyframes vesta-live-spin {
   to { --vesta-live-spin: 360deg; }
 }
 
+@keyframes vesta-live-in {
+  from { opacity: 0; }
+}
+
+@keyframes vesta-live-out {
+  to { opacity: 0; }
+}
+
 [data-vesta-live-row] {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--vesta-space-12);
+  /* A ceiling the row folds from when the card settles. */
+  max-height: var(--vesta-space-48);
   margin-top: 6px;
-  padding: 8px 0 2px;
+  padding: var(--vesta-space-8) 0 var(--vesta-space-2);
+  overflow: hidden;
   border-top: 0.5px solid var(--vesta-separator);
   color: var(--vesta-label-1);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--vesta-fs-callout);
+  line-height: var(--vesta-lh-callout);
+  transition: max-height var(--vesta-dur-slow) var(--vesta-ease-exit), margin var(--vesta-dur-slow) var(--vesta-ease-exit), padding var(--vesta-dur-slow) var(--vesta-ease-exit), opacity var(--vesta-dur-base) var(--vesta-ease-exit), border-color var(--vesta-dur-base) var(--vesta-ease-exit);
+}
+
+/* The turn settles: the row folds away before it is removed, so nothing below it jumps. */
+[data-vesta-settling] > [data-vesta-live-row] {
+  max-height: 0;
+  margin-top: 0;
+  padding-block: 0;
+  border-top-color: transparent;
+  opacity: 0;
 }
 
 [data-vesta-live-row] [data-live-words] {
   flex: 1;
   min-width: 0;
+  /* A glyph's overhang at the start (the W of "Writing") is not cut by the clip. */
+  padding-left: var(--vesta-space-2);
   overflow: hidden;
   white-space: nowrap;
   /* The newest words stay in view: a long line is cut at its start. */
@@ -315,7 +555,8 @@
 [data-vesta-live-row] [data-live-meta] {
   flex: none;
   color: var(--vesta-label-3);
-  font-size: 12.5px;
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -323,7 +564,7 @@
 [data-vesta-live-row] [data-live-speed] {
   color: var(--vesta-accent-text);
   opacity: 0;
-  transition: opacity 400ms ease;
+  transition: opacity var(--vesta-dur-slow) var(--vesta-ease-standard);
 }
 
 [data-vesta-live-row] [data-live-speed][data-on] {
@@ -333,14 +574,16 @@
 @media (prefers-reduced-motion: reduce) {
   [data-step-process][data-vesta-live]::after {
     animation: none;
-    background: color-mix(in srgb, var(--vesta-accent) 55%, transparent) border-box;
+    background: color-mix(in srgb, var(--vesta-accent-ink) 55%, transparent) border-box;
   }
-}
 
-/* DSH's small "More conversation views" button (22px, a 10px corner: nearly a circle) takes the control scale's
-   ~30%. It has no hook but its label (English only, per the theme's rule). */
-button[aria-label='More conversation views'][aria-haspopup='menu'] {
-  border-radius: 7px;
+  [data-step-process][data-vesta-live][data-vesta-settling]::after {
+    opacity: 0;
+  }
+
+  [data-vesta-live-row] {
+    transition: opacity var(--vesta-dur-base) var(--vesta-ease-standard);
+  }
 }
 
 /* DSH's to-do bar above the composer: collapsed it is a slim 36px row, where the card corner reads as a capsule; it takes
@@ -351,10 +594,20 @@ section[data-testid='todo-panel']:has(button[aria-expanded='false']) {
 
 /* ── Scrolling under the composer ─────────────────────────────────────────── */
 
-/* The composer's backdrop. DSH's seat fades from clear to the canvas over its top 36px, which is where the
-   band of controls now sits. In a chat the theme draws a taller frosted fade instead: it starts above the band, blurs
-   and dims the text passing under it, and is solid by the bubble. The empty-chat screen has no text behind it. */
+/* Keyboard focus is never hidden under the composer (WCAG 2.2, 2.4.11): the composer floats over the scroller's foot,
+   so a step row or a link that takes the focus is scrolled to above it (DSH writes the composer stack's height on the
+   scroller), clear of the Latest pill too, and to below the header at the top. */
+[data-conversation-scroll] {
+  scroll-padding-block: var(--vesta-space-64) calc(var(--dsh-composer-height, 0px) + var(--vesta-space-48) + var(--vesta-space-8));
+}
+
+/* The composer's backdrop. DSH's seat fades from clear to the canvas over its top 36px. In a chat the
+   theme draws its own ground instead, and the seat keeps a clear strip above the card: DSH's seat sits in the scroller's flow, so at the end of a chat the last message stops
+   above that strip, clear of the card and of the fade. While the chat scrolls under it, the text fades out over the
+   strip and the ground is solid from the card's top down (the statistics never sit on text); no blur. The
+   empty-chat screen has no text behind it. */
 [data-composer-seat]:not(:has([data-slot^='conversation.hero'])) {
+  padding-top: var(--vesta-space-24);
   background: none !important;
   isolation: isolate;
 }
@@ -362,43 +615,56 @@ section[data-testid='todo-panel']:has(button[aria-expanded='false']) {
 [data-composer-seat]:not(:has([data-slot^='conversation.hero']))::before {
   content: '';
   position: absolute;
-  inset: -40px 0 0;
+  inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: linear-gradient(to bottom,
-    color-mix(in srgb, var(--vesta-canvas) 0%, transparent) 0,
-    color-mix(in srgb, var(--vesta-canvas) 80%, transparent) 40px,
-    var(--vesta-canvas) 78px);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 40px);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 40px);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--vesta-canvas) 0%, transparent) 0, var(--vesta-canvas) var(--vesta-space-24));
 }
 
 /* Back to bottom: DSH's 34px floating circle at the right becomes
-   a frosted pill in the middle, "↓ Latest", in the theme's control corner. While she is still working it carries a small
-   amber dot: there is more to come below. DSH's button has no hook but its label (English only, per the theme's rule). */
+   a pill in the middle, "↓ Latest". It is the theme's pill (32px under a mouse, the 12px corner, subhead type, a 16px
+   icon 8px before the label) on the raised surface, with the finish of every raised surface (the hairline edge and
+   the top highlight) and the float shadow; solid, not glass. On a touch screen it is one full touch target
+   tall. It carries no running dot of its own: the composer's pilot light, always in sight under it, is the one sign
+   that she is still working. DSH's button has no hook but its label (English only, per the theme's rule). */
 div:has(> button[aria-label='Back to bottom']) {
   justify-content: center !important;
   padding-right: 0 !important;
 }
 
 button[aria-label='Back to bottom'] {
-  gap: 6px;
+  --vesta-latest-height: var(--vesta-h-32, 32px);
+  gap: var(--vesta-space-8);
+  box-sizing: border-box;
   width: auto !important;
-  height: 34px;
-  padding: 0 14px 0 11px !important;
-  border-radius: var(--vesta-radius-control, 10px) !important;
+  height: var(--vesta-latest-height) !important;
+  /* DSH lifts its 34px circle by its own height out of a slot without one: the pill is lifted by its own. */
+  margin-top: calc(-1 * var(--vesta-latest-height)) !important;
+  padding: 0 var(--vesta-space-12) !important;
+  border: 0;
+  border-radius: var(--vesta-radius-md) !important;
   corner-shape: var(--dsw-corner-shape, round) !important;
-  background: color-mix(in srgb, var(--vesta-raised) 94%, transparent) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(1.3);
-  backdrop-filter: blur(14px) saturate(1.3);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), 0 0 0 0.5px var(--vesta-separator) !important;
+  background: var(--vesta-raised) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow:
+    var(--vesta-finish, inset 0 0 0 var(--vesta-hairline, 1px) var(--vesta-edge, var(--vesta-separator)), inset 0 1px 0 var(--vesta-highlight, rgba(255, 255, 255, 0.04))),
+    inset 0 0 0 var(--vesta-space-64) var(--vesta-latest-wash, transparent),
+    var(--vesta-shadow-float, 0 0 0 transparent) !important;
   color: var(--vesta-label-1) !important;
   font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  transition: background-color 100ms ease, transform 160ms ease;
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead, 500);
+  letter-spacing: var(--vesta-tr-subhead, 0em);
+  transition: box-shadow var(--vesta-dur-fast) var(--vesta-ease-standard), scale var(--vesta-dur-press) var(--vesta-ease-standard);
+}
+
+@media (pointer: coarse) {
+  button[aria-label='Back to bottom'] {
+    --vesta-latest-height: var(--vesta-h-44, 44px);
+    padding: 0 var(--vesta-space-16) !important;
+  }
 }
 
 button[aria-label='Back to bottom']::after {
@@ -406,200 +672,215 @@ button[aria-label='Back to bottom']::after {
 }
 
 button[aria-label='Back to bottom'] > svg {
-  width: 16px;
-  height: 16px;
+  flex: none;
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
   color: var(--vesta-label-2);
 }
 
-body:has([data-chat-running]) button[aria-label='Back to bottom']::before {
-  content: '';
-  order: 2;
-  width: 7px;
-  height: 7px;
-  margin-left: 2px;
-  border-radius: 50%;
-  background: var(--vesta-accent);
-  box-shadow: 0 0 0 3px var(--vesta-accent-soft);
-  animation: vesta-latest-pulse 1.6s ease-in-out infinite;
-}
-
-@keyframes vesta-latest-pulse {
-  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--vesta-accent) 6%, transparent); }
-}
-
+/* The states of every control: the +4% wash under a pointer, the +8% wash and the press scale. */
 @media (hover: hover) {
   button[aria-label='Back to bottom']:hover {
-    background: var(--vesta-fill) !important;
+    --vesta-latest-wash: var(--vesta-hover);
   }
 }
 
 button[aria-label='Back to bottom']:active {
-  transform: scale(0.97);
+  --vesta-latest-wash: var(--vesta-pressed);
+  scale: var(--vesta-press-scale, 0.98);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body:has([data-chat-running]) button[aria-label='Back to bottom']::before {
-    animation: none;
+  button[aria-label='Back to bottom']:active {
+    scale: none;
   }
 }
 
-/* ── Messages: dense chat ─────────────────────────────────────────────────── */
+/* ── Messages: the user's words in a warm bubble ────────────────────────────────────────────────
+   One column: the transcript, the timeline card, code and table panels and the composer card share one
+   width, --vesta-column (720px), and one pair of edges. DSH's shared width axis lives on its conversation body (its
+   width handles read it there too): the theme sets the axis to the column, keeps the width the user drags with those
+   handles when the user has set one, and gives the composer card the column's width instead of DSH's 32px more. The
+   transcript's side room is the composer's side clearance, so the two stay aligned when the window is narrower than
+   the column. */
+[data-phase] > [data-conversation-content] {
+  --dsh-chat-content-width: var(--dsh-chat-user-width, var(--vesta-column, 720px));
+  --dsh-composer-card-max-width: var(--dsh-chat-content-width);
+}
 
-/* The card corner on three sides; the tail corner stays tight. */
+div:has(> [data-chat-flow]) {
+  padding-inline: var(--dsh-composer-side-clearance, 16px);
+}
+
+/* The reading measures, shared by the answers and the user's messages. The reading size is one step above the user's
+   content size (17 at the 16px default; serif reads smaller than the sans at one size); line heights are snapped to
+   the 4px grid, headings and code sit at whole pixels a fixed
+   step from it, so at the default 14px content size they land on the type table: 15/24 body, 28/36 h1 (title-1),
+   22/28 h2 (title-2), 17/24 h3 (headline), 15/20 h4 (body), 13/20 code. */
+[data-chat-flow] {
+  --vesta-reading-face: var(--vesta-font-reading, ui-serif, 'New York', 'Iowan Old Style', Georgia, serif);
+  --vesta-reading-size: round(nearest, calc(var(--dsh-content-font-size, 1rem) + 0.0625rem), 1px);
+  --vesta-reading-ratio: 1.6;
+  --vesta-reading-leading: round(nearest, calc(var(--vesta-reading-size) * var(--vesta-reading-ratio)), 4px);
+  --vesta-reading-h1: calc(var(--vesta-reading-size) + 13px);
+  --vesta-reading-h2: calc(var(--vesta-reading-size) + 7px);
+  --vesta-reading-h3: calc(var(--vesta-reading-size) + 2px);
+  --vesta-reading-code: calc(var(--vesta-reading-size) - 2px);
+  --vesta-reading-code-leading: round(nearest, calc(var(--vesta-reading-code) * 1.5), 4px);
+  /* The user's words and table cells: the UI face at the reading size, 1.33 to the nearest 4px (15/20, 17/24: body). */
+  --vesta-reading-ui-leading: round(nearest, calc(var(--vesta-reading-size) * 1.33), 4px);
+}
+
+/* Lining figures in her answers: Iowan Old Style (the serif Chromium and Firefox fall back to on macOS) defaults to
+   old-style numerals, which sat lower than the sans figures beside them ("1. Apple", times, sizes). */
+[data-chat-flow] :is(p, li, td, th, blockquote, h1, h2, h3, h4) {
+  font-variant-numeric: lining-nums;
+}
+
+[data-chat-flow] li::marker {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+:root[data-vesta-reading='sans'] [data-chat-flow] {
+  --vesta-reading-face: var(--dsw-font-family, inherit);
+  --vesta-reading-size: var(--dsh-content-font-size, 1rem);
+}
+
+@media (max-width: 600px) {
+  [data-chat-flow] {
+    --vesta-reading-ratio: 1.55;
+  }
+}
+
+/* A message the user wrote is a warm bubble on the right: the accent washed quietly into the canvas, finished like every raised surface (a hairline edge and the top
+   highlight), the scale's 22px corner (a one-line message is a capsule) with an 8px tail at the foot on the user's side, the
+   label ink. The user's words stay in the UI face at
+   the reading size, wrapped evenly. The bubble's right edge is the column's right edge; it takes at most about 80% of
+   the column. */
 [data-message-bubble] {
-  border-radius: var(--vesta-radius-card) var(--vesta-radius-card) 6px var(--vesta-radius-card);
+  padding: var(--vesta-space-12) var(--vesta-space-16);
+  border-radius: var(--vesta-radius-xl, 22px) var(--vesta-radius-xl, 22px) var(--vesta-radius-sm, 8px) var(--vesta-radius-xl, 22px);
+  corner-shape: round;
+  background: var(--vesta-bubble-user, color-mix(in srgb, var(--vesta-accent) 13%, var(--vesta-canvas)));
+  box-shadow: var(--vesta-finish, inset 0 0 0 1px var(--vesta-separator));
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-reading-size);
+  line-height: var(--vesta-reading-ui-leading);
+  font-variant-numeric: tabular-nums;
+  hanging-punctuation: first;
+  text-wrap: pretty;
+}
+
+[data-chat-flow-kind='user'] :has(> [data-message-bubble]) {
+  max-width: min(calc(var(--dsh-chat-content-width, 748px) * 0.8), 80%);
+}
+
+/* The bubble and its meta row: 8px apart (DSH's 6px is off the rhythm). */
+[data-chat-flow-kind='user'] :has(> [data-clock]) {
+  gap: var(--vesta-space-8);
+}
+
+/* The phone: the reading column uses the screen, on the composer card's edges (the side clearance, above). A message
+   the user wrote may take most of the line, as in Messages: about 88% of the column. */
+@media (max-width: 600px) {
+  [data-chat-flow-kind='user'] :has(> [data-message-bubble]) {
+    max-width: min(477px, 88%);
+  }
 }
 
 /* ── Composer: airy chrome, dynamic states ───────────────────────── */
 
 /* One size for every composer control:
-   34px under a mouse, 40px on a touch screen. The icons fill about two thirds of it. Corners are squared off: a control's corner is about 30% of its height, the bubble's
-   16px. On:root, because the empty-chat greeting (Hero.module.css) places itself from the composer's height. */
-:root {
-  --vesta-composer-control: 34px;
-  --vesta-composer-icon: 22px;
-  --vesta-composer-control-radius: 10px;
+   36px under a mouse, a full touch target on a touch screen. The icons follow the one size per role.
+   Corners are squared off. */
+/* On body, where the theme's tokens are set (DSH's theme service writes them there, so a value derived from them
+   cannot be computed on the root), and above the empty-chat greeting, which places itself from the composer's height
+   (Hero.module.css). */
+body {
+  /* Hearth sizing, on the theme's grid (every length a multiple of 4px, every height from the allowed set). Add and
+     the trailing button are 36px under a mouse and one touch target (44px) on a touch screen, with a 20px icon on
+     both. The pills are the one pill of the theme: 32px tall under a mouse and 36px on a touch screen (inside a
+     44px target), a 16px icon. Controls and pills share one corner, 12px. The card has a 24px corner and an 8px inset; what it holds starts on one inner line, 16px in from
+     its edge (--vesta-composer-line): the pilot light, add's glyph and the first pill's row. The text is two lines
+     tall when empty. */
+  --vesta-composer-inset: var(--vesta-space-8);
+  --vesta-composer-line: var(--vesta-space-16);
+  --vesta-composer-control: var(--vesta-h-36, 36px);
+  --vesta-composer-icon: var(--vesta-icon-20);
+  --vesta-composer-bubble-radius: var(--vesta-radius-2xl);
+  --vesta-composer-control-radius: var(--vesta-radius-md);
+  --vesta-composer-pill: var(--vesta-h-32, 32px);
+  --vesta-composer-gap: var(--vesta-space-8);
+  --vesta-composer-lines: 2;
 }
 
+/* A touch screen: every control is one full touch target, and a pill, drawn 36px tall, takes a full 44px target
+   around it (below); the empty text is one line tall, growing to two and on. */
 @media (pointer: coarse) {
-  :root {
-    --vesta-composer-control: 40px;
-    --vesta-composer-icon: 26px;
-    --vesta-composer-control-radius: 12px;
+  body {
+    --vesta-composer-control: var(--vesta-h-44, 44px);
+    --vesta-composer-pill: var(--vesta-h-36, 36px);
+    --vesta-composer-lines: 1;
   }
 }
 
 /* The composer's layout.
 
-   One bubble holds a single line: add, the text, the call button, stop and send. The working profile, access and model
-   controls (and anything else in DSH's input seats) sit on a band above it, right-aligned; the statistics sit below it.
-   DSH's card is one box with the text above a row of two groups, so the card becomes a wrapping flex line: the row and its
-   groups lose their boxes (display: contents), every control becomes an item of the card, `order` puts the band's items
-   first, and an empty::after of full width breaks the line after the band. The bubble itself is the card's::before,
-   drawn below the band only: --vesta-composer-band (the band's height) is set while a band control is shown. The band
-   rides on the bubble's top, so it moves up as the text grows.
+   One card holds everything: on top the attachments, then the pilot light and the text (two lines tall when empty on
+   a desktop, one on a touch screen; it grows a line at a time, upwards, to half the screen); on its foot one row with
+   add and the chat's pills (working profile, access, plan, Capabilities and other plugins' controls, model · effort)
+   on the left and the one trailing button (voice, send or stop) on the right. The statistics are a caption row under
+   the card. The card is a wrapping flex line: the text's line first, then DSH's row at full width. The row keeps its
+   box (a line that never wraps, where a long pill shrinks instead) and its two groups and their seats lose theirs
+   (display: contents), so `order` lays the controls out across DSH's two groups. The card's surface is its ::before
+   (so it can breathe on focus without moving the text).
 
-   DSH's markup gives the row and its groups no names, so they are found by position: the row is the card's last child, the
-   left group (add, access, plan, left seat) its first child, the right group (right seat, model, the call button's seat,
-   stop, send) its last. A group DSH hides (`hidden`, while a seat takes over the row) keeps its own box and stays hidden.
-   The card is the size container the controls' compact rules read (the row was, and a box-less row cannot be one). */
+   DSH's markup gives the row and its groups no names, so they are found by position: the row is the card's last child,
+   the left group (add, access, plan, left seat) its first child, the right group (right seat, model, the call
+   button's seat, stop, send) its last. A group DSH hides (`hidden`, while a seat takes over the row) keeps its own box
+   and stays hidden. The card is the size container the controls' compact rules read. */
 [data-composer-card] {
   container-type: inline-size;
+  /* One column: the card is exactly as wide as the conversation column and the home content, and sits
+     on the same left edge (all three are centred in the same box). The width is DSH's content width, which the
+     theme sets to --vesta-column and which follows the reader's own width when they drag DSH's column handle; DSH's
+     own card is 32px wider than the text. */
+  max-width: var(--dsh-chat-content-width, var(--vesta-column, 720px));
   flex-direction: row;
   flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: flex-end;
-  gap: 0 6px;
-  padding: 0 6px;
-  border-radius: 0;
+  align-items: flex-start;
+  gap: 0;
+  padding: var(--vesta-composer-inset);
+  border-radius: var(--vesta-composer-radius);
   background: transparent;
   box-shadow: none;
   isolation: isolate;
-  --vesta-composer-band: 0px;
-  /* The bubble's corner: squared off, the same on one line and when the text grows. */
-  --vesta-composer-radius: 16px;
+  /* The card's corner: 24px (--vesta-radius-2xl, the scale's largest step), the same on two lines and when the text
+     grows. Written reason for the precision check, whose radius list stops at 22: the composer card
+     is the one 24, and the 12px controls 8px inside it sit close to concentric with it. (Not excused
+     with --vesta-qa-exempt, which would also excuse the card from the column check.) */
+  --vesta-composer-radius: var(--vesta-composer-bubble-radius);
+  /* The card's edge, set per state below and drawn by the ::before. At rest it is the finish of every raised surface: a hairline of one device pixel in the palette's edge colour and a 1px highlight inside the top
+     edge, both drawn inset so nothing moves. */
+  --vesta-composer-edge: var(--vesta-finish, inset 0 0 0 var(--vesta-hairline, 1px) var(--vesta-edge, var(--vesta-float-edge, transparent)), inset 0 1px 0 var(--vesta-highlight, rgba(255, 255, 255, 0.04)));
 }
 
 [data-composer-card]::before {
   content: '';
   position: absolute;
-  inset: var(--vesta-composer-band) 0 0 0;
+  inset: 0;
   z-index: -1;
   border-radius: var(--vesta-composer-radius);
-  background: var(--dsw-specific-input-major);
-  /* Floating: a hairline edge and a soft lift (the palette's --vesta-float-edge and
-     --vesta-float-lift), kept under every focus and draft edge below. */
-  box-shadow: 0 0 0 0.5px var(--vesta-float-edge, transparent), var(--vesta-float-lift, 0 0 0 transparent);
+  /* A warm raised surface: a step above the canvas in every palette (white paper on Light's cream). */
+  background: var(--vesta-raised);
+  /* Floating: the edge and a soft lift (the float step of the one shadow scale) in every state. The shadow only
+     changes with the state (a transition), never on a loop: the warmth of a running turn is a layer of its own under
+     the card (the hearth, below). */
+  box-shadow: var(--vesta-composer-edge), var(--vesta-shadow-float, 0 0 0 transparent);
   pointer-events: none;
-  transition: box-shadow var(--vesta-duration, 0.3s) ease, background-color 0.2s ease;
+  transition: box-shadow var(--vesta-dur-base) var(--vesta-ease-standard), background-color var(--vesta-dur-base) var(--vesta-ease-standard);
 }
 
-/* Both painted layers inherit the same animated scale, even when a tap creates new corner marks mid-transition. */
-@property --vesta-composer-focus-scale {
-  syntax: '<number>';
-  inherits: true;
-  initial-value: 1;
-}
-
-[data-composer-card]:has([data-composer-input][contenteditable='true']:focus:not([aria-disabled='true'])) {
-  --vesta-composer-focus-scale: 1.02;
-}
-
-[data-composer-card]::before,
-[data-vesta-composer-corners] {
-  scale: var(--vesta-composer-focus-scale, 1);
-}
-
-/* The marks follow the bubble as its editor grows or the toolbar changes height. */
-[data-vesta-composer-corners] {
-  position: absolute;
-  inset: var(--vesta-composer-band) 0 0;
-  pointer-events: none;
-  display: none;
-  color: color-mix(in srgb, var(--vesta-accent-text) 40%, var(--vesta-label-2));
-  /* Leave room for the 1px settling motion, the mark's stroke and the draft outline. */
-  --vesta-corner-inset: -6px;
-}
-
-[data-composer-card]:has([data-composer-input][contenteditable='true']:focus:not([aria-disabled='true'])) > [data-vesta-composer-corners] {
-  display: block;
-}
-
-[data-vesta-composer-corners] > span {
-  position: absolute;
-  width: 13px;
-  height: 13px;
-  box-sizing: border-box;
-  border-style: solid;
-  border-color: currentColor;
-  opacity: 0.65;
-  transform: translate(calc(-1px * var(--corner-x)), calc(-1px * var(--corner-y)));
-  --corner-x: 1;
-  --corner-y: 1;
-}
-[data-vesta-composer-corners] > [data-corner='top-left'] {
-  top: var(--vesta-corner-inset); left: var(--vesta-corner-inset);
-  border-width: 1.5px 0 0 1.5px; border-radius: 14px 0 0 0;
-  --corner-x: -1; --corner-y: -1;
-}
-[data-vesta-composer-corners] > [data-corner='top-right'] {
-  top: var(--vesta-corner-inset); right: var(--vesta-corner-inset);
-  border-width: 1.5px 1.5px 0 0; border-radius: 0 14px 0 0;
-  --corner-y: -1;
-}
-[data-vesta-composer-corners] > [data-corner='bottom-left'] {
-  bottom: var(--vesta-corner-inset); left: var(--vesta-corner-inset);
-  border-width: 0 0 1.5px 1.5px; border-radius: 0 0 0 14px;
-  --corner-x: -1;
-}
-[data-vesta-composer-corners] > [data-corner='bottom-right'] {
-  bottom: var(--vesta-corner-inset); right: var(--vesta-corner-inset);
-  border-width: 0 1.5px 1.5px 0; border-radius: 0 0 14px 0;
-}
-
-@keyframes vesta-composer-corners {
-  from { opacity: 0; transform: translate(calc(5px * var(--corner-x)), calc(4px * var(--corner-y))); }
-  46% { opacity: 0.78; transform: translate(0, 0); }
-  /* The final frame inherits the resting focus style. */
-}
-@media (prefers-reduced-motion: no-preference) {
-  [data-composer-card] {
-    transition: --vesta-composer-focus-scale 180ms ease-out;
-  }
-  [data-vesta-composer-corners][data-entering] > span {
-    animation: vesta-composer-corners 500ms cubic-bezier(0.2, 0.65, 0.3, 1);
-  }
-}
-
-/* The line break after the band. (DSH's no-workspace state draws its dashed outline with an absolutely placed::after,
-   which a flex basis does not touch; no band shows in that state.) */
-[data-composer-card]::after {
-  content: '';
-  order: 6;
-  flex-basis: 100%;
-}
-
-[data-composer-card] > div:last-child,
 [data-composer-card] > div:last-child > div:first-child:not([hidden]),
 [data-composer-card] > div:last-child > div:first-child:not([hidden]) > div,
 [data-composer-card] > div:last-child > div:last-child,
@@ -608,101 +889,238 @@ button[aria-label='Back to bottom']:active {
   display: contents;
 }
 
-/* DSH's row is the size container its chips' compact rules read; without a box it would still catch those queries and
-   answer none, so the card takes the role. */
+/* The card's foot: DSH's row, full width under the text: add and the pills from the left, the trailing button at the
+   right. On a narrow card (a phone) it is one line that never wraps; on a wider one it wraps instead (below). It is
+   not the size container (the card is, at the same width). */
 [data-composer-card] > div:last-child {
+  order: 5;
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--vesta-composer-gap);
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
   container-type: normal;
 }
 
-/* Inside the bubble, above its line: the accessory and the attachments, full width. */
-[data-composer-card] > div:not([data-composer-overlay], [data-input-scroll], :last-child) {
-  order: 7;
+/* Add is a clear button, so its glyph, not its box, stands on the card's inner line (16px in): the box hangs out to
+   the left by what is left of its own inset (nothing under a mouse, where a 36px box holds a 20px glyph 8px in; 4px
+   on a touch screen, where the box is 44px). */
+[data-composer-card] button:has(> svg[data-icon^='dsw-icon-plus']) {
+  margin-inline-start: calc(var(--vesta-composer-line) - var(--vesta-composer-inset) - (var(--vesta-composer-control) - var(--vesta-composer-icon)) / 2);
+}
+
+/* DSH stacks what belongs to the composer (a to-do bar, a notice, the card, the statistics) 6px apart: 8px, on the
+   grid. The stack has no name: it is the one child of the composer slot's fallback. */
+[data-composer-seat] [data-chain-overlay-fallback='conversation.composer'] > div {
+  gap: var(--vesta-space-8);
+}
+
+/* On top of the card: the accessory and the attachments, full width. */
+[data-composer-card] > div:not([data-composer-overlay], [data-input-scroll], :last-child),
+[data-composer-card] > [data-slot='conversation.input.attachments'] > * {
+  order: 1;
   flex-basis: 100%;
 }
 
 [data-composer-card] > div:not([data-composer-overlay], [data-input-scroll], :last-child):not(:empty) {
-  margin-top: 6px;
+  margin-bottom: var(--vesta-composer-inset);
 }
 
-/* The bubble's line, its items on the line's foot, so a growing text leaves them where they are. */
-[data-composer-card] button:has(> svg[data-icon^='dsw-icon-plus']) {
-  order: 8;
-  margin-block: 6px;
-}
-
+/* The text: the rest of the top line after the pilot light, growing upwards to half the screen at most (the visible
+   part while a phone's keyboard is open; theme/viewport.ts). */
 [data-composer-card] > [data-input-scroll] {
-  order: 9;
+  order: 3;
   flex: 1 1 0;
   min-width: 0;
-  margin: 6px 0;
-  /* Half the screen at most (the visible part while a phone's keyboard is open; theme/viewport.ts). */
+  margin: 0;
   max-height: 50vh;
   max-height: calc(var(--vesta-visual-height, 100dvh) / 2);
 }
 
+/* The foot's items, in this order: add, the working profile, access, plan, Capabilities (the left seat), the model,
+   then the trailing button, pushed to the right edge. */
+[data-composer-card] button:has(> svg[data-icon^='dsw-icon-plus']) { order: 1; }
+[data-composer-card] [data-slot='conversation.input.right'] > * { order: 2; }
+[data-composer-card] [data-slot='conversation.input.permission'] > * { order: 3; }
+[data-composer-card] [data-slot='conversation.input.plan'] > * { order: 4; }
+[data-composer-card] [data-slot='conversation.input.left'] > * { order: 5; }
+[data-composer-card] [data-slot='conversation.input.model'] > * { order: 6; }
+
 [data-composer-card] > div:last-child > div:last-child > :not(:first-child) {
-  order: 10;
-  margin-block: 6px;
+  order: 7;
+  flex: none;
 }
 
-/* The band, above the bubble: working profile, access, plan, the left seat, model. */
+[data-composer-card] > div:last-child > div:last-child > :nth-child(2) {
+  margin-inline-start: auto;
+}
+
+/* The pills: the controls of this chat, always in sight, also while a phone's keyboard is open (they share the foot with send). The working
+   profile, access, Capabilities and the model each keep their pill whatever they are set to: an icon and a short
+   label, and on a narrow card (a phone) the ones whose icon says enough keep the icon alone (composer/Chips.module.css;
+   the plugins' own rules). On such a narrow card, when the foot is still too narrow, a pill's label gives way (cut
+   with an ellipsis) before anything wraps; its icon never does. A wider card never cuts a label (below). The model pill is also the setup pill: its sheet lists the same controls with
+   their values (composer/Chips.tsx), a second way in, never the only one. */
 [data-composer-card] :is([data-slot='conversation.input.permission'], [data-slot='conversation.input.plan'], [data-slot='conversation.input.left'], [data-slot='conversation.input.right'], [data-slot='conversation.input.model']) > * {
-  margin-bottom: 4px;
+  flex: 0 1 auto;
+  min-width: var(--vesta-composer-pill);
 }
 
-[data-composer-card] [data-slot='conversation.input.right'] > * { order: 1; }
-[data-composer-card] [data-slot='conversation.input.permission'] > * { order: 2; }
-[data-composer-card] [data-slot='conversation.input.plan'] > * { order: 3; }
-[data-composer-card] [data-slot='conversation.input.left'] > * { order: 4; }
-[data-composer-card] [data-slot='conversation.input.model'] > * { order: 5; }
+[data-composer-card] button:has(> svg[data-icon^='dsw-icon-plus']) {
+  flex: none;
+}
 
-[data-composer-card]:is(
-  :has(> div:last-child > div:first-child:not([hidden]) :is([data-slot='conversation.input.permission'], [data-slot='conversation.input.plan'], [data-slot='conversation.input.left']) > *),
-  :has(> div:last-child > div:last-child > div:first-child:not([hidden]) :is([data-slot='conversation.input.right'], [data-slot='conversation.input.model']) > *)
-) {
-  --vesta-composer-band: calc(var(--vesta-composer-control) + 4px);
+/* A card wider than a phone's never cuts a pill's label: every pill takes its whole width, whatever its own sheet caps it at, and when they do not all fit
+   the foot wraps onto a second line, the trailing button staying at the right of the last one. */
+@container (min-width: 561px) {
+  [data-composer-card] > div:last-child {
+    flex-wrap: wrap;
+    row-gap: var(--vesta-composer-gap);
+  }
+
+  [data-composer-card] :is([data-slot='conversation.input.permission'], [data-slot='conversation.input.plan'], [data-slot='conversation.input.left'], [data-slot='conversation.input.right'], [data-slot='conversation.input.model']) > * {
+    flex: none;
+  }
+
+  [data-composer-card] :is([data-slot='conversation.input.permission'], [data-slot='conversation.input.plan'], [data-slot='conversation.input.left'], [data-slot='conversation.input.right'], [data-slot='conversation.input.model']) :is(button, button *) {
+    max-width: none;
+  }
+}
+
+/* The new chat's two choices above the card (DSH's workspace and agent mode controls on the empty-chat screen) are
+   the same pill as the foot's: 32px (36px on touch), the 12px corner, subhead type, a 16px icon 8px before the label,
+   the finish at rest, the same states, no trailing arrow. Their row is the column, so it starts on the card's left
+   edge, with 8px between them and 8px above the card. DSH gives them no
+   names: the row is the one that holds the workspace seat, the workspace control is known by its folder icon. */
+[data-composer-seat] div:has(> [data-slot='conversation.hero.workspace']) {
+  box-sizing: border-box;
+  align-self: center;
+  width: 100%;
+  /* The column itself (the card's width), inside DSH's side clearance on a narrow screen. */
+  max-width: min(var(--dsh-chat-content-width, var(--vesta-column, 720px)), calc(100% - 2 * var(--dsh-composer-side-clearance, var(--vesta-space-16))));
+  gap: var(--vesta-space-8);
+  margin-inline: auto;
+  padding-inline: 0;
+}
+
+/* DSH's empty anchor in the workspace seat would count as an item and double the gap. */
+[data-composer-seat] div:has(> [data-slot='conversation.hero.workspace']) > [data-slot='conversation.hero.workspace'] > span:empty {
+  display: none;
+}
+
+[data-composer-seat] div:has(> [data-slot='conversation.hero.workspace']) :is(button[aria-haspopup='menu']:has(> svg[data-icon^='dsw-icon-folder']), [data-slot='conversation.hero.agentPreset'] button[aria-haspopup='menu']) {
+  --vesta-composer-wash: transparent;
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: var(--vesta-space-8);
+  height: var(--vesta-composer-pill);
+  padding: 0 var(--vesta-space-12);
+  border: 0;
+  border-radius: var(--vesta-composer-control-radius);
+  background-color: var(--vesta-fill);
+  box-shadow:
+    var(--vesta-finish, inset 0 0 0 var(--vesta-hairline, 1px) var(--vesta-edge, var(--vesta-separator)), inset 0 1px 0 var(--vesta-highlight, rgba(255, 255, 255, 0.04))),
+    inset 0 0 0 var(--vesta-space-64) var(--vesta-composer-wash, transparent);
+  color: var(--vesta-label-2);
+  font: inherit;
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead, 500);
+  letter-spacing: var(--vesta-tr-subhead, 0em);
+  white-space: nowrap;
+  transition: box-shadow var(--vesta-dur-fast) var(--vesta-ease-standard), scale var(--vesta-dur-press) var(--vesta-ease-standard);
+  cursor: pointer;
+}
+
+[data-composer-seat] div:has(> [data-slot='conversation.hero.workspace']) :is(button[aria-haspopup='menu']:has(> svg[data-icon^='dsw-icon-folder']), [data-slot='conversation.hero.agentPreset'] button[aria-haspopup='menu']) > span {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+
+[data-composer-seat] div:has(> [data-slot='conversation.hero.workspace']) :is(button[aria-haspopup='menu']:has(> svg[data-icon^='dsw-icon-folder']), [data-slot='conversation.hero.agentPreset'] button[aria-haspopup='menu']) > svg:first-of-type {
+  flex: none;
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+  color: inherit;
+}
+
+[data-composer-seat] div:has(> [data-slot='conversation.hero.workspace']) :is(button[aria-haspopup='menu']:has(> svg[data-icon^='dsw-icon-folder']), [data-slot='conversation.hero.agentPreset'] button[aria-haspopup='menu']) > svg:nth-of-type(2) {
+  display: none;
+}
+
+@media (hover: hover) {
+  [data-composer-seat] div:has(> [data-slot='conversation.hero.workspace']) :is(button[aria-haspopup='menu']:has(> svg[data-icon^='dsw-icon-folder']), [data-slot='conversation.hero.agentPreset'] button[aria-haspopup='menu']):hover:not(:disabled) {
+    --vesta-composer-wash: var(--vesta-hover);
+  }
+}
+
+[data-composer-seat] div:has(> [data-slot='conversation.hero.workspace']) :is(button[aria-haspopup='menu']:has(> svg[data-icon^='dsw-icon-folder']), [data-slot='conversation.hero.agentPreset'] button[aria-haspopup='menu']):is(:active, [aria-expanded='true']):not(:disabled) {
+  --vesta-composer-wash: var(--vesta-pressed);
+}
+
+[data-composer-seat] div:has(> [data-slot='conversation.hero.workspace']) :is(button[aria-haspopup='menu']:has(> svg[data-icon^='dsw-icon-folder']), [data-slot='conversation.hero.agentPreset'] button[aria-haspopup='menu']):active:not(:disabled) {
+  scale: var(--vesta-press-scale, 0.98);
+}
+
+[data-composer-seat] div:has(> [data-slot='conversation.hero.workspace']) :is(button[aria-haspopup='menu']:has(> svg[data-icon^='dsw-icon-folder']), [data-slot='conversation.hero.agentPreset'] button[aria-haspopup='menu']):focus-visible {
+  outline: var(--vesta-focus-width, 2px) solid var(--vesta-focus);
+  outline-offset: var(--vesta-focus-offset, 2px);
+}
+
+[data-composer-seat] div:has(> [data-slot='conversation.hero.workspace']) :is(button[aria-haspopup='menu']:has(> svg[data-icon^='dsw-icon-folder']), [data-slot='conversation.hero.agentPreset'] button[aria-haspopup='menu']):disabled {
+  opacity: var(--vesta-disabled-opacity, 0.4);
+  cursor: default;
+}
+
+@media (pointer: coarse) {
+  [data-composer-seat] div:has(> [data-slot='conversation.hero.workspace']) :is(button[aria-haspopup='menu']:has(> svg[data-icon^='dsw-icon-folder']), [data-slot='conversation.hero.agentPreset'] button[aria-haspopup='menu']) {
+    position: relative;
+  }
+
+  [data-composer-seat] div:has(> [data-slot='conversation.hero.workspace']) :is(button[aria-haspopup='menu']:has(> svg[data-icon^='dsw-icon-folder']), [data-slot='conversation.hero.agentPreset'] button[aria-haspopup='menu'])::before {
+    content: '';
+    position: absolute;
+    inset: calc((var(--vesta-composer-pill) - var(--vesta-target)) / 2) 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-composer-seat] div:has(> [data-slot='conversation.hero.workspace']) :is(button[aria-haspopup='menu']:has(> svg[data-icon^='dsw-icon-folder']), [data-slot='conversation.hero.agentPreset'] button[aria-haspopup='menu']):active:not(:disabled) {
+    scale: none;
+  }
 }
 
 /* The statistics under the composer (DSH's dock: the session's turns, steps and speed, its token use and cache hit, and
-   the context ring) look and sit like the band's controls. The dock is a row right
-   under the bubble, as wide as it and right-aligned with it, with the band's gap between its controls and the band's 4px
-   from the bubble. Every reading shows whole: a reading DSH would cut with an ellipsis wraps onto a further row
-   instead. Which readings show is still DSH's Compact or Detailed setting. Their panels are sheets (menus.css). */
+   the context ring) are a quiet caption row under the bubble, always in sight: caption type in the third label colour, right-aligned,
+   every reading whole. Nothing here waits for a pointer: a touch screen has none. A reading DSH would cut with an
+   ellipsis wraps onto a further row instead. Which readings exist is still DSH's Compact or Detailed setting. Each
+   opens its panel on a click or a tap; the panels are sheets (menus.css). The one reading that is a warning takes the
+   warning colour: the context ring once the chat has used 80% of the model's context. */
 [data-composer-dock][data-composer-dock][data-composer-dock][data-composer-dock] {
+  /* A reading is the theme's meta pill: 24px tall, an 8px corner, caption type (12/16, tabular figures). It is clear
+     at rest, so its words, not its box, end on the card's inner line: the row is inset 8px and a reading's own
+     padding is 8px, which puts the last figure 16px in from the card's edge, under the trailing button's column. */
+  --vesta-composer-stat: var(--vesta-space-24);
   box-sizing: border-box;
   width: 100%;
-  max-width: var(--dsh-composer-card-max-width);
-  /* One row kept for the readings before they arrive, so the composer does not move when they do (DSH's reason). */
-  min-height: calc(var(--vesta-composer-control) + 4px);
+  max-width: var(--dsh-chat-content-width, var(--vesta-column, 720px));
+  /* One row kept for the readings, so the composer does not move when they arrive (DSH's reason). */
+  min-height: calc(var(--vesta-composer-stat) + var(--vesta-space-4));
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 4px 6px;
-  padding: 4px 6px 0;
+  gap: 0 var(--vesta-space-4);
+  padding: var(--vesta-space-4) calc(var(--vesta-composer-line, var(--vesta-space-16)) - var(--vesta-space-8)) 0;
 }
 
 [data-composer-dock] > [data-slot] {
   display: contents;
-}
-
-/* Like the band's pills, the readings keep only their icons below 560px of composer width. The
-   dock is as wide as the composer card, so it is the size container the rule reads. Each keeps its full reading as its
-   name and in its tooltip, and the statistics' panels still open on a tap. */
-[data-composer-dock][data-composer-dock][data-composer-dock][data-composer-dock] {
-  container-type: inline-size;
-}
-
-@container (max-width: 560px) {
-  [data-composer-dock] [data-composer-stat] > :is(button, span) > span,
-  [data-composer-dock] > span > button[aria-haspopup='dialog'] > span {
-    display: none;
-  }
-
-  [data-composer-dock] [data-composer-stat] > :is(button, span),
-  [data-composer-dock] > span > button[aria-haspopup='dialog'] {
-    width: var(--vesta-composer-control);
-    justify-content: center;
-    padding: 0 !important;
-  }
 }
 
 [data-composer-dock] [data-composer-stat],
@@ -710,88 +1128,150 @@ button[aria-label='Back to bottom']:active {
   display: inline-flex;
   min-width: auto;
   max-width: 100%;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
 }
 
 [data-composer-dock] [data-composer-stat] > :is(button, span),
 [data-composer-dock] > span > button[aria-haspopup='dialog'] {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--vesta-space-4);
   box-sizing: border-box;
   max-width: 100%;
-  height: var(--vesta-composer-control);
-  padding: 0 11px;
+  height: var(--vesta-composer-stat);
+  padding: 0 var(--vesta-space-8);
   border: 0;
-  border-radius: var(--vesta-composer-control-radius);
+  border-radius: var(--vesta-radius-sm);
   corner-shape: var(--dsw-corner-shape, round);
   background: transparent;
-  color: var(--vesta-label-2);
+  color: var(--vesta-label-3);
   font: inherit;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption, 400);
+  letter-spacing: var(--vesta-tr-caption, 0.01em);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  transition: background-color 100ms ease, color 100ms ease;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), color var(--vesta-dur-fast) var(--vesta-ease-standard), scale var(--vesta-dur-press) var(--vesta-ease-standard);
+  /* Written reason for the precision check, whose control heights start at 28: a reading is the meta pill, the second
+     of the theme's two pills, 24px with an 8px corner; its touch target is 44px. */
+  --vesta-qa-exempt: "a statistics reading is the meta pill: 24px, 8px corner, caption type";
 }
 
 [data-composer-dock] [data-composer-stat] > :is(button, span) > svg,
 [data-composer-dock] > span > button[aria-haspopup='dialog'] > svg {
   flex: none;
-  width: var(--vesta-composer-icon);
-  height: var(--vesta-composer-icon);
+  width: var(--vesta-icon-12);
+  height: var(--vesta-icon-12);
 }
 
-[data-composer-dock] [data-composer-stat] > :is(button, span) > span {
+[data-composer-dock] [data-composer-stat] > :is(button, span) > span,
+[data-composer-dock] [data-composer-stat] > :is(button, span) > span > span,
+[data-composer-dock] > span > button[aria-haspopup='dialog'] > span {
   overflow: visible;
+  font: inherit;
+  letter-spacing: inherit;
   text-overflow: clip;
 }
 
 [data-composer-dock] [data-composer-stat] > :is(button, span) > span > span[aria-hidden='true'] {
-  margin: 0 5px;
+  margin: 0 var(--vesta-space-4);
   color: var(--vesta-label-3);
+}
+
+/* The context warning: a real state, so it takes the state's colour, small. */
+[data-composer-dock] > span > button[aria-haspopup='dialog']:is([aria-label^='8'], [aria-label^='9'], [aria-label^='100']):not([aria-label^='8%'], [aria-label^='9%']) {
+  color: var(--vesta-warn);
 }
 
 [data-composer-dock] [data-composer-stat] > button[aria-expanded='true'],
 [data-composer-dock] > span > button[aria-haspopup='dialog'][aria-expanded='true'] {
   background: var(--vesta-fill);
+  box-shadow: inset 0 0 0 var(--vesta-hairline, 1px) var(--vesta-edge, var(--vesta-separator));
   color: var(--vesta-label-1);
 }
 
+[data-composer-dock] [data-composer-stat] > button:focus-visible,
+[data-composer-dock] > span > button[aria-haspopup='dialog']:focus-visible {
+  outline: var(--vesta-focus-width, 2px) solid var(--vesta-focus);
+  outline-offset: var(--vesta-focus-offset, 2px);
+}
+
+/* Under a pointer a reading that opens a panel answers it (a wash; the reading itself is already there). */
 @media (hover: hover) {
   [data-composer-dock] [data-composer-stat] > button:hover,
   [data-composer-dock] > span > button[aria-haspopup='dialog']:hover {
-    background: var(--vesta-fill);
+    background: var(--vesta-hover);
     color: var(--vesta-label-1);
   }
 }
 
-/* Voice and send share one seat.
-
-   The call button (another plugin's, in DSH's activity seat) shows only while the composer is idle and empty: DSH still
-   draws its placeholder (no text, no attachment), no input method is composing, and DSH's primary button is the plain
-   disabled send arrow (not stop, a send in progress, or continue). In every other state DSH's own controls show as usual
-   and the call button is hidden. Both sit in one seat: the activity seat's negative right margin lays the next control
-   (send, or stop while a reply runs) over it. A hidden control is invisible to the pointer, the keyboard and assistive
-   technology (visibility: hidden). While a call runs in the composer DSH hides the left group, and none of this applies.
-   Without a call button (no voice plugin) send stays as DSH draws it. */
-[data-composer-card]:has(> div:last-child > div:first-child:not([hidden])) > div:last-child > div:last-child > div:not(:first-child):has(button[data-composer-control='primary']) {
-  margin-right: calc(-1 * var(--vesta-composer-control) - 6px);
+[data-composer-dock] [data-composer-stat] > button:active,
+[data-composer-dock] > span > button[aria-haspopup='dialog']:active {
+  background: var(--vesta-pressed);
+  scale: var(--vesta-press-scale, 0.98);
 }
 
-[data-composer-card]:has(> div:last-child > div:first-child:not([hidden])) > div:last-child > div:last-child > div:not(:first-child):has(button[data-composer-control='primary']),
-[data-composer-card]:has(button[data-composer-control='primary']) > div:last-child > div:last-child > button[aria-busy] {
-  transition: opacity 140ms ease 60ms, transform 220ms cubic-bezier(0.2, 0.9, 0.3, 1.25), visibility 0s linear 0s, background-color 100ms ease, color 100ms ease;
+/* Touch screens: the compact row, shown without asking: the token reading and the context ring with its figure. The
+   session's turns and speed stay one tap away, in the panel either reading opens. Each reading's target is a full
+   44px tall though it looks a caption's height: the extra is above and below it. */
+@media (pointer: coarse) {
+  [data-composer-dock] [data-composer-stat='activity'] {
+    display: none;
+  }
+
+  [data-composer-dock] [data-composer-stat] > button::before,
+  [data-composer-dock] > span > button[aria-haspopup='dialog']::before {
+    content: '';
+    position: absolute;
+    inset: calc((var(--vesta-composer-stat) - var(--vesta-target)) / 2) 0;
+  }
+}
+
+/* While the phone's keyboard is open the bubble sits alone on it: no row at all. */
+html[data-vesta-keyboard] [data-composer-dock][data-composer-dock][data-composer-dock][data-composer-dock] {
+  display: none !important;
+}
+
+/* One trailing button that changes job. The seat holds, by state:
+
+   - voice (the call button, another plugin's, in DSH's activity seat) while the composer is idle and empty;
+   - send, an ember-filled arrow, as soon as there is something to send: the accent means "go";
+   - stop, a square on a grey disc, while a turn runs and the draft is empty. With a draft, send (it steers the turn)
+     keeps the seat and stop sits beside it.
+
+   Voice and send are two elements laid over each other: the activity seat is lifted out of the foot's flow onto the
+   right end of its last line, where send is (send is the foot's last item and is pushed to the right; so the two stay
+   together however the foot wraps), and the one out of turn folds away (scale, turn and fade on the spring). Send and stop are one DSH
+   button whose glyph DSH swaps; each new glyph springs in the same way. Idle and empty means: DSH still draws its
+   placeholder (no text, no attachment), no input method is composing, and DSH's primary button is the plain disabled
+   send arrow (not stop, a send in progress, or continue). A hidden control is invisible to the pointer, the keyboard
+   and assistive technology (visibility: hidden). While a call runs in the composer DSH hides the left group, and none
+   of this applies. Without a call button (no voice plugin) an empty composer shows send's arrow in grey. */
+[data-composer-card]:has(> div:last-child > div:first-child:not([hidden])) > div:last-child > div:last-child > :nth-child(2) {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: 0;
+  margin: 0;
+}
+
+[data-composer-card]:has(> div:last-child > div:first-child:not([hidden])) > div:last-child > div:last-child > :nth-child(2) + * {
+  margin-inline-start: auto;
 }
 
 /* Send mode (the default): the call button folds down into its seat. */
 [data-composer-card]:has(> div:last-child > div:first-child:not([hidden])) > div:last-child > div:last-child > div:not(:first-child):has(button[data-composer-control='primary']) {
   opacity: 0;
   visibility: hidden;
-  transform: scale(0.4);
+  transform: scale(0.5) rotate(-45deg);
   pointer-events: none;
-  transition: opacity 120ms ease, transform 180ms ease, visibility 0s linear 180ms, background-color 100ms ease, color 100ms ease;
+  transition: opacity var(--vesta-dur-fast) var(--vesta-ease-exit), transform var(--vesta-dur-base) var(--vesta-ease-exit), visibility 0s linear var(--vesta-dur-base);
+}
+
+[data-composer-card]:has(button[data-composer-control='primary']) > div:last-child > div:last-child > button[aria-busy] {
+  transition: opacity var(--vesta-dur-base) var(--vesta-ease-standard), transform var(--vesta-dur-base) var(--vesta-ease-standard), visibility 0s linear 0s, background-color var(--vesta-dur-fast) var(--vesta-ease-standard), color var(--vesta-dur-fast) var(--vesta-ease-standard), scale var(--vesta-dur-press) var(--vesta-ease-standard);
 }
 
 /* Voice mode: the call button rises back and send's arrow sinks into the seat. */
@@ -800,52 +1280,180 @@ button[aria-label='Back to bottom']:active {
   visibility: visible;
   transform: none;
   pointer-events: auto;
-  transition: opacity 140ms ease 60ms, transform 220ms cubic-bezier(0.2, 0.9, 0.3, 1.25), visibility 0s linear 0s, background-color 100ms ease, color 100ms ease;
+  transition: opacity var(--vesta-dur-base) var(--vesta-ease-standard), transform var(--vesta-dur-base) var(--vesta-ease-standard), visibility 0s linear 0s;
 }
 
 [data-composer-card]:has(> [data-input-scroll] [data-composer-placeholder]):not(:has([data-composer-input][data-composer-composing])):has(> div:last-child > div:last-child > button[aria-busy]:disabled:not([data-sending]) > svg > path):has(> div:last-child > div:first-child:not([hidden])):has(button[data-composer-control='primary']) > div:last-child > div:last-child > button[aria-busy] {
   opacity: 0;
   visibility: hidden;
-  transform: translateY(6px) scale(0.4);
+  transform: scale(0.5) rotate(45deg);
   pointer-events: none;
-  transition: opacity 120ms ease, transform 180ms ease, visibility 0s linear 180ms, background-color 100ms ease, color 100ms ease;
+  transition: opacity var(--vesta-dur-fast) var(--vesta-ease-exit), transform var(--vesta-dur-base) var(--vesta-ease-exit), visibility 0s linear var(--vesta-dur-base);
+}
+
+/* Send, stop, the sending ring and continue are one button whose glyph DSH swaps: the new glyph springs in. */
+@keyframes vesta-composer-glyph {
+  from { opacity: 0; transform: scale(0.4) rotate(-90deg); }
+}
+
+[data-composer-card] > div:last-child > div:last-child > button > svg > * {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: vesta-composer-glyph var(--vesta-dur-base) var(--vesta-ease-standard) backwards;
+}
+
+/* DSH can draw its own stop beside a primary button that is itself stop: one square is enough. */
+[data-composer-card] > div:last-child > div:last-child > button:not([aria-busy]):has(> svg > rect):has(+ button[aria-busy] > svg > rect) {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   [data-composer-card] > div:last-child > div:last-child > :is(div:not(:first-child), button[aria-busy]) {
     transform: none !important;
   }
+
+  [data-composer-card] > div:last-child > div:last-child > button > svg > * {
+    animation: none;
+  }
 }
 
-/* The text is one line tall when empty, centred on the controls' height, and grows a line at a time. */
+/* The text is two lines tall when empty on a desktop and one on a touch screen (--vesta-composer-lines, set with the
+   sizes above), and grows a line at a time. It is body text (17px on 24px) on every screen: the largest thing in the
+   composer is never larger than her answers, and DSH's content font size setting, which scales the conversation, does
+   not scale the field (it once made it 21px on a phone). Body is above the 16px under which iOS zooms the page on a
+   focused field. */
 [data-composer-card] {
-  --vesta-composer-text-pad: calc((var(--vesta-composer-control) - 24px - var(--dsh-content-font-delta, 0px)) / 2);
+  /* 8px above and below the text: with the card's 8px inset the first line starts 16px under the card's top edge,
+     as far as the inner line is from its side, and the pills sit 8px under the last line. */
+  --vesta-composer-text-pad: var(--vesta-space-8);
+  /* The line height, held on the 4px grid whatever the token says. */
+  --vesta-composer-lh: var(--vesta-lh-body);
+  --vesta-composer-lh: round(up, var(--vesta-lh-body), 4px);
 }
 
 [data-composer-card] > [data-input-scroll] [data-composer-input] {
-  min-height: var(--vesta-composer-control);
-  padding: var(--vesta-composer-text-pad) 8px var(--vesta-composer-text-pad) 8px;
+  min-height: calc(var(--vesta-composer-lines) * var(--vesta-composer-lh) + 2 * var(--vesta-composer-text-pad));
+  padding: var(--vesta-composer-text-pad) var(--vesta-space-8);
 }
 
 [data-composer-card] > [data-input-scroll] [data-composer-placeholder] {
-  inset: var(--vesta-composer-text-pad) 8px auto 8px;
+  inset: var(--vesta-composer-text-pad) var(--vesta-space-8) auto var(--vesta-space-8);
 }
 
-/* DSH focuses the composer on load, so focus alone draws a quiet edge; amber marks a draft. */
-[data-composer-card]:focus-within::before {
-  box-shadow: 0 0 0 1px var(--vesta-separator), var(--vesta-float-lift, 0 0 0 transparent);
+[data-composer-card] > [data-input-scroll] :is([data-composer-input], [data-composer-placeholder]),
+[data-composer-card] > [data-input-scroll] [data-composer-input] :is(p, li) {
+  font-size: var(--vesta-fs-body);
+  line-height: var(--vesta-composer-lh);
+  font-weight: var(--vesta-fw-body, 400);
+  letter-spacing: var(--vesta-tr-body, 0em);
 }
 
-[data-composer-card]:focus-within:has([data-composer-input]:not(:empty)):not(:has([data-composer-input] > p:only-child > br:only-child))::before {
-  box-shadow: 0 0 0 1.5px var(--vesta-accent), var(--vesta-float-lift, 0 0 0 transparent);
+/* The pilot light (Hearth): one ember dot inside the card before the text, on its first line. Steady, she is ready;
+   while a turn runs it breathes (the one sign of a running turn, below). It is an element of the
+   theme's own (composer/hearth.ts), an item of the card's top line that stays by the first line as the text grows, so its breath is
+   opacity and transform on a layer and repaints nothing (not the text's scrollport, as paint on it would). The span is
+   the seat and carries show and hide; the dot is its ::before and carries the breath. */
+[data-composer-card] {
+  --vesta-composer-pilot: var(--vesta-pilot);
 }
 
-/* While a turn runs the composer carries a soft amber edge: steering is possible. */
-body:has([data-chat-running]) [data-composer-card]:not(:focus-within)::before {
-  box-shadow: 0 0 0 1.5px var(--vesta-accent-soft), var(--vesta-float-lift, 0 0 0 transparent);
+[data-composer-card] > [data-vesta-pilot] {
+  order: 2;
+  flex: none;
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  width: var(--vesta-space-12);
+  /* The seat is the text's first line (same top, same height) and the dot sits in its middle; it stands on the
+     card's inner line, 16px in, straight above add's glyph. The text follows 8px after it (the field's own padding). */
+  height: var(--vesta-composer-lh);
+  margin: var(--vesta-composer-text-pad) 0 0 calc(var(--vesta-composer-line) - var(--vesta-composer-inset));
+  pointer-events: none;
+  transition: opacity var(--vesta-dur-base) var(--vesta-ease-standard);
 }
 
-/* The empty composer reads "Ask Vesta"  in place of DSH's two long defaults: the chat's ("Message or
+[data-composer-card] > [data-vesta-pilot]::before {
+  content: '';
+  display: block;
+  width: var(--vesta-space-12);
+  height: var(--vesta-space-12);
+  border-radius: 50%;
+  corner-shape: round;
+  background: radial-gradient(circle closest-side, var(--vesta-composer-pilot) 0 50%, color-mix(in srgb, var(--vesta-composer-pilot) 28%, transparent) 58%, transparent 100%);
+}
+
+/* A composer that cannot be written in has no light. */
+[data-composer-card]:has(> [data-input-scroll] [data-composer-input][aria-disabled='true']) {
+  --vesta-composer-pilot: var(--vesta-label-3);
+}
+
+/* While there is a draft the light steps back (its seat stays, so the text does not move): send has taken the ember,
+   and one warm thing is enough. A draft is there when DSH no longer draws its placeholder. (During a running turn it
+   stays lit all the same, below: it is then the sign that she is working.) */
+[data-composer-card]:not(:has(> [data-input-scroll] [data-composer-placeholder])) > [data-vesta-pilot] {
+  opacity: 0;
+}
+
+/* The card's edge, by priority: keyboard focus (the 2px ring) > the text in use > a running turn (a soft accent hairline) > an access mode that asks first (the
+   hairline in the warning's colour, at rest only: the pill keeps saying it in every state) > rest (the finish). Focus on one of the card's own controls
+   leaves the card at rest: that control shows its own ring. Every edge is drawn inset, at one width, so no state
+   moves or thickens the card; the top highlight stays under each. */
+[data-composer-card]:has([data-vesta-chip='access'][data-elevated]) {
+  --vesta-composer-edge: inset 0 0 0 var(--vesta-hairline, 1px) color-mix(in srgb, var(--vesta-warn) 45%, transparent), inset 0 1px 0 var(--vesta-highlight, rgba(255, 255, 255, 0.04));
+}
+
+/* A danger mode draws the same edge in the danger red. */
+[data-composer-card]:has([data-vesta-chip='access'][data-danger]) {
+  --vesta-composer-edge: inset 0 0 0 var(--vesta-hairline, 1px) color-mix(in srgb, var(--vesta-error) 45%, transparent), inset 0 1px 0 var(--vesta-highlight, rgba(255, 255, 255, 0.04));
+}
+
+[data-composer-card][data-vesta-user-focus]:not([data-vesta-keyboard-focus]):has(> [data-input-scroll] [data-composer-input][contenteditable='true']:focus:not([aria-disabled='true'])) {
+  --vesta-composer-edge: var(--vesta-field-focus, inset 0 0 0 1px var(--vesta-focus), 0 0 0 3px color-mix(in srgb, var(--vesta-accent) 20%, transparent));
+}
+
+/* A running turn is said once:
+   by the pilot light, which breathes for as long as the turn runs and stays lit beside a draft meanwhile, with one
+   quiet edge on the card, a soft accent hairline in place of the neutral one. No glow under the card, no ring, no
+   second dot. A turn is running while DSH draws its running line in the chat, or its stop square here. */
+:is(body:has([data-chat-running]) [data-composer-card], [data-composer-card]:has(> div:last-child > div:last-child > button[type] > svg > rect)) {
+  --vesta-composer-edge: inset 0 0 0 1px var(--vesta-accent-soft), inset 0 1px 0 var(--vesta-highlight, rgba(255, 255, 255, 0.04));
+}
+
+:is(body:has([data-chat-running]) [data-composer-card], [data-composer-card]:has(> div:last-child > div:last-child > button[type] > svg > rect)) > [data-vesta-pilot] {
+  opacity: 1;
+}
+
+/* DSH makes the card itself focusable (tabindex -1) and focuses it after a refusal (too many images, a file too
+   large), and the browser then draws its own focus outline round the card: WebKit's is the system blue, the one blue
+   ring in the theme. The card is not a control, and its focus states are the theme's own (the edges above and below),
+   so the browser's outline is turned off on it. */
+[data-composer-card]:focus {
+  outline: none;
+}
+
+/* Keyboard focus (Tab brought it; conversation/composer-focus.ts): the theme's focus ring on the bubble, 2px of the
+   focus colour, at least 3:1 on every palette's canvas. Above every other edge (the attribute is repeated to outweigh
+   the running turn's selector). */
+[data-composer-card][data-vesta-keyboard-focus][data-vesta-keyboard-focus][data-vesta-keyboard-focus][data-vesta-keyboard-focus] {
+  --vesta-composer-edge: var(--vesta-finish, inset 0 0 0 var(--vesta-hairline, 1px) var(--vesta-edge, transparent)), 0 0 0 var(--vesta-focus-offset, 2px) var(--vesta-canvas), 0 0 0 calc(var(--vesta-focus-offset, 2px) + var(--vesta-focus-width, 2px)) var(--vesta-focus);
+}
+
+/* The breath of every pilot indicator: three lingers (2.4s), full to dim and back, ease-in-out, by opacity and
+   transform alone. The light breathes only while a turn runs and is whole again
+   the moment it ends: steady means ready. Reduced motion keeps it lit, still. */
+@keyframes vesta-composer-pilot-breath {
+  0%, 100% { opacity: 1; transform: none; }
+  50% { opacity: 0.55; transform: scale(0.86); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(body:has([data-chat-running]) [data-composer-card], [data-composer-card]:has(> div:last-child > div:last-child > button[type] > svg > rect)) > [data-vesta-pilot]::before {
+    animation: vesta-composer-pilot-breath calc(var(--vesta-dur-linger) * 3) ease-in-out infinite;
+  }
+}
+
+/* The empty composer reads "Ask Vesta", with the theme's `brandName` in place of Vesta
+   (composer/index.ts sets --vesta-composer-placeholder), in place of DSH's two long defaults: the chat's ("Message or
    run a task, …") and the empty-chat screen's ("Describe what you want to build, …"). DSH's dictionaries have one owner,
    so the theme matches the field's data-placeholder (DSH's own text) and draws its words over the hidden ones; DSH's other
    placeholders (plan mode, steering a queue, an unavailable chat, choosing a workspace) still show, as does any text DSH
@@ -865,7 +1473,7 @@ body:has([data-chat-running]) [data-composer-card]:not(:focus-within)::before {
   [data-placeholder='Message or run a task, / commands, @ files or sessions'],
   [data-placeholder='Describe what you want to build, / commands, @ files or sessions']
 ) + [data-composer-placeholder]::before {
-  content: 'Ask Vesta';
+  content: var(--vesta-composer-placeholder, 'Ask Vesta');
   position: absolute;
   inset: 0;
   visibility: visible;
@@ -881,40 +1489,104 @@ body:has([data-chat-running]) [data-composer-card]:not(:focus-within)::before {
   --dsh-composer-model-icon-display: block;
 }
 
-/* Composer chips: access, working profile and model as clear pills on the band; under a pointer they take the fill. */
-[data-composer-card] :is([data-slot='conversation.input.permission'] button:not([data-vesta-chip]), [data-working-profile], [data-slot='conversation.input.model'] button:not([data-vesta-chip])) {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: var(--vesta-composer-control);
-  padding: 0 11px;
-  border-radius: var(--vesta-composer-control-radius);
-  background: transparent;
-  color: var(--vesta-label-2);
-  font-size: 13px;
-  font-weight: 500;
+/* The foot's pills are the one pill of the theme: 32px tall under a mouse, 36px on a touch screen, the 12px corner, subhead type (13px, weight 500) on its
+   own line height, a 16px icon 8px before the label. They read the same properties as every composer control, set
+   here to the pills' values, so every rule below (and the Capabilities pill's own) sizes them without a second set of
+   numbers. */
+[data-composer-card] :is([data-vesta-chip], [data-working-profile], [data-slot='conversation.input.permission'] button, [data-slot='conversation.input.model'] button) {
+  --vesta-composer-control: var(--vesta-composer-pill);
+  --vesta-composer-icon: var(--vesta-icon-16);
 }
 
-@media (hover: hover) {
-  [data-composer-card] :is([data-slot='conversation.input.permission'] button:not([data-vesta-chip]), [data-working-profile], [data-slot='conversation.input.model'] button:not([data-vesta-chip])):hover:not(:disabled) {
-    background: var(--vesta-fill);
-    color: var(--vesta-label-1);
+/* On a touch screen a pill's target is a full 44px though it looks 36px: the extra is all round it (the foot's gap
+   keeps neighbouring targets apart), so a pill that keeps its icon alone is a 44px square target. */
+@media (pointer: coarse) {
+  [data-composer-card] :is([data-vesta-chip], [data-working-profile], [data-slot='conversation.input.permission'] button, [data-slot='conversation.input.model'] button) {
+    position: relative;
+  }
+
+  [data-composer-card] :is([data-vesta-chip], [data-working-profile], [data-slot='conversation.input.permission'] button, [data-slot='conversation.input.model'] button)::before {
+    content: '';
+    position: absolute;
+    inset: calc((var(--vesta-composer-pill) - var(--vesta-target)) / 2);
   }
 }
 
-/* Every composer control is one size tall (--vesta-composer-control) with the same squared-off corner
-   (--vesta-composer-control-radius): wide with text, square without. The voice call
-   button (another plugin's, marked as the composer's primary control) joins them; that plugin sizes it with an
-   inline style, which only !important overrides. */
+/* Every pill on the foot, whoever draws it (the theme's own, DSH's access and model controls, the working profile's,
+   the Capabilities pill): one step up from the card (the fill on its raised surface) with the finish of every raised
+   surface, a hairline edge and the top highlight, at rest; label-2 ink. The last shadow is the state layer: a wash
+   over the fill, clear at rest (--vesta-composer-wash, set per state below), so hover and press fade the same way
+   on every pill and never move it. */
+[data-composer-card] :is([data-vesta-chip], [data-working-profile], [data-slot='conversation.input.permission'] button, [data-slot='conversation.input.model'] button) {
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: var(--vesta-space-8);
+  height: var(--vesta-composer-control);
+  padding: 0 var(--vesta-space-12);
+  border: 0;
+  border-radius: var(--vesta-composer-control-radius);
+  background-color: var(--vesta-fill);
+  box-shadow:
+    var(--vesta-finish, inset 0 0 0 var(--vesta-hairline, 1px) var(--vesta-edge, var(--vesta-separator)), inset 0 1px 0 var(--vesta-highlight, rgba(255, 255, 255, 0.04))),
+    inset 0 0 0 var(--vesta-space-64) var(--vesta-composer-wash, transparent);
+  color: var(--vesta-label-2);
+  font: inherit;
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead, 500);
+  letter-spacing: var(--vesta-tr-subhead, 0em);
+  white-space: nowrap;
+}
+
+/* The access pill is one of the row: at its usual modes it wears the same pill, fill, edge and ink as the profile, capabilities and model pills
+   beside it; only a mode that asks first changes its look (below). */
+
+/* A mode that asks first is a real state, always said: the warning's wash and ink, and the pill's hairline edge in
+   the warning's colour (the theme's access pill marks it). */
+[data-composer-card] [data-vesta-chip][data-elevated] {
+  background-color: var(--vesta-warn-soft);
+  box-shadow:
+    inset 0 0 0 var(--vesta-hairline, 1px) color-mix(in srgb, var(--vesta-warn) 40%, transparent),
+    inset 0 1px 0 var(--vesta-highlight, rgba(255, 255, 255, 0.04)),
+    inset 0 0 0 var(--vesta-space-64) var(--vesta-composer-wash, transparent);
+  color: var(--vesta-warn);
+}
+
+[data-composer-card] :is([data-vesta-chip], [data-working-profile], [data-slot='conversation.input.permission'] button, [data-slot='conversation.input.model'] button):disabled {
+  opacity: var(--vesta-disabled-opacity, 0.4);
+}
+
+/* Add, the trailing button (send, stop) and the voice call button (another plugin's, marked as the composer's primary
+   control) are one size, 36px under a mouse and 44px on a touch screen, with the pills' 12px corner: one radius family
+   on the foot. DSH draws add, send and stop as plain circles with the browser's own button font and padding, which
+   differ between engines and would shift the glyph: both are reset. The voice plugin sizes its button with an inline
+   style, which only !important overrides. */
+[data-composer-card] :is(button:has(> svg[data-icon^='dsw-icon-plus']), button[aria-busy]:not([aria-haspopup]), button[type]:not([aria-haspopup]):has(> svg > rect)) {
+  box-sizing: border-box;
+  width: var(--vesta-composer-control);
+  height: var(--vesta-composer-control);
+  padding: 0;
+  border: 0;
+  border-radius: var(--vesta-composer-control-radius);
+  corner-shape: var(--dsw-corner-shape, round);
+  box-shadow: inset 0 0 0 var(--vesta-space-64) var(--vesta-composer-wash, transparent);
+  font: inherit;
+}
+
 [data-composer-card] button[data-composer-control='primary'] {
   width: var(--vesta-composer-control) !important;
   height: var(--vesta-composer-control) !important;
   border-radius: var(--vesta-composer-control-radius) !important;
   background: transparent !important;
+  box-shadow: inset 0 0 0 var(--vesta-space-64) var(--vesta-composer-wash, transparent) !important;
+  /* A glyph, so the accent's ink (the fill amber is too light for a line on Light's white bubble). */
+  color: var(--vesta-accent-ink) !important;
 }
 
 /* The call button's sound bars (the voice plugin's own drawing) fill less of their box than the pack's icons and use
-   thinner lines, so beside them they read lighter: drawn a little larger and bolder, they match. */
+   thinner lines, so beside them they read lighter: drawn a little larger and bolder, they match. (An optical
+   correction of another plugin's drawing, the one size here that is not on the grid.) */
 [data-composer-card] button[data-composer-control='primary'] > svg {
   transform: scale(1.12);
 }
@@ -923,16 +1595,18 @@ body:has([data-chat-running]) [data-composer-card]:not(:focus-within)::before {
   stroke-width: 2.5;
 }
 
-/* All composer controls share DSH's smooth corner (--dsw-corner-shape) and the squared-off radius, including the add,
-   send and stop buttons, which DSH draws as plain circles, one icon size (--vesta-composer-icon) (each control's first icon) and one 11px size for a chip's trailing caret. */
-[data-composer-card] :is(button:has(> svg[data-icon^='dsw-icon-plus']), button[aria-busy]:not([aria-haspopup]), button[type]:not([aria-haspopup]):has(> svg > rect)) {
-  border-radius: var(--vesta-composer-control-radius);
-  corner-shape: var(--dsw-corner-shape, round);
-}
-
-[data-composer-card] :is(button:has(> svg[data-icon^='dsw-icon-plus']), [data-vesta-chip], [data-working-profile], [data-slot='conversation.input.permission'] button, [data-slot='conversation.input.model'] button, button[data-composer-control='primary'], button[aria-busy]:not([aria-haspopup]), button[type]:not([aria-haspopup]):has(> svg > rect)) > svg:first-of-type {
+/* One icon size per role: 20px for add, the voice glyph and send's and stop's glyphs, on every screen;
+   16px in a pill. An icon never shrinks. */
+[data-composer-card] :is(button:has(> svg[data-icon^='dsw-icon-plus']), [data-vesta-chip], [data-working-profile], [data-slot='conversation.input.permission'] button, [data-slot='conversation.input.model'] button, button[data-composer-control='primary']) > svg:first-of-type {
+  flex: none;
   width: var(--vesta-composer-icon);
   height: var(--vesta-composer-icon);
+}
+
+[data-composer-card] :is(button[aria-busy]:not([aria-haspopup]), button[type]:not([aria-haspopup]):has(> svg > rect)) > svg:first-of-type {
+  flex: none;
+  width: var(--vesta-icon-20);
+  height: var(--vesta-icon-20);
 }
 
 /* No trailing arrow on the band's controls: the theme's pills, the working profile's, and DSH's own access and model controls. */
@@ -949,45 +1623,72 @@ body:has([data-chat-running]) [data-composer-card]:not(:focus-within)::before {
   }
 }
 
+/* On a narrow card (the chat beside an open side panel; the card is the size container, conversation.css) the pill is its
+   symbol alone, as the access and capabilities pills are, not a name cut to three letters. A waiting suggestion keeps its
+   dot, and the name stays the control's accessible name. The plugin drops the name only by the window's width. */
+@container (max-width: 560px) {
+  [data-composer-card] button[data-composer-control][data-working-profile] {
+    width: var(--vesta-composer-control, var(--vesta-h-32));
+    justify-content: center;
+    padding: 0;
+  }
+
+  [data-composer-card] button[data-composer-control][data-working-profile] > :not([data-profile-mark]) {
+    display: none;
+  }
+}
+
 /* The add button: clear. */
 [data-composer-card] button:has(> svg[data-icon^='dsw-icon-plus']) {
-  width: var(--vesta-composer-control);
-  height: var(--vesta-composer-control);
   background: transparent;
   color: var(--vesta-label-2);
 }
 
-/* Send: clear, its arrow grey while there is nothing to send and amber when there is; under a pointer it fills amber as
-   before. (DSH's model trigger also carries aria-busy; it opens a menu.) */
+/* Send. With nothing to send it is a grey arrow on nothing (and gives its seat to the call button when there is one).
+   With something to send the ember fills it: the accent appears only when sending is possible. The same holds for
+   continue. (DSH's model trigger also carries aria-busy; it opens a menu.) */
 [data-composer-card] button[aria-busy]:not([aria-haspopup]) {
-  width: var(--vesta-composer-control);
-  height: var(--vesta-composer-control);
   background: transparent;
-  color: var(--vesta-accent);
+  color: var(--vesta-accent-ink);
   /* DSH lifts send 2px to keep its old seat above smaller chips; with every control the same size it would sit off
      the row's line. */
   transform: none;
 }
 
+/* Ready to send, it is finished like every raised surface: the top highlight on the ember. */
+[data-composer-card] button[aria-busy]:not([aria-haspopup]):enabled:not(:has(> svg > rect)) {
+  background-color: var(--vesta-accent);
+  box-shadow: inset 0 1px 0 var(--vesta-highlight, rgba(255, 255, 255, 0.04)), inset 0 0 0 var(--vesta-space-64) var(--vesta-composer-wash, transparent);
+  color: var(--vesta-on-accent);
+}
+
+/* Send with nothing to send is not a disabled control to look at (it shares its seat with voice): it keeps its full
+   strength in the third label colour instead of the 40% of a disabled control. */
 [data-composer-card] button[aria-busy]:not([aria-haspopup]):disabled:not([data-sending]) {
   opacity: 1;
   background: transparent;
   color: var(--vesta-label-3);
 }
 
-/* Stop (DSH draws its square glyph): clear, its square in the strongest ink, distinct from send. */
+/* Stop (DSH draws its square glyph): the square in the strongest ink on a grey disc with the pills' finish, distinct
+   from send. The warmth while she works is the glow under the bubble, not this button. */
 [data-composer-card] button[type]:not([aria-haspopup]):has(> svg > rect) {
   opacity: 1;
-  background: transparent;
+  background-color: var(--vesta-fill);
+  box-shadow:
+    var(--vesta-finish, inset 0 0 0 var(--vesta-hairline, 1px) var(--vesta-edge, var(--vesta-separator)), inset 0 1px 0 var(--vesta-highlight, rgba(255, 255, 255, 0.04))),
+    inset 0 0 0 var(--vesta-space-64) var(--vesta-composer-wash, transparent);
   color: var(--vesta-label-1);
 }
 
-/* One hover behaviour for every composer control: an enabled control's background steps to its hover shade over
-   100ms, under a pointer. Grey controls take the lighter fill and a brighter icon (the voice icon keeps its amber);
-   send takes the amber hover shade and stop a dimmer disc. A disabled control (send with nothing to send) does not
-   react and keeps the default cursor. !important on the voice button only: its plugin colours it inline. */
+/* One set of states for every composer control, pills and buttons alike. Hover, under a pointer: the
+   +4% wash over 120ms. Pressed, on every screen: the +8% wash and a scale to 0.98 over 80ms; on a phone this is the
+   only answer a tap gets. Open (its sheet or menu is showing): the pressed wash, held. Keyboard focus: the 2px ring,
+   2px off the control, on its own corner. Disabled: no reaction and the default cursor. The ink does not change with
+   the state, so a pill in a warning colour keeps it. */
 [data-composer-card] :is(button:has(> svg[data-icon^='dsw-icon-plus']), [data-vesta-chip], [data-working-profile], [data-slot='conversation.input.permission'] button, [data-slot='conversation.input.model'] button, button[data-composer-control='primary'], button[aria-busy]:not([aria-haspopup]), button[type]:not([aria-haspopup]):has(> svg > rect)) {
-  transition: background-color 100ms ease, color 100ms ease;
+  --vesta-composer-wash: transparent;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), color var(--vesta-dur-fast) var(--vesta-ease-standard), box-shadow var(--vesta-dur-fast) var(--vesta-ease-standard), scale var(--vesta-dur-press) var(--vesta-ease-standard);
   cursor: pointer;
 }
 
@@ -996,22 +1697,36 @@ body:has([data-chat-running]) [data-composer-card]:not(:focus-within)::before {
 }
 
 @media (hover: hover) {
-  [data-composer-card] button:has(> svg[data-icon^='dsw-icon-plus']):hover:not(:disabled) {
-    background: var(--vesta-fill);
-    color: var(--vesta-label-1);
+  [data-composer-card] :is(button:has(> svg[data-icon^='dsw-icon-plus']), [data-vesta-chip], [data-working-profile], [data-slot='conversation.input.permission'] button, [data-slot='conversation.input.model'] button, button[data-composer-control='primary'], button[aria-busy]:not([aria-haspopup]), button[type]:not([aria-haspopup]):has(> svg > rect)):hover:not(:disabled) {
+    --vesta-composer-wash: var(--vesta-hover);
   }
+}
 
-  [data-composer-card] button[data-composer-control='primary']:hover:not(:disabled) {
-    background: var(--vesta-fill) !important;
+[data-composer-card] :is(button:has(> svg[data-icon^='dsw-icon-plus']), [data-vesta-chip], [data-working-profile], [data-slot='conversation.input.permission'] button, [data-slot='conversation.input.model'] button, button[data-composer-control='primary'], button[aria-busy]:not([aria-haspopup]), button[type]:not([aria-haspopup]):has(> svg > rect)):is(:active, [aria-expanded='true']):not(:disabled) {
+  --vesta-composer-wash: var(--vesta-pressed);
+}
+
+[data-composer-card] :is(button:has(> svg[data-icon^='dsw-icon-plus']), [data-vesta-chip], [data-working-profile], [data-slot='conversation.input.permission'] button, [data-slot='conversation.input.model'] button, button[data-composer-control='primary'], button[aria-busy]:not([aria-haspopup]), button[type]:not([aria-haspopup]):has(> svg > rect)):active:not(:disabled) {
+  scale: var(--vesta-press-scale, 0.98);
+}
+
+[data-composer-card] :is(button:has(> svg[data-icon^='dsw-icon-plus']), [data-vesta-chip], [data-working-profile], [data-slot='conversation.input.permission'] button, [data-slot='conversation.input.model'] button, button[data-composer-control='primary'], button[aria-busy]:not([aria-haspopup]), button[type]:not([aria-haspopup]):has(> svg > rect)):focus-visible {
+  outline: var(--vesta-focus-width, 2px) solid var(--vesta-focus);
+  outline-offset: var(--vesta-focus-offset, 2px);
+}
+
+/* The one exception: under a pointer the ember takes the accent's own hover shade, because the neutral wash does not
+   show on it. Its press is the wash and the scale, like every other control's. */
+@media (hover: hover) {
+  [data-composer-card] button[aria-busy]:not([aria-haspopup]):hover:enabled:not(:active):not(:has(> svg > rect)) {
+    --vesta-composer-wash: transparent;
+    background-color: var(--vesta-accent-hover);
   }
+}
 
-  [data-composer-card] button[aria-busy]:not([aria-haspopup]):hover:not(:disabled) {
-    background: var(--vesta-accent-hover);
-    color: var(--vesta-on-accent);
-  }
-
-  [data-composer-card] button[type]:not([aria-haspopup]):has(> svg > rect):hover:not(:disabled) {
-    background: var(--vesta-fill);
+@media (prefers-reduced-motion: reduce) {
+  [data-composer-card] :is(button:has(> svg[data-icon^='dsw-icon-plus']), [data-vesta-chip], [data-working-profile], [data-slot='conversation.input.permission'] button, [data-slot='conversation.input.model'] button, button[data-composer-control='primary'], button[aria-busy]:not([aria-haspopup]), button[type]:not([aria-haspopup]):has(> svg > rect)):active:not(:disabled) {
+    scale: none;
   }
 }
 
@@ -1029,76 +1744,38 @@ body:has([data-chat-running]) [data-composer-card]:not(:focus-within)::before {
   padding-inline-start: 0;
 }
 
-/* ── Vesta's Capabilities ───── */
-
-/* The button: a band pill after the access mode (its seat, conversation.input.left, is ordered there above), labelled like
-   its neighbours: "Capabilities" while every group is on, "N off" in the accent
-   with a small accent dot on the icon's corner while some are off. Below 560px of composer width (the card is the size
-   container, as for the model's label) it keeps only its icon, and the dot. The plugin writes no label while all is on,
-   so the theme supplies it; the button's own name ("Capabilities") is what screen readers read. */
-[data-composer-card] button[data-vesta-chip='capabilities'] {
-  position: relative;
-  gap: 5px;
-  height: var(--vesta-composer-control);
-  padding: 0 11px;
-  border-radius: var(--vesta-composer-control-radius);
-  corner-shape: var(--dsw-corner-shape, round);
-  background: transparent;
-  color: var(--vesta-label-2);
-  font-size: 13px;
-  font-weight: 500;
+/* The crumb's seat reaches to the column's left edge and holds the crumb at its end, so the title starts on that edge. */
+[data-vesta-shell]:not([data-vesta-phone]) [data-conversation-header-leading]:has([data-vesta-folder-crumb]) {
+  box-sizing: border-box;
+  justify-content: flex-end;
+  min-width: max(0px, calc((100cqw - var(--vesta-column, clamp(680px, calc((100cqw + var(--vesta-space-48)) * 0.64), 920px))) / 2));
 }
 
-[data-composer-card] button[data-vesta-chip='capabilities']:not([data-restricted])::after {
-  content: 'Capabilities';
-}
+/* ── Vesta's Capabilities ────────────────────────────────────────────────────────────────────────────────────────── */
 
-[data-composer-card] button[data-vesta-chip='capabilities'][data-restricted] > span:not([aria-hidden]) {
-  display: inline;
-  color: var(--vesta-accent-text);
-  font-weight: 600;
-}
-
-[data-composer-card] button[data-vesta-chip='capabilities'][data-restricted] > span[aria-hidden] {
-  position: absolute;
-  top: calc((var(--vesta-composer-control) - var(--vesta-composer-icon)) / 2 - 1px);
-  left: calc(11px + var(--vesta-composer-icon) - 7px);
-  width: 8px;
-  height: 8px;
-  background: var(--vesta-accent);
-  box-shadow: 0 0 0 2px var(--vesta-canvas);
-}
-
-@media (hover: hover) {
-  [data-composer-card] button[data-vesta-chip='capabilities']:hover:not(:disabled) {
-    background: var(--vesta-fill);
-    color: var(--vesta-label-1);
-  }
-}
-
-@container (max-width: 560px) {
-  [data-composer-card] button[data-vesta-chip='capabilities'] {
-    justify-content: center;
-    width: var(--vesta-composer-control);
-    padding: 0;
-  }
-
-  [data-composer-card] button[data-vesta-chip='capabilities']:not([data-restricted])::after {
-    content: none;
-  }
-
-  [data-composer-card] button[data-vesta-chip='capabilities'][data-restricted] > span:not([aria-hidden]) {
-    display: none;
-  }
-
-  [data-composer-card] button[data-vesta-chip='capabilities'][data-restricted] > span[aria-hidden] {
-    left: calc((var(--vesta-composer-control) - var(--vesta-composer-icon)) / 2 + var(--vesta-composer-icon) - 7px);
-  }
-}
+/* The pill and its panel are the theme's own control (composer/Capabilities.tsx), standing in for the plugin's; its
+   box, type, finish and states are the foot's pill (the composer's rules above, which every [data-vesta-chip] takes).
+   What follows is the capability record in the conversation. */
 
 /* Space transcript cards and notices independently of the tighter spacing of tool steps. */
 [data-chat-flow-kind='command']:has([data-vesta-capabilities-snapshot], [data-vesta-capabilities-change], [data-vesta-goal-history]) {
-  padding-block: 5px;
+  padding-block: var(--vesta-space-4);
+}
+
+/* Capability changes that follow one another are one run, not scattered lines: the rows close up to a 24px pitch
+   (five switches in the panel are five lines in 124px, where they took 186). DSH keeps its 4px between rows; the
+   run gives up the rows' own padding inside it and each later line's top padding, and keeps its space above the
+   first line and below the last. */
+[data-chat-flow-kind='command']:has([data-vesta-capabilities-change]) + [data-chat-flow-kind='command']:has([data-vesta-capabilities-change]) {
+  padding-top: 0;
+}
+
+[data-chat-flow-kind='command']:has([data-vesta-capabilities-change]) + [data-chat-flow-kind='command'] [data-vesta-capabilities-change] {
+  padding-top: 0;
+}
+
+[data-chat-flow-kind='command']:has([data-vesta-capabilities-change]):has(+ [data-chat-flow-kind='command'] [data-vesta-capabilities-change]) {
+  padding-bottom: 0;
 }
 
 /* The plain Capabilities history fallback keeps its icon aligned with the first line. */
@@ -1108,8 +1785,8 @@ body:has([data-chat-running]) [data-composer-card]:not(:focus-within)::before {
   gap: 8px;
   padding: 6px 0;
   color: var(--vesta-label-3);
-  font-size: 12.5px;
-  line-height: 18px;
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-subhead);
   text-align: left;
 }
 
@@ -1121,163 +1798,6 @@ body:has([data-chat-running]) [data-composer-card]:not(:focus-within)::before {
 
 [data-vesta-capabilities-line][data-failed] {
   color: var(--vesta-warn);
-}
-
-/* The chat header's top-right buttons (DSH's More actions and right-panel toggle, 28px with 15px glyphs) take the theme's
-   icon-button size, as the top-left ones have: 36px, an 18px icon, the control corner. */
-[data-slot='conversation.session.header'] :is([data-conversation-header-corner] button, button[data-context-menu-trigger]) {
-  width: 36px;
-  min-width: 36px;
-  height: 36px;
-  /* The header's title row stays 30px tall (the tabs do not move): the larger buttons overhang it by 3px each way. */
-  margin-block: -3px;
-  padding: 0;
-  border-radius: 30%;
-  corner-shape: var(--dsw-corner-shape, round);
-}
-
-[data-slot='conversation.session.header'] :is([data-conversation-header-corner] button, button[data-context-menu-trigger]) svg {
-  width: 18px;
-  height: 18px;
-}
-
-/* ── The right panel ─────────────── */
-
-/* Start page (A): DSH's outlined cards become rows like the sidebar's New chat and folders: no fill or border at rest,
-   the fill under a pointer, a 30px squared tile for the icon (in the accent for files and the terminal, neutral for the
-   rest), the name, one quiet line, the shortcut as small key caps. "New terminal" is a box with a full-size button over
-   it (DSH's), which takes the same corner and stays clear, and its own variant menu (a small chevron) is left as it is;
-   "More tools" is the menu button straight under the page. */
-[data-sidebar-right-guide] :is(button[data-sidebar-right-guide-entry], div[data-sidebar-right-guide-entry], [data-sidebar-right-guide] > span > button[aria-haspopup='menu']) {
-  gap: 12px;
-  min-height: 56px;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 10px;
-  corner-shape: var(--dsw-corner-shape, round);
-  background: transparent;
-  box-shadow: none;
-  color: var(--vesta-label-1);
-  transition: background-color 100ms ease;
-}
-
-[data-sidebar-right-guide] div[data-sidebar-right-guide-entry] > button:first-child {
-  border-radius: 10px;
-  background: transparent;
-}
-
-@media (hover: hover) {
-  [data-sidebar-right-guide] :is(button[data-sidebar-right-guide-entry], div[data-sidebar-right-guide-entry], [data-sidebar-right-guide] > span > button[aria-haspopup='menu']):hover {
-    background: var(--vesta-fill);
-  }
-}
-
-[data-sidebar-right-guide] :is(button[data-sidebar-right-guide-entry], div[data-sidebar-right-guide-entry], [data-sidebar-right-guide] > span > button[aria-haspopup='menu']):active {
-  background: var(--vesta-pressed);
-}
-
-[data-sidebar-right-guide] :is(button[data-sidebar-right-guide-entry], div[data-sidebar-right-guide-entry], [data-sidebar-right-guide] > span > button[aria-haspopup='menu']) > span:first-of-type {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 30%;
-  corner-shape: var(--dsw-corner-shape, round);
-  background: var(--vesta-fill);
-  color: var(--vesta-label-2);
-}
-
-/* (The doubled attribute outweighs the rule above, whose:is() counts the More card's longer selector.) */
-[data-sidebar-right-guide] :is(button, div)[data-sidebar-right-guide-entry][data-sidebar-right-guide-entry]:is([data-sidebar-right-guide-entry='files'], [data-sidebar-right-guide-entry='terminal']) > span:first-of-type {
-  background: var(--vesta-accent-soft);
-  color: var(--vesta-accent);
-}
-
-[data-sidebar-right-guide] :is(button[data-sidebar-right-guide-entry], div[data-sidebar-right-guide-entry], [data-sidebar-right-guide] > span > button[aria-haspopup='menu']) > span:first-of-type svg {
-  width: 18px;
-  height: 18px;
-}
-
-/* The name, then the line: quiet, one line, cut short when long. */
-[data-sidebar-right-guide] [data-sidebar-right-guide-entry] > span:nth-of-type(2) > span:first-child,
-[data-sidebar-right-guide] > span > button[aria-haspopup='menu'] > span:nth-of-type(2) > span {
-  color: var(--vesta-label-1);
-  font-size: 15px;
-  font-weight: 500;
-}
-
-[data-sidebar-right-guide] [data-sidebar-right-guide-entry] > span:nth-of-type(2) > span:last-child:not(:first-child) {
-  overflow: hidden;
-  color: var(--vesta-label-3);
-  font-size: 12.5px;
-  line-height: 17px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-[data-sidebar-right-guide] [data-sidebar-right-guide-entry] > span:last-of-type:has(> kbd) {
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: var(--vesta-surface);
-  color: var(--vesta-label-3);
-}
-
-/* Tab bar (2): the tabs sit in one recessed track, the tab in use raised, as in the theme's segmented control. */
-[data-dockkit-strip-tabs] {
-  border: 0;
-  box-shadow: none;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 10px;
-  corner-shape: var(--dsw-corner-shape, round);
-  background: var(--vesta-fill);
-}
-
-[data-dockkit-strip-tabs] [role='tab'] {
-  height: 30px;
-  border: 0;
-  border-radius: 8px;
-  corner-shape: var(--dsw-corner-shape, round);
-  background: transparent;
-  box-shadow: none;
-  color: var(--vesta-label-2);
-}
-
-[data-dockkit-strip-tabs] [role='tab'][aria-selected='true'] {
-  background: var(--vesta-selected);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
-  color: var(--vesta-label-1);
-}
-
-@media (hover: hover) {
-  [data-dockkit-strip-tabs] [role='tab'][aria-selected='false']:hover {
-    background: var(--vesta-hover);
-    color: var(--vesta-label-1);
-  }
-}
-
-/* The separators between tabs (dockkit's slots): DSH draws a 0.5px hairline, which at the fractional positions the tabs
-   leave can round to nothing in Chromium. A 1px line at lower opacity reads the same and always draws. DSH still blanks the two beside the
-   selected tab (their background goes transparent). */
-[data-dockkit-strip-tabs] > :not([role='tab'])::before {
-  width: 1px;
-  opacity: 0.6;
-}
-
-/* + and the panel's buttons (split, fullscreen, collapse) at the top bar's size: 36px, an 18px icon. */
-[data-dockkit-strip] :is(button[data-dockkit-add-tab], button[data-dockkit-split-button], [data-dockkit-strip-chrome] > button) {
-  width: 36px;
-  min-width: 36px;
-  height: 36px;
-  padding: 0;
-  border-radius: 30%;
-  corner-shape: var(--dsw-corner-shape, round);
-}
-
-[data-dockkit-strip] :is(button[data-dockkit-add-tab], button[data-dockkit-split-button], [data-dockkit-strip-chrome] > button) svg {
-  width: 18px;
-  height: 18px;
 }
 
 /* A DSH tooltip drawn inside the composer card (the working-profile button's; DSH's other composer tooltips go to the
@@ -1298,10 +1818,12 @@ body:has([data-chat-running]) [data-composer-card]:not(:focus-within)::before {
 }
 
 /* ── The chat header ──────────────────────────────────────────────────────────────────────────────
-   No line under it: the chat scrolls up under a short fade of the canvas. The views (Chat, Trajectory, Statistics, more)
-   sit in a frosted capsule with the theme's control corners, the view in use raised with an accent dot; on a wide chat
-   the capsule is centred on the title's line, on a narrow one it stays under the title. DSH draws the header and its
-   views; only their look and place change. */
+   No line under it: the chat scrolls up under a short fade of the canvas. The title is a 17px semibold
+   headline at the left, after the folder crumb; the views (Chat, Trajectory, Statistics, more) are a compact segmented
+   control, the kit's (a grey track, the view in use raised and edged, no glass and no accent dot, which read as a live
+   or unread state); the actions keep the right edge. On a wide chat the control is centred on the title's line, on a
+   narrow one it stays under the title, and on a phone the header is one row: back, title, the control, more. DSH draws
+   the header and its views; only their look and place change. */
 header[data-window-drag]:has(> [data-conversation-header-leading]) {
   position: relative;
   z-index: 3;
@@ -1318,6 +1840,107 @@ header[data-window-drag]:has(> [data-conversation-header-leading]) {
   padding-top: 20px;
 }
 
+/* The chat's title: the headline (17/24, 600, -0.004em) on the desktop bar and the phone's alike, left-aligned after
+   the folder crumb. A subagent's parents stay quieter crumbs before it, at the same size. */
+[data-slot='conversation.session.header'] > :first-child > :first-child > nav,
+[data-slot='conversation.session.header'] > :first-child > :first-child > nav :is(span, button) {
+  font-size: var(--vesta-fs-headline);
+  line-height: var(--vesta-space-24);
+}
+
+[data-slot='conversation.session.header'] > :first-child > :first-child > nav > span:last-of-type > span:first-child {
+  overflow: hidden;
+  color: var(--vesta-label-1);
+  font-weight: 600;
+  letter-spacing: -0.004em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* One line: a long title is cut with an ellipsis at the room's edge, never wrapped under the bar. */
+[data-slot='conversation.session.header'] > :first-child > :first-child > nav,
+[data-slot='conversation.session.header'] > :first-child > :first-child > nav > span:last-of-type {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* The title cluster and its actions (the working profile's label) keep 8 between their parts. */
+[data-slot='conversation.session.header'] > :first-child > :first-child,
+[data-slot='conversation.session.header'] > :first-child > :first-child > nav + * {
+  gap: var(--vesta-space-8);
+}
+
+/* When the room is short the title keeps it: the actions beside it (the working profile's label, which the composer's
+   pill also shows) give way first, down to their icon. The factor is this steep because a title
+   that gives up even a tenth of a pixel is drawn with an ellipsis. */
+[data-slot='conversation.session.header'] > :first-child > :first-child > nav + * {
+  flex: 0 1000000 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* The working profile's label beside the title (DSH's, "Standard mode"): caption type, the small corner. One line tall
+   and wrapping: words that do not fit drop out of it whole, leaving the icon, rather than being cut mid-word. */
+[data-slot='conversation.session.header.actions'] > span:has(> svg) {
+  flex-wrap: wrap;
+  box-sizing: border-box;
+  min-width: 0;
+  height: var(--vesta-space-16);
+  overflow: hidden;
+  white-space: nowrap;
+  gap: var(--vesta-space-4);
+  padding-inline: var(--vesta-space-4);
+  border-radius: var(--vesta-radius-sm);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-space-16);
+  letter-spacing: 0.01em;
+}
+
+/* Desktop: the title starts on the conversation column's left edge, or after the frame's top-left controls where they reach further. The column is the
+   theme's --vesta-column; without it, DSH's own default axis (ConversationRoot's .body:
+   0.64 of the body's width, 680 to 920), the body being as wide as the header (its content plus its 20 + 28 padding).
+   DSH publishes a width the person dragged only on the body, out of the header's reach: then the title keeps the
+   default axis's edge. The two starts are registered lengths, so the cqw (the header is the size container) is
+   resolved here and the title cluster below inherits a plain length for its room. */
+@property --vesta-column-start {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --vesta-header-half {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --vesta-title-start {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+[data-vesta-shell]:not([data-vesta-phone]) [data-slot='conversation.session.header'] > :first-child {
+  --vesta-column-start: max(0px, calc((100cqw - var(--vesta-column, clamp(680px, calc((100cqw + var(--vesta-space-48)) * 0.64), 920px))) / 2));
+  --vesta-header-half: 50cqw;
+  --vesta-title-start: max(var(--vesta-column-start), calc(var(--dsh-frame-leading-clearance, 0px) - var(--vesta-space-20)));
+  box-sizing: border-box;
+  padding-inline-start: var(--vesta-title-start);
+  --vesta-qa-exempt: "the conversation column's left edge, a derived length off the 4px grid";
+}
+
+/* Only the row's own start is excused; what it holds is measured as usual. */
+[data-vesta-shell]:not([data-vesta-phone]) [data-slot='conversation.session.header'] > :first-child > * {
+  --vesta-qa-exempt: initial;
+}
+
+/* DSH's crumbs carry 8px of padding for their hover fill: the fill reaches back into the margin, so the title's text
+   (not its fill) is what sits on the edge. */
+[data-vesta-shell]:not([data-vesta-phone]) [data-slot='conversation.session.header'] > :first-child > :first-child > nav {
+  margin-inline-start: calc(-1 * var(--vesta-space-8));
+}
+
 /* The capsule. DSH shows as many views as fit floor((row width - 48) / 120), measured on the row: the row keeps a fixed
    408px (three views) and stays clear, and the capsule is drawn on what it holds (the views, then the More button), one
    rounded piece with one shadow. */
@@ -1327,64 +1950,75 @@ header[data-window-drag]:has(> [data-conversation-header-leading]) {
   justify-content: center;
   gap: 0;
   width: min(408px, 100%);
-  /* Centred on its own line too: it sat at the left once the chat was narrower than 720px and wider than the capsule
-     (with both side panels open). */
+  /* Centred on its own line too: it sat at the left once the chat was narrower than 720px and wider than the capsule. */
   margin: 6px auto 0;
   align-self: center;
   padding: 0;
-  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.3));
 }
 
+/* The track: the kit's segmented control (a fill track 2px round its segments, the control corner), drawn on the two
+   pieces DSH gives (the views, then the More chevron) so they read as one control; the view in use is a raised segment
+   with the control edge, which reads in Light too (3:1 against the track). */
 [data-slot='conversation.session.header'] > :has(> [data-conversation-tabs]) > * {
   align-self: stretch;
   display: flex;
   align-items: center;
   margin: 0;
-  padding: 3px;
-  background: color-mix(in srgb, var(--vesta-raised) 82%, transparent);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  corner-shape: var(--dsw-corner-shape, round);
+  padding: var(--vesta-space-2);
+  background: var(--vesta-fill);
+  /* The kit's segmented track (Controls.module.css): 2px of track round 32px segments, whose corner is the control's
+     less that inset. */
+  --vesta-qa-exempt: "segmented track: 2px inset and inner radius 12 - 2, the kit's one segmented spec";
 }
 
 [data-slot='conversation.session.header'] > :has(> [data-conversation-tabs]) > :first-child {
-  border-radius: 12px 0 0 12px;
-  padding-right: 0;
+  border-start-start-radius: var(--vesta-radius-md);
+  border-end-start-radius: var(--vesta-radius-md);
 }
 
 [data-slot='conversation.session.header'] > :has(> [data-conversation-tabs]) > :last-child {
-  border-radius: 0 12px 12px 0;
-  padding-left: 2px;
+  border-start-end-radius: var(--vesta-radius-md);
+  border-end-end-radius: var(--vesta-radius-md);
 }
 
-[data-slot='conversation.session.header'] > :has(> [data-conversation-tabs]) > :only-child {
-  border-radius: 12px;
-  padding: 3px;
+/* The chevron's piece joins the views': no gap of its own on the joined side. */
+[data-slot='conversation.session.header'] > :has(> [data-conversation-tabs]) > :last-child:not(:first-child) {
+  padding-inline-start: 0;
 }
 
 [data-conversation-tabs] {
   display: flex;
   flex-wrap: nowrap;
-  gap: 2px;
+  gap: var(--vesta-space-2);
   min-height: 0;
 }
 
+/* A view: the kit's segment (32 tall, subhead 13/16 500, the track's inner corner); the one in use raised, edged and
+   600. */
 [data-conversation-tabs] > [role='tab'] {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  height: 30px;
-  min-height: 30px;
+  gap: var(--vesta-space-8);
+  box-sizing: border-box;
+  height: var(--vesta-h-32, 32px);
+  min-height: var(--vesta-h-32, 32px);
   margin: 0;
-  padding: 0 12px;
+  padding: 0 var(--vesta-space-12);
   border: 0;
-  border-radius: 9px;
+  border-radius: calc(var(--vesta-radius-md) - var(--vesta-space-2));
   corner-shape: var(--dsw-corner-shape, round);
   background: transparent;
   box-shadow: none;
   color: var(--vesta-label-2);
-  font-size: 13px;
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-space-16);
   font-weight: 500;
+  transition: background-color var(--vesta-dur-base) var(--vesta-ease-standard), color var(--vesta-dur-base) var(--vesta-ease-standard);
+  --vesta-qa-exempt: "segment: the track's inner corner (12 - 2), the kit's one segmented spec";
+}
+
+[data-conversation-tabs] > [role='tab'] > span {
+  line-height: var(--vesta-space-16);
 }
 
 [data-conversation-tabs] > [role='tab']::after {
@@ -1392,48 +2026,96 @@ header[data-window-drag]:has(> [data-conversation-header-leading]) {
 }
 
 [data-conversation-tabs] > [role='tab'][aria-selected='true'] {
-  background: var(--vesta-fill);
+  background: var(--vesta-selected);
+  box-shadow: inset 0 0 0 1px var(--vesta-control-edge), 0 1px 3px rgba(0, 0, 0, 0.12);
   color: var(--vesta-label-1);
-}
-
-[data-conversation-tabs] > [role='tab'][aria-selected='true']::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--vesta-accent);
+  font-weight: 600;
+  --vesta-qa-exempt: "selected segment: label weight 600";
 }
 
 @media (hover: hover) {
   [data-conversation-tabs] > [role='tab'][aria-selected='false']:hover {
-    background: var(--vesta-hover);
     color: var(--vesta-label-1);
   }
 }
 
+[data-conversation-tabs] > [role='tab'][aria-selected='false']:active {
+  background: var(--vesta-pressed);
+  transition-duration: calc(var(--vesta-dur-fast) * 2 / 3);
+}
+
+[data-conversation-tabs] > [role='tab']:focus-visible {
+  outline: 2px solid var(--vesta-focus);
+  outline-offset: 2px;
+}
+
+/* The views' own menu (the views that do not fit, and plugin entries) opens from a chevron, not a third "⋯": the chat's
+   one "⋯" is its actions (More actions). DSH's ellipsis glyph gives way to the caret, drawn as a mask in the label
+   colour. */
+/* The views' chevron: one more segment of the track (32, the inner corner). */
 [data-slot='conversation.session.header'] > :has(> [data-conversation-tabs]) button[aria-label='More conversation views'][aria-haspopup='menu'] {
-  width: 30px;
-  height: 30px;
+  width: var(--vesta-h-32, 32px);
+  height: var(--vesta-h-32, 32px);
+  min-height: var(--vesta-h-32, 32px);
   margin: 0;
-  border-radius: 9px;
+  padding: 0;
+  border-radius: calc(var(--vesta-radius-md) - var(--vesta-space-2));
+  corner-shape: var(--dsw-corner-shape, round);
+  color: var(--vesta-label-2);
+  --vesta-qa-exempt: "segment: the track's inner corner (12 - 2), the kit's one segmented spec";
+}
+
+[data-slot='conversation.session.header'] > :has(> [data-conversation-tabs]) button[aria-label='More conversation views'][aria-haspopup='menu'] > svg {
+  display: none;
+}
+
+[data-slot='conversation.session.header'] > :has(> [data-conversation-tabs]) button[aria-label='More conversation views'][aria-haspopup='menu']::before {
+  content: '';
+  width: var(--vesta-icon-12);
+  height: var(--vesta-icon-12);
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: rotate var(--vesta-dur-base) var(--vesta-ease-standard);
+}
+
+[data-slot='conversation.session.header'] > :has(> [data-conversation-tabs]) button[aria-label='More conversation views'][aria-expanded='true']::before {
+  rotate: 180deg;
+}
+
+@media (hover: hover) {
+  [data-slot='conversation.session.header'] > :has(> [data-conversation-tabs]) button[aria-label='More conversation views'][aria-haspopup='menu']:hover {
+    color: var(--vesta-label-1);
+  }
 }
 
 /* A wide chat: the capsule on the title's line, centred, the title kept clear of it. */
 @container (min-width: 720px) {
   [data-slot='conversation.session.header'] > :has(> [data-conversation-tabs]) {
     position: absolute;
-    top: 7px;
+    /* Centred on the bar's middle line, where the title and the buttons sit (the frame's bar height). */
+    top: calc(var(--vesta-bar-height, 48px) / 2);
     left: 50%;
     margin: 0;
-    transform: translateX(-50%);
+    transform: translate(-50%, -50%);
   }
+}
+
+/* The room the centred views take from the middle of the header (half the capsule and some air): two views (Chat,
+   Trajectory and the chevron, 180 across) leave the title more than three. */
+header[data-window-drag]:has(> [data-conversation-header-leading]) {
+  --vesta-views-half: 112px;
+}
+
+header[data-window-drag]:has(> [data-conversation-header-leading]):has([data-conversation-tabs] > [role='tab']:nth-child(3)) {
+  --vesta-views-half: 172px;
 }
 
 @container (min-width: 680px) {
   [data-slot='conversation.session.header']:has(> * > [data-conversation-tabs]) > :first-child > :first-child {
-    /* Half the room the top-left controls take, while the sidebar is closed, comes off too. */
-    max-width: calc(50% - 170px - var(--dsh-frame-leading-clearance, 0px) / 2);
+    /* It ends that far short of the header's middle: half of the row's start (the column's edge or the top-left
+       controls) comes off the row's half. */
+    max-width: calc(50% - var(--vesta-views-half) - var(--vesta-title-start, var(--dsh-frame-leading-clearance, 0px)) / 2);
   }
 }
 
@@ -1443,9 +2125,599 @@ header[data-window-drag]:has(> [data-conversation-header-leading]) {
   margin-left: auto;
 }
 
-/* With the folder crumb before it the title starts later: it stops sooner, to stay clear of the capsule. */
+/* With the folder crumb before it the title's row starts where the crumb ends, so the title's room is measured back from
+   the row's end: the row's width less half the header's (its content's, whose middle is 4px left of
+   the bar's). */
 @container (min-width: 680px) {
   header:has([data-vesta-folder-crumb]) [data-slot='conversation.session.header']:has(> * > [data-conversation-tabs]) > :first-child > :first-child {
-    max-width: calc(50% - 280px - var(--dsh-frame-leading-clearance, 0px) / 2);
+    max-width: max(0px, calc(100% - var(--vesta-header-half) + var(--vesta-space-4) - var(--vesta-views-half)));
   }
+}
+
+/* The phone's chat header is one row (Hearth: "‹ Chats · title · ⋯"). DSH's title row gives up its box so its parts
+   and the views share the header's grid. The title starts after the frame's back button (the row's own clearance went
+   with its box, and the chevron sat on the title). The views show only while there is a choice to make on screen:
+   DSH fits floor((width - 48) / 120) views, so on a phone it keeps one there ("Chat") and the rest in its views menu;
+   while Chat is the view in use the capsule steps aside and the other views open from the chat's "⋯" (More actions,
+   conversation/header-menu.ts). With another view in use the capsule is back, "Chat" and the chevron, the way home.
+   The right panel's toggle moves into "⋯" too. */
+@media (max-width: 600px) {
+  header[data-window-drag]:has(> [data-conversation-header-leading]):has([data-conversation-tabs]) {
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    align-items: center;
+  }
+
+  /* The trailing "⋯" ends where the chat list's bar ends its buttons, 8 from the edge, like the back button's start. */
+  header[data-window-drag]:has(> [data-conversation-header-leading]) {
+    padding-inline-end: var(--vesta-space-4);
+  }
+
+  header[data-window-drag]:has(> [data-conversation-header-leading]) [data-slot='conversation.session.header']:has(> * > [data-conversation-tabs]) > :first-child {
+    display: contents;
+  }
+
+  /* The title cluster is the size container DSH's title row was, so the header's own labels (the preset's) still shed
+     their text when the row is narrow. It starts where the frame's leading controls end (the header pads 20). */
+  header[data-window-drag]:has(> [data-conversation-header-leading]) [data-slot='conversation.session.header']:has(> * > [data-conversation-tabs]) > :first-child > :first-child {
+    grid-row: 1;
+    grid-column: 2;
+    container-type: inline-size;
+    margin-inline-start: max(0px, calc(var(--dsh-frame-leading-clearance, var(--vesta-target)) - var(--vesta-space-20) - var(--vesta-space-4)));
+  }
+
+  header[data-window-drag]:has(> [data-conversation-header-leading]) [data-slot='conversation.session.header'] > :has(> [data-conversation-tabs]) {
+    grid-row: 1;
+    grid-column: 3;
+    width: auto;
+    margin: 0 0 0 var(--vesta-space-8);
+  }
+
+  header[data-window-drag]:has(> [data-conversation-header-leading]) [data-slot='conversation.session.header'] > :has(> [data-conversation-tabs] > [role='tab'][aria-selected='true']:only-child) {
+    display: none;
+  }
+
+  header[data-window-drag]:has(> [data-conversation-header-leading]) [data-slot='conversation.session.header']:has(> * > [data-conversation-tabs]) > :first-child > :first-child + * {
+    grid-row: 1;
+    grid-column: 4;
+    margin-left: var(--vesta-space-4);
+  }
+
+  header[data-window-drag]:has(> [data-conversation-header-leading]) [data-conversation-header-corner] {
+    display: none;
+  }
+
+  [data-slot='conversation.session.header'] > :has(> [data-conversation-tabs]) > * {
+    padding: var(--vesta-space-2);
+  }
+
+  [data-conversation-tabs] > [role='tab'] {
+    padding: 0 var(--vesta-space-8);
+  }
+}
+
+/* Touch: the views' chevron keeps a full target though it looks small (the extra is invisible, around it). */
+@media (pointer: coarse) {
+  [data-slot='conversation.session.header'] button[aria-label='More conversation views'] {
+    position: relative;
+  }
+
+  [data-slot='conversation.session.header'] button[aria-label='More conversation views']::after {
+    content: '';
+    position: absolute;
+    inset: calc((100% - var(--vesta-target)) / 2);
+  }
+}
+
+/* ── Her answers: the reading face ───────────────────────────────────────────────────────
+   DSH draws the answer (its markdown) and its actions row; only their look changes. The answer is the assistant row that
+   is not a step inside a step card. Her answers are set for reading: Apple's serif (New York; Iowan Old Style or
+   Georgia elsewhere, all system fonts, nothing downloaded; a palette may name its own as --vesta-font-reading) at the
+   reading size and leading (the measures above, [data-chat-flow]), punctuation hung in the margin, lines wrapped evenly,
+   figures in columns, with headings in the display sans: rounded (SF Rounded) for h1 and h2. The user's words, the UI, tables
+   and code stay sans and mono. The theme setting `readingFont: sans` puts the answers back in the UI face
+   (data-vesta-reading on the root, set by the customisation part). Blocks are 8, 12, 16, 24 or 32px apart, never
+   anything else: margins collapse, so each gap is the larger of the two neighbours' margins. */
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) [data-text-interaction-source] {
+  font-family: var(--vesta-reading-face);
+  font-size: var(--vesta-reading-size);
+  font-kerning: normal;
+  line-height: var(--vesta-reading-leading);
+  font-variant-ligatures: common-ligatures;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  hanging-punctuation: first;
+  text-wrap: pretty;
+  text-rendering: optimizeLegibility;
+}
+
+/* Paragraphs and lists: 12px apart, so a long answer reads in clear blocks. */
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) :is(p, ul, ol) {
+  margin-block: var(--vesta-space-12);
+}
+
+/* Lists: the marker hangs in a quiet colour in a 24px gutter, items 8px apart, numbers in columns. */
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) :where(ul, ol) {
+  padding-inline-start: var(--vesta-space-24);
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) li:not(:first-child) {
+  margin-top: var(--vesta-space-8);
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) li > :is(p, ul, ol) {
+  margin-block: var(--vesta-space-8);
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) li::marker {
+  color: var(--vesta-label-3);
+  font-variant-numeric: tabular-nums;
+  line-height: inherit;
+}
+
+/* Quotes: a warm rule and the italic of the reading face, the text 16px in. The rule is 2px, the width of the focus
+   ring: the one line in an answer that is not a hairline (a hairline would vanish beside serif text); it is drawn
+   inside the quote's box, so it takes no room. */
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) blockquote {
+  margin-block: var(--vesta-space-16);
+  padding-inline-start: var(--vesta-space-16);
+  border-left: 0;
+  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--vesta-accent-ink) 55%, transparent);
+  color: var(--vesta-label-2);
+  font-style: italic;
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) hr {
+  height: var(--vesta-hairline, 1px);
+  margin-block: var(--vesta-space-24);
+  background: var(--vesta-separator);
+}
+
+/* Links: the accent's text colour, underlined at all times (a phone has no hover to find them), the line firmer under
+   the pointer or the keyboard's focus. DSH's dotted hover line gives way. */
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) [data-text-interaction-source] a {
+  color: var(--vesta-accent-text);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--vesta-accent-text) 45%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) [data-text-interaction-source] a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-decoration-color: var(--vesta-accent-text);
+  text-decoration-thickness: 2px;
+}
+
+/* Headings: a real scale in the display sans, not body text in bold; h1 and h2 rounded. Each is a whole-pixel step
+   above the reading size, so the user's size setting still leads; at the default they are the type table's title-1
+   (28/36, 700), title-2 (22/28), headline (17/24) and body (15/20), 600 below title-1. 24px above (32 for h1), 8
+   below. */
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) :is(h1, h2, h3, h4) {
+  color: var(--vesta-label-1);
+  font-family: var(--vesta-font-display);
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) :is(h1, h2) {
+  font-family: ui-rounded, 'SF Pro Rounded', var(--vesta-font-display);
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) h1 {
+  margin: var(--vesta-space-32) 0 var(--vesta-space-8);
+  font-size: var(--vesta-reading-h1);
+  font-weight: 700;
+  line-height: round(nearest, calc(var(--vesta-reading-h1) * 1.29), 4px);
+  letter-spacing: var(--vesta-tr-title-1, -0.02em);
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) h2 {
+  margin: var(--vesta-space-24) 0 var(--vesta-space-8);
+  font-size: var(--vesta-reading-h2);
+  line-height: round(nearest, calc(var(--vesta-reading-h2) * 1.27), 4px);
+  letter-spacing: var(--vesta-tr-title-2, -0.012em);
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) h3 {
+  margin: var(--vesta-space-24) 0 var(--vesta-space-8);
+  font-size: var(--vesta-reading-h3);
+  line-height: round(nearest, calc(var(--vesta-reading-h3) * 1.4), 4px);
+  letter-spacing: var(--vesta-tr-headline, -0.004em);
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) h4 {
+  margin: var(--vesta-space-16) 0 var(--vesta-space-8);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-reading-size);
+  line-height: var(--vesta-reading-ui-leading);
+  letter-spacing: 0;
+}
+
+/* What follows a heading sits 8px under it (its own top margin would win the collapse). */
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) :is(h1, h2, h3, h4) + * {
+  margin-top: 0;
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) [data-text-interaction-source] > :is(h1, h2, h3, h4):first-child {
+  margin-top: 0;
+}
+
+/* Inline code stays inline: a small chip that wraps with its line (DSH's inline-flex made a long one a full-width box).
+   Mono beside the reading serif at the code size, two whole pixels under the prose, so its wide glyphs do not shout
+   (DSH's size carries !important, so this does too). */
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) :not(pre) > code {
+  display: inline;
+  padding: 0 var(--vesta-space-4);
+  border: 0;
+  border-radius: var(--vesta-radius-xs);
+  background: var(--vesta-fill);
+  color: var(--vesta-label-1);
+  line-height: var(--vesta-lh-caption, 16px);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  overflow-wrap: anywhere;
+  font-size: var(--vesta-reading-code) !important;
+}
+
+/* Panels: a code block and a table are one kind of panel, the code well with the raised-surface finish, 16px corners, 16px from the text around them. Each has one header row, 36px tall, its label 16px in,
+   on the same line as the panel's content. */
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) [data-text-interaction-source] > :is(:has(> table), :has(.md-code-block)) {
+  margin-block: var(--vesta-space-16);
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) .md-code-block {
+  margin: 0;
+  border-radius: var(--vesta-radius-lg);
+  corner-shape: round;
+  box-shadow: none;
+  font-family: var(--dsw-font-family, inherit);
+  line-height: var(--vesta-lh-caption, 16px);
+  font-variant-numeric: normal;
+  hanging-punctuation: none;
+  text-wrap: wrap;
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) .md-code-block::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  border-radius: inherit;
+  corner-shape: round;
+  box-shadow: var(--vesta-finish, inset 0 0 0 1px var(--vesta-code-edge));
+  pointer-events: none;
+}
+
+/* The header row: the language in the caption type, the actions 4px from the panel's top and right edges. */
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) .md-code-block [data-code-block-banner] {
+  box-sizing: border-box;
+  min-height: var(--vesta-h-36, 36px);
+  padding: var(--vesta-space-4) var(--vesta-space-4) var(--vesta-space-4) var(--vesta-space-16);
+  color: var(--vesta-label-3);
+  font: 400 var(--vesta-fs-caption) / var(--vesta-lh-caption) var(--dsw-font-family, inherit);
+  letter-spacing: var(--vesta-tr-caption, 0.01em);
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) .md-code-block [data-code-block-banner] > :first-child > :first-child {
+  color: var(--vesta-label-3);
+  font: inherit;
+  letter-spacing: inherit;
+  --vesta-qa-exempt: "the panel's caption (12/16), not reading text: the measure reads it as reading because it sits in the answer";
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) .md-code-block [data-code-block-banner] > :last-child {
+  gap: var(--vesta-space-8);
+}
+
+/* The code: mono at the code size on the 4px grid (13/20 at the default), 16px in, level with the language label. */
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) .md-code-block :where(pre) {
+  padding: 0 var(--vesta-space-16) var(--vesta-space-16);
+  font-size: var(--vesta-reading-code);
+  line-height: var(--vesta-reading-code-leading);
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) .md-code-block pre.shiki {
+  --vesta-qa-exempt: "the panel is 16px from the block above; the code sits under the panel's 36px header row";
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) .md-code-block :where(pre) > code {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* No language: no band. The block clips its code's corners (they were square under the band). The actions keep their
+   place in the top corner, over the code's right padding. */
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) .md-code-block:not(:has(pre.shiki)) {
+  overflow: clip;
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) .md-code-block:not(:has(pre.shiki)) > :has(> [data-code-block-banner]) {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  width: auto;
+  background: transparent;
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) .md-code-block:not(:has(pre.shiki)) [data-code-block-banner] {
+  padding: var(--vesta-space-4);
+  background: transparent;
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) .md-code-block:not(:has(pre.shiki)) [data-code-block-banner] > :first-child {
+  display: none;
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) .md-code-block:not(:has(pre.shiki)) :where(pre) {
+  padding: var(--vesta-space-8) calc(var(--vesta-space-64) + var(--vesta-space-8)) var(--vesta-space-8) var(--vesta-space-16);
+  min-height: var(--vesta-h-36, 36px);
+  box-sizing: border-box;
+}
+
+/* Message and code actions are one kind of icon button everywhere (the kit's small one): 28px, a 16px glyph, the
+   scale's 8px corner, 8px apart, quiet (the label-3 glyphs, brighter under the pointer or the keyboard's focus), and on a
+   touch screen a 44px target. DSH's buttons brought the browser's own font and padding (an 11px label in WebKit, which
+   moved the glyphs) and glyphs of 14, 15 and 17px. */
+:is([data-clock] > button, [data-clock] > [data-slot] > button),
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) .md-code-block [data-code-block-banner] button {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--vesta-h-28, 28px);
+  height: var(--vesta-h-28, 28px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--vesta-radius-sm, 8px);
+  corner-shape: var(--dsw-corner-shape, round);
+  color: var(--vesta-label-3);
+  font: inherit;
+  transition: color var(--vesta-dur-fast) var(--vesta-ease-standard), background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+:is([data-clock][data-clock] > button, [data-clock][data-clock] > [data-slot] > button) svg,
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) .md-code-block [data-code-block-banner] button svg {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+}
+
+@media (hover: hover) {
+  :is([data-clock] > button, [data-clock] > [data-slot] > button):hover,
+  [data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) .md-code-block [data-code-block-banner] button:hover {
+    background: var(--vesta-hover);
+    color: var(--vesta-label-1);
+  }
+}
+
+:is([data-clock] > button, [data-clock] > [data-slot] > button):focus-visible,
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) .md-code-block [data-code-block-banner] button:focus-visible {
+  color: var(--vesta-label-1);
+}
+
+@media (hover: none) {
+  [data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) .md-code-block [data-code-block-banner] button[aria-pressed] {
+    display: none;
+  }
+}
+
+/* Tables: a panel like a code block, in the UI face (figures scan better in the sans) at the reading size, a header row
+   in the subhead type on a hairline, body rows on hairlines with no zebra, figures in columns. Header and body rows are
+   36px tall at the default (16 + 20); the first column starts 16px in, like the code. The table fills the panel; a
+   wide one scrolls inside it. On a phone the cells keep 12px apart and drop DSH's 100px minimum, so a short table fits
+   the screen. */
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) [data-text-interaction-source] > :has(> table) {
+  position: relative;
+  border-radius: var(--vesta-radius-lg);
+  corner-shape: round;
+  background: var(--dsw-alias-markdown-code-block, var(--vesta-surface));
+  box-shadow: var(--vesta-finish, inset 0 0 0 1px var(--vesta-code-edge));
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) table {
+  width: 100%;
+  max-width: none;
+  font-family: var(--dsw-font-family, inherit);
+  font-variant-numeric: tabular-nums;
+  hanging-punctuation: none;
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) :is(th, td) {
+  padding: var(--vesta-space-8) var(--vesta-space-16) var(--vesta-space-8) 0;
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) :is(th, td):first-child {
+  padding-left: var(--vesta-space-16);
+}
+
+/* Row lines are hairlines drawn inside the cell, so a row stays 36px whole. */
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) th {
+  border: 0;
+  box-shadow: inset 0 calc(-1 * var(--vesta-hairline, 1px)) 0 var(--vesta-separator);
+  color: var(--vesta-label-2);
+  /* The subhead size and weight on the body rows' line height, so the header row is as tall as a body row (and as the
+     code panel's header): 36px at the default. */
+  font: 500 var(--vesta-fs-subhead) / var(--vesta-reading-ui-leading) var(--dsw-font-family, inherit);
+  letter-spacing: 0;
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) td {
+  border: 0;
+  box-shadow: inset 0 calc(-1 * var(--vesta-hairline, 1px)) 0 var(--vesta-separator);
+  font-size: var(--vesta-reading-size);
+  line-height: var(--vesta-reading-ui-leading);
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) tr:last-child > td {
+  box-shadow: none;
+}
+
+[data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) table code {
+  font-size: var(--vesta-reading-code) !important;
+}
+
+@media (max-width: 600px) {
+  [data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) :is(th, td) {
+    min-width: 0;
+    padding-right: var(--vesta-space-12);
+  }
+
+  [data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) :is(th, td):first-child {
+    padding-left: var(--vesta-space-12);
+  }
+}
+
+/* Message meta: the action icons, then the usage and the time, on one line and one baseline, 8px apart, figures in
+   columns, always shown. The time is a caption; the usage
+   reading is the meta pill of the statistics row under the composer (24px, 8px corner, caption type, its 12px glyph).
+   The first glyph of her row and the last of the user's stand on the column's edge, like the text. */
+[data-clock='end'] > :last-child,
+[data-clock='start'] > :first-child:not(button) {
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption, 0.01em);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-clock='start'] > :first-child:not(button) {
+  padding-right: 0;
+}
+
+[data-clock='start'] {
+  margin-inline-end: calc((var(--vesta-icon-16) - var(--vesta-h-28, 28px)) / 2);
+}
+
+[data-clock] {
+  --vesta-qa-exempt: "optical: the row is pulled out by half the button's inset so the first (her row) or last (his) glyph stands on the column edge";
+}
+
+[data-clock='end'] > :last-child {
+  margin-left: 0;
+}
+
+[data-clock='end'] > :last-child span,
+[data-clock='end'] > :last-child button {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+[data-clock='end'] > :last-child button {
+  gap: var(--vesta-space-4);
+  box-sizing: border-box;
+  height: var(--vesta-space-24);
+  min-height: 0;
+  padding: 0 var(--vesta-space-8);
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  color: inherit;
+  font-family: inherit;
+  letter-spacing: inherit;
+  --vesta-qa-exempt: "the meta pill (24px, r8, caption), the statistics row's kind (QA phase 1); inline, never a row";
+}
+
+[data-clock='end'] > :last-child button > svg {
+  width: var(--vesta-icon-12);
+  height: var(--vesta-icon-12);
+}
+
+/* Actions always there, at low emphasis. DSH hides an earlier answer's and an earlier message's actions until the
+   pointer is over them; the theme keeps every row in view. On a touch screen each is a 44px target in a row that
+   tiles. */
+:is([data-chat-flow-kind='user'], [data-chat-flow-kind='steering'], [data-actions-reveal]) [data-clock][data-clock][data-clock] {
+  opacity: 1;
+}
+
+/* DSH's own sheet can load after the theme's, so these carry the attribute twice to outweigh its one class. */
+[data-clock][data-clock] {
+  gap: var(--vesta-space-8);
+}
+
+@media (pointer: coarse) {
+  [data-clock][data-clock] {
+    gap: 0;
+    height: auto;
+  }
+
+  [data-clock='start'] {
+    margin-inline-end: calc((var(--vesta-icon-16) - var(--vesta-target, 44px)) / 2);
+  }
+
+  [data-clock='end'] {
+    margin-inline-start: calc((var(--vesta-icon-16) - var(--vesta-target, 44px)) / 2) !important;
+  }
+
+  :is([data-clock] > button, [data-clock] > [data-slot] > button) {
+    width: var(--vesta-target, 44px);
+    height: var(--vesta-target, 44px);
+  }
+
+  /* A code panel's actions keep their 28px look in the 36px header row; a 44px hit area round each does the work. */
+  [data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) .md-code-block [data-code-block-banner] button {
+    position: relative;
+  }
+
+  [data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) .md-code-block [data-code-block-banner] button::after {
+    content: '';
+    position: absolute;
+    inset: calc((var(--vesta-h-28, 28px) - var(--vesta-target, 44px)) / 2);
+  }
+}
+
+/* ── Message times ─────────────────────────────────────────────────────────────────────────────────────────────────
+   DSH prints "11/18 14:57"; the theme's text (conversation/message-time.ts) is drawn in its place: "Yesterday 14:57",
+   "18 Nov, 14:57". DSH's own text stays in the DOM (screen readers get the title's full date via the theme's text). */
+[data-slot='conversation.chat.node'] span[data-vesta-time] {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0;
+  line-height: 0;
+  letter-spacing: 0;
+}
+
+/* On the same line as its neighbours (Usage): the caption's own line box, not the hidden text's. */
+[data-slot='conversation.chat.node'] span[data-vesta-time]::after {
+  display: block;
+  content: attr(data-vesta-time);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption, 0.01em);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── The + button and the attachments seat (composer/AddMenu.tsx, composer/Attachments.tsx) ────────────────────────
+   The theme draws the + menu and the attachment chips itself; these are the two things they ask of the card. */
+
+/* While its menu is open the + is held pressed and turned to a cross: the button that opened the menu shows it is
+   open (DSH's own aria-expanded lets go as soon as the editor reads its caret). */
+[data-composer-card] button:has(> svg[data-icon^='dsw-icon-plus']) > svg {
+  transition: rotate var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+[data-composer-card]:has([data-vesta-add-open]) button:has(> svg[data-icon^='dsw-icon-plus']) {
+  --vesta-composer-wash: var(--vesta-pressed);
+}
+
+[data-composer-card]:has([data-vesta-add-open]) button:has(> svg[data-icon^='dsw-icon-plus']) > svg {
+  rotate: 45deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-composer-card] button:has(> svg[data-icon^='dsw-icon-plus']) > svg {
+    transition: none;
+  }
+}
+
+/* With files attached and nothing typed, DSH draws no placeholder, which left the text's lines blank under the
+   chips. The theme's words stay until the first character: the field still wants a message. An empty editor is one
+   with no content, or with the single empty paragraph it keeps after its text is deleted. */
+[data-composer-card]:has([data-vesta-attachments]) > [data-input-scroll] [data-composer-input]:not([data-composer-composing]):is(:empty, :has(> p:only-child > br:only-child))::after {
+  content: var(--vesta-composer-placeholder, 'Ask Vesta');
+  position: absolute;
+  inset: var(--vesta-composer-text-pad) var(--vesta-space-8) auto var(--vesta-space-8);
+  overflow: hidden;
+  color: var(--vesta-label-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
 }
