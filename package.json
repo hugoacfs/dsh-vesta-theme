@@ -1,6 +1,6 @@
 {
   "name": "dsh-vesta-theme",
-  "version": "0.1.0",
+  "version": "0.2.0-rc.1",
   "description": "A phone-first theme for DeepSeek Harness Web with a redesigned sidebar, conversation, and composer.",
   "license": "MIT",
   "type": "module",
@@ -20,12 +20,14 @@
     "lib/client.js",
     "lib/fonts",
     "lib/icons",
+    "lib/tokens",
     "cordis.patch.yml",
     "LICENSE",
     "README.md",
     "THIRD_PARTY_NOTICES.md",
     "licenses",
-    "docs"
+    "docs",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=24.9.0",
@@ -34,13 +36,16 @@
   "packageManager": "pnpm@11.28.5",
   "scripts": {
     "prepack": "npm run build",
-    "build": "node scripts/gen-fonts.mjs && node scripts/gen-icons.mjs && tsc -p tsconfig.json --noEmit && tsdown",
+    "build": "node scripts/gen-fonts.mjs && node scripts/gen-icons.mjs && node scripts/gen-tokens.mjs && tsc -p tsconfig.json --noEmit && tsdown",
     "bundle": "tsdown",
     "icons": "node scripts/gen-icons.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tests/tsconfig.json --noEmit",
     "test": "vitest run",
     "check:compat": "node scripts/compat-check.mjs",
-    "fonts": "node scripts/gen-fonts.mjs"
+    "check:browsers": "node scripts/browser-matrix.mjs",
+    "check:precision": "node scripts/browser-matrix.mjs --precision .compat/PRECISION.md",
+    "fonts": "node scripts/gen-fonts.mjs",
+    "tokens": "node scripts/gen-tokens.mjs"
   },
   "dsh": {
     "title": "DSH Vesta Theme",

@@ -1,94 +1,139 @@
+/* Buttons on the theme's scale. Heights 28 / 36 / 44 (36 / 44 / 44 on touch). Labels
+   are roles of the type table: subhead (13/16, 500) at 28 and 36, headline (17/24, 600) at 44. The five
+   states are the same as every other control's: hover +4%, pressed +8% and the press scale over 80ms, the 2px focus ring
+   2px off, disabled at 40%. A filled button is a raised surface, so it carries the finish (hairline edge, top highlight). */
+
 .button {
+  --_bg: transparent;
+  box-sizing: border-box;
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--vesta-space-8);
+  padding: 0;
   border: none;
-  /* About 30% of the button's height (theme/palettes.ts, the corner scale). */
-  border-radius: 11px;
+  border-radius: var(--vesta-radius-md);
+  background-color: var(--_bg);
   font: inherit;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  letter-spacing: var(--vesta-tr-subhead);
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--vesta-duration-fast, 0.15s) ease, transform var(--vesta-duration-fast, 0.15s) var(--vesta-ease-spring, ease), opacity 0.15s ease;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), color var(--vesta-dur-fast) var(--vesta-ease-standard), transform var(--vesta-dur-fast) var(--vesta-ease-standard), opacity var(--vesta-dur-fast) var(--vesta-ease-standard);
 }
 
-.button:active:not(:disabled) {
-  transform: scale(0.97);
+@media (hover: hover) {
+  .button:hover:not(:disabled),
+  .iconButton:hover:not(:disabled) { background-color: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--_bg)); }
 }
 
-.button:disabled {
-  opacity: 0.45;
+.button:active:not(:disabled),
+.iconButton:active:not(:disabled) {
+  background-color: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--_bg));
+  transform: scale(var(--vesta-press-scale));
+  transition-duration: var(--vesta-dur-press);
+}
+
+.button:disabled,
+.iconButton:disabled {
+  opacity: var(--vesta-disabled-opacity);
   cursor: default;
 }
 
 .button:focus-visible,
 .iconButton:focus-visible {
-  outline: 2px solid var(--dsw-focus-ring-color, var(--vesta-accent));
-  outline-offset: 2px;
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: var(--vesta-focus-offset);
 }
 
-.small { box-sizing: border-box; min-height: 30px; padding: 0 12px; font-size: 13px; border-radius: 9px; }
-.medium { box-sizing: border-box; min-height: 38px; padding: 0 16px; font-size: 15px; }
-.large { box-sizing: border-box; min-height: 50px; padding: 0 22px; font-size: 17px; border-radius: 15px; }
+.small { min-height: var(--vesta-h-28); padding: 0 var(--vesta-space-12); border-radius: var(--vesta-radius-sm); }
+.medium { min-height: var(--vesta-h-36); padding: 0 var(--vesta-space-16); }
+.large { min-height: var(--vesta-h-44); padding: 0 var(--vesta-space-24); font-size: var(--vesta-fs-headline); line-height: var(--vesta-lh-headline); font-weight: var(--vesta-fw-headline); letter-spacing: var(--vesta-tr-headline); }
 /* Formerly fully round; buttons now keep their size's corner (theme/palettes.ts, the corner scale). */
 .pill { }
-.block { box-sizing: border-box; display: flex; width: 100%; }
+.block { display: flex; width: 100%; }
 
-.primary { background: var(--vesta-accent); color: var(--vesta-on-accent); }
-.secondary { background: var(--vesta-fill); color: var(--vesta-label-1); }
-.plain { background: transparent; color: var(--vesta-accent-text); }
-.destructive { background: var(--vesta-error-soft); color: var(--vesta-error); }
+.primary { --_bg: var(--vesta-accent); color: var(--vesta-on-accent); box-shadow: var(--vesta-finish); }
+.secondary { --_bg: var(--vesta-fill); color: var(--vesta-label-1); box-shadow: var(--vesta-finish); }
+.ghost { color: var(--vesta-label-1); }
+.plain { color: var(--vesta-accent-text); }
+.destructive { --_bg: var(--vesta-danger-fill); color: var(--vesta-on-fill); box-shadow: var(--vesta-finish); }
 
+/* The accent fill's hover is the palette's own hover amber, not the 4% wash: a wash that faint does not show on a
+   saturated fill, and the dark ink on it is pinned at 4.5:1 against exactly this colour (tests/palettes.spec.ts). */
 @media (hover: hover) {
-  .primary:hover:not(:disabled) { background: var(--vesta-accent-hover); }
-  .secondary:hover:not(:disabled) { background: var(--vesta-pressed); }
-  .plain:hover:not(:disabled) { background: var(--vesta-hover); }
+  .primary:hover:not(:disabled),
+  .icon-accent:hover:not(:disabled) { background-color: var(--vesta-accent-hover); }
 }
 
+.primary:active:not(:disabled),
+.icon-accent:active:not(:disabled) { background-color: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--vesta-accent-hover)); }
+
+/* ---- Icon buttons: 28 (icon 16), 32 (icon 20), 44 (icon 20) ---- */
+
 .iconButton {
+  --_bg: transparent;
   box-sizing: border-box;
+  position: relative;
   display: inline-grid;
   place-items: center;
   flex: none;
   padding: 0;
   border: none;
-  /* A rounded square, about 30% of its size (the corner scale in theme/palettes.ts), not a circle. */
-  border-radius: 30%;
+  /* A rounded square, not a circle, its corner from the radius scale: 8 at 28 and 32, 12 at 36 and 44. */
+  border-radius: var(--_r, var(--vesta-radius-sm));
   corner-shape: var(--dsw-corner-shape, round);
-  font-size: 18px;
+  background-color: var(--_bg);
+  font: inherit;
+  font-size: var(--vesta-icon-20);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 0.15s ease, color 0.15s ease, transform var(--vesta-duration-fast, 0.15s) var(--vesta-ease-spring, ease);
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), color var(--vesta-dur-fast) var(--vesta-ease-standard), transform var(--vesta-dur-fast) var(--vesta-ease-standard);
 }
 
-.iconButton:active:not(:disabled) { transform: scale(0.92); }
-.iconButton:disabled { opacity: 0.45; cursor: default; }
+.icon-small { width: var(--vesta-h-28); height: var(--vesta-h-28); font-size: var(--vesta-icon-16); }
+.icon-medium { width: var(--vesta-h-32); height: var(--vesta-h-32); }
+.icon-large { --_r: var(--vesta-radius-md); width: var(--vesta-h-44); height: var(--vesta-h-44); }
 
-.icon-small { box-sizing: border-box; width: 28px; height: 28px; font-size: 15px; }
-.icon-medium { box-sizing: border-box; width: 36px; height: 36px; }
-.icon-large { box-sizing: border-box; width: 44px; height: 44px; font-size: 21px; }
-
-.icon-plain { background: transparent; color: var(--vesta-label-2); }
-.icon-filled { background: var(--vesta-fill); color: var(--vesta-label-1); }
-.icon-accent { background: var(--vesta-accent); color: var(--vesta-on-accent); }
-.icon-contrast { background: var(--vesta-label-1); color: var(--vesta-canvas); }
+.icon-plain { color: var(--vesta-label-2); }
+.icon-filled { --_bg: var(--vesta-fill); color: var(--vesta-label-1); box-shadow: var(--vesta-finish); }
+.icon-accent { --_bg: var(--vesta-accent); color: var(--vesta-on-accent); box-shadow: var(--vesta-finish); }
+.icon-contrast { --_bg: var(--vesta-label-1); color: var(--vesta-canvas); }
 
 @media (hover: hover) {
-  .icon-plain:hover:not(:disabled) { background: var(--vesta-hover); color: var(--vesta-label-1); }
-  .icon-filled:hover:not(:disabled) { background: var(--vesta-pressed); }
-  .icon-accent:hover:not(:disabled) { background: var(--vesta-accent-hover); }
+  .icon-plain:hover:not(:disabled) { color: var(--vesta-label-1); }
 }
 
-.iconButton[aria-pressed='true'] { color: var(--vesta-accent); }
+.icon-plain:active:not(:disabled) { color: var(--vesta-label-1); }
+
+/* Toggled on: the neutral selection (selection is never the accent in Hearth), a hairline, and the fill-weight icon. */
+.iconButton[aria-pressed='true'] {
+  --_bg: var(--vesta-selection);
+  color: var(--vesta-label-1);
+  box-shadow: var(--vesta-finish);
+}
+
+/* Open (its menu or sheet is showing): the pressed wash, held. */
+.button[aria-expanded='true'],
+.iconButton[aria-expanded='true'] { background-color: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--_bg)); }
 
 @media (pointer: coarse) {
-  .small { min-height: 36px; }
-  .medium { min-height: 44px; }
-  .icon-small { width: 36px; height: 36px; }
-  .icon-medium { width: 44px; height: 44px; }
+  .small { min-height: var(--vesta-h-36); }
+  .medium { min-height: var(--vesta-h-44); font-size: var(--vesta-fs-headline); line-height: var(--vesta-lh-headline); font-weight: var(--vesta-fw-headline); letter-spacing: var(--vesta-tr-headline); }
+  .icon-small { --_r: var(--vesta-radius-md); width: var(--vesta-h-36); height: var(--vesta-h-36); }
+  .icon-medium { --_r: var(--vesta-radius-md); width: var(--vesta-h-44); height: var(--vesta-h-44); }
+
+  /* A 44 px hit area around any control drawn smaller, without changing how it looks. */
+  .button::after,
+  .iconButton::after {
+    content: '';
+    position: absolute;
+    inset: min(0px, calc((100% - var(--vesta-target)) / 2));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

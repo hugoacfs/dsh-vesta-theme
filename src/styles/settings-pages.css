@@ -1,0 +1,1540 @@
+/* Settings' pages other than General (Models, Built-in plugins, Agent presets, Account) and the dialogs they open, in
+   the Hearth look. The pages stay DSH's (@deepseek-ai/dsh-client-ui-settings-models, -ui-settings-plugins with
+   -ui-settings-plugin-inventory, -ui-agent-preset, -ui-settings-account): every control, state and order is DSH's own;
+   this sheet only restyles their markup. settings.css, loaded before it, draws the window and General.
+
+   What changes, and why:
+   - The pages read as General does: the page is only a column and its lists are inset grouped cards (the surface, its
+     finish, hairline separators from the text edge), not cards inside a card.
+   - Every row is General's: a body label over a caption. A provider's key state is written out under its name in words
+     (DSH shows a coloured dot and keeps the words for a hover), and so is "View configuration" on a preset.
+   - Badges are the meta pill (the environment badge): the fill, the second ink. "New task default" is one of them; the
+     chosen preset also carries the theme's check mark and a semibold name, the selected state of every list.
+   - Buttons are the kit's, fields the theme's field, the search the chat list's, the tabs the theme's segmented control.
+   - Ids are captions in the text face; the code face stays in the configuration viewer, which is code.
+
+   Keyed on the window ([data-shortcut-modal='settings'] [data-slot='settings.section']), DSH's data attributes
+   ([data-agent-preset-id], [data-plugin-scope], [data-plugin-module], [data-open], [data-expanded], [data-tone]), roles
+   and ARIA states and, where DSH offers nothing else, the names inside its hashed CSS-module classes, matched as
+   [class*='_name'] (listed in the README; `check:compat` opens the pages and fails when one it relies on is gone). */
+
+[data-shortcut-modal='settings'] {
+  /* A dense button inside a row, and a row's inline inset. */
+  --settings-dense: var(--vesta-h-28, 28px);
+  --settings-row-x: var(--vesta-space-16);
+  /* The theme's check mark (the glyph of the access and model sheets). */
+  --settings-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z'/%3E%3C/svg%3E");
+}
+
+/* ── The page: a column, its name and its one-line purpose ─────────────────────────────────────────────────────── */
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] > :has(> [class*='_intro']),
+[data-shortcut-modal='settings'] [data-slot='settings.section'] > section:has(> [class*='_balanceCard']) {
+  max-width: none;
+  padding: 0 0 var(--vesta-space-8) !important;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* The name: headline, its first line level with the section list's first row; the purpose in body under it. Both start
+   on the rows' text edge, as a group's caption does. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] > :has(> [class*='_intro']) > h2 {
+  margin: 0;
+  padding: var(--vesta-space-12) var(--settings-row-x) 0;
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-headline);
+  font-weight: var(--vesta-fw-headline);
+  line-height: var(--vesta-lh-headline);
+  letter-spacing: var(--vesta-tr-headline);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] > * > [class*='_intro'] {
+  margin: 0 0 var(--vesta-space-16);
+  padding: 0 var(--settings-row-x);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-callout);
+  line-height: var(--vesta-lh-callout);
+  text-wrap: pretty;
+}
+
+/* A page's own notices (read only, saved, an error), between its purpose and its list. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] > * > :is([class*='_notice'], [class*='_savedNotice'], [class*='_error']) {
+  margin: 0 0 var(--vesta-space-16);
+  padding: 0 var(--settings-row-x);
+}
+
+/* ── Grouped lists ─────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* One card, the rows inside it. Not clipped (a focus ring reaches past a row); its first and last rows round their own
+   corners instead. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] :is(ul[class*='_rows'], ul[class*='_cards']),
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_addCard'],
+[data-shortcut-modal='settings'] [data-slot='settings.section'] section > :is([class*='_balanceCard'], div[class*='_card']:has([class*='_identity'])) {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--vesta-radius-lg);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-surface);
+  box-shadow: var(--settings-finish);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] :is(ul[class*='_rows'], ul[class*='_cards']) > li {
+  position: relative;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  corner-shape: var(--dsw-corner-shape, round);
+  background-color: transparent;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] :is(ul[class*='_rows'], ul[class*='_cards']) > li:first-child {
+  border-start-start-radius: var(--vesta-radius-lg);
+  border-start-end-radius: var(--vesta-radius-lg);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] :is(ul[class*='_rows'], ul[class*='_cards']) > li:last-child {
+  border-end-start-radius: var(--vesta-radius-lg);
+  border-end-end-radius: var(--vesta-radius-lg);
+}
+
+/* The separator, a hairline from the text edge to the card's right, as General's. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] :is(ul[class*='_rows'], ul[class*='_cards']) > li + li {
+  background-image: linear-gradient(var(--vesta-separator), var(--vesta-separator));
+  background-repeat: no-repeat;
+  background-position: right top;
+  background-size: calc(100% - var(--settings-row-x)) var(--settings-hairline);
+}
+
+/* A group's caption above its card: an overline on the text edge (Agent presets' Built-in and Custom, and Built-in
+   plugins' two groups, whose caption also folds the list). */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] :is(h3[class*='_groupHead'], button[class*='_groupToggle'] > [class*='_groupTitle']) {
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-overline);
+  font-weight: var(--vesta-fw-overline);
+  line-height: var(--vesta-lh-overline);
+  letter-spacing: var(--vesta-tr-overline);
+  text-transform: uppercase;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] h3[class*='_groupHead'] {
+  padding-inline: var(--settings-row-x);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] section > section[class*='_group'] {
+  gap: var(--vesta-space-8);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] section > section[class*='_group'] + section[class*='_group'] {
+  margin-top: var(--vesta-space-24);
+}
+
+/* ── Badges: the meta pill ─────────────────────────────────────────────────────────────────────────────────────── */
+
+/* 20 tall, caption type at 500, the fill and the second ink, fully round: the environment badge's pill. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] :is(span[class*='_tag_'], span[class*='_rowTag'], span[class*='_brokenBadge']) {
+  box-sizing: border-box;
+  flex: none;
+  height: var(--vesta-space-20);
+  padding: var(--vesta-space-2) var(--vesta-space-8);
+  border: 0;
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  background: var(--vesta-fill);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  font-weight: var(--vesta-fw-medium);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] :is(span[class*='_tag_'][data-tone='danger'], span[class*='_brokenBadge']) {
+  background: var(--vesta-error-soft);
+  color: var(--vesta-error);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] span[class*='_tag_'][data-tone='warning'] {
+  background: var(--vesta-warn-soft);
+  color: var(--vesta-warn);
+}
+
+/* ── Buttons: the kit's ────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* Every text button of these pages and their dialogs: the control corner, subhead type, the kit's five states. */
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:is([class*='_fetchDialog'], [class*='_deleteDialog']), [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is(button[class*='_primaryButton'], button[class*='_secondaryButton'], button[class*='_dangerButton'], button[class*='_linkButton'], button[class*='_addModelButton'], a[class*='_linkButton'], button[class*='_button_']),
+[data-shortcut-modal='settings'] [data-slot='settings.section'] :is([data-agent-preset-id] button[class*='_iconButton'], [class*='_failure'] > button),
+[role='dialog']:not([data-shortcut-modal]):is(:has(> * [class*='_viewerCode']), :has(> [class*='_actions'] > [class*='_primaryButton'])) button[class*='_button_'] {
+  --settings-button-bg: transparent;
+  box-sizing: border-box;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--vesta-space-8);
+  min-width: 0;
+  height: var(--settings-control, var(--vesta-h-32, 32px));
+  min-height: 0;
+  padding: 0 var(--vesta-space-16);
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--settings-button-bg);
+  box-shadow: none;
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  line-height: var(--vesta-lh-subhead);
+  letter-spacing: var(--vesta-tr-subhead);
+  white-space: nowrap;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), transform var(--vesta-dur-fast) var(--vesta-ease-standard), opacity var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+/* Secondary: the fill and the finish. */
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:is([class*='_fetchDialog'], [class*='_deleteDialog']), [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is(button[class*='_secondaryButton'], button[class*='_dangerButton'], button[class*='_addModelButton'], a[class*='_linkButton'], button[class*='_outline_'], button[class*='_helpButton'][class*='_button_']),
+[data-shortcut-modal='settings'] [data-slot='settings.section'] :is([data-agent-preset-id] button[class*='_iconButton'], [class*='_failure'] > button),
+[role='dialog']:not([data-shortcut-modal]):is(:has(> * [class*='_viewerCode']), :has(> [class*='_actions'] > [class*='_primaryButton'])) button[class*='_outline_'] {
+  --settings-button-bg: var(--vesta-fill);
+  box-shadow: var(--vesta-finish);
+}
+
+/* Primary: the accent, its ink, the finish. */
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is(button[class*='_primaryButton'], button[class*='_primary_'], a[class*='_linkButton'][class*='_primary']),
+[role='dialog']:not([data-shortcut-modal]):has(> [class*='_actions'] > [class*='_primaryButton']) button[class*='_primaryButton'] {
+  --settings-button-bg: var(--vesta-accent);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-on-accent);
+}
+
+/* Delete, and the confirmation's Delete: the error ink on the fill. */
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog'][class*='_deleteDialog']) :is(button[class*='_dangerButton'], button[class*='_deleteConfirm']) {
+  color: var(--vesta-error);
+}
+
+/* Dense (28, the small corner): inside a row, a preset's help, a list's own small actions. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] :is([class*='_rowActions'] > button, [data-agent-preset-id] [class*='_cardFoot'] button, button[class*='_linkButton'], button[class*='_addModelButton']) {
+  height: var(--settings-dense);
+  padding: 0 var(--vesta-space-12);
+  border-radius: var(--vesta-radius-sm);
+}
+
+/* A quiet text action (Reset, Fetch models): the second ink, no fill at rest. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_modelListHead'] > button[class*='_linkButton'] {
+  padding: 0 var(--vesta-space-8);
+  color: var(--vesta-label-2);
+}
+
+@media (hover: hover) {
+  :is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:is([class*='_fetchDialog'], [class*='_deleteDialog']), [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is(button[class*='_secondaryButton'], button[class*='_dangerButton'], button[class*='_linkButton'], button[class*='_addModelButton'], a[class*='_linkButton'], button[class*='_button_']):hover:not(:disabled),
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] :is([data-agent-preset-id] button[class*='_iconButton'], [class*='_failure'] > button):hover:not(:disabled),
+  [role='dialog']:not([data-shortcut-modal]):is(:has(> * [class*='_viewerCode']), :has(> [class*='_actions'] > [class*='_primaryButton'])) button[class*='_outline_']:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--settings-button-bg));
+  }
+
+  :is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is(button[class*='_primaryButton'], button[class*='_primary_'], a[class*='_linkButton'][class*='_primary']):hover:not(:disabled),
+  [role='dialog']:not([data-shortcut-modal]):has(> [class*='_actions'] > [class*='_primaryButton']) button[class*='_primaryButton']:hover:not(:disabled) {
+    background: var(--vesta-accent-hover);
+  }
+}
+
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:is([class*='_fetchDialog'], [class*='_deleteDialog']), [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is(button[class*='_primaryButton'], button[class*='_secondaryButton'], button[class*='_dangerButton'], button[class*='_linkButton'], button[class*='_addModelButton'], a[class*='_linkButton'], button[class*='_button_']):active:not(:disabled),
+[data-shortcut-modal='settings'] [data-slot='settings.section'] :is([data-agent-preset-id] button[class*='_iconButton'], [class*='_failure'] > button):active:not(:disabled),
+[role='dialog']:not([data-shortcut-modal]):is(:has(> * [class*='_viewerCode']), :has(> [class*='_actions'] > [class*='_primaryButton'])) button[class*='_button_']:active:not(:disabled) {
+  background: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--settings-button-bg));
+  transform: scale(var(--vesta-press-scale));
+  transition-duration: var(--vesta-dur-press);
+}
+
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:is([class*='_fetchDialog'], [class*='_deleteDialog']), [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) button:disabled:not([class*='_cardMain']) {
+  opacity: var(--vesta-disabled-opacity);
+  cursor: default;
+}
+
+/* One ring for every control here, in place of DSH's shadow ring. */
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:is([class*='_fetchDialog'], [class*='_deleteDialog']), [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is(button, a, summary):focus-visible {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: var(--vesta-focus-offset);
+}
+
+/* ── Models: the provider list ─────────────────────────────────────────────────────────────────────────────────── */
+
+/* A provider: 8 + the name (20) and its key state (16) + 8, 52 in all, its buttons at the end. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] ul[class*='_rows'] > li {
+  gap: 0;
+  padding: 0 var(--settings-row-x);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_rowHead'] {
+  box-sizing: border-box;
+  gap: var(--vesta-space-12);
+  min-height: var(--settings-row);
+  padding: var(--vesta-space-8) 0;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_rowIdentity'] {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 var(--vesta-space-8);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] :is([class*='_rowName'], [class*='_editorTitle']) {
+  min-width: 0;
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-chrome);
+  font-weight: var(--vesta-fw-regular);
+  line-height: var(--vesta-lh-chrome);
+  overflow-wrap: anywhere;
+}
+
+/* The key's state on its own line under the name, as a row's description: the dot and, beside it, the words DSH gives
+   it only as a label and a hover (both are the same text). */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_rowIdentity'] > :is([class*='_credentialDot'][role='img'], [class*='_accountStatus']) {
+  display: flex;
+  flex: 0 0 100%;
+  align-items: center;
+  gap: var(--vesta-space-8);
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: transparent;
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_rowIdentity'] > [class*='_credentialDot'][role='img']::after {
+  content: attr(aria-label);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_rowIdentity'] > [class*='_credentialDot'][role='img']::before,
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_accountStatus'] > [class*='_credentialDot'] {
+  flex: none;
+  width: var(--vesta-space-8);
+  height: var(--vesta-space-8);
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  background: var(--vesta-done);
+  content: '';
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_rowIdentity'] > [class*='_credentialDotMissing'][role='img']::before {
+  background: var(--vesta-error);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_rowIdentity'] > [class*='_credentialDotMissing'][role='img'] {
+  color: var(--vesta-error);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_rowActions'] {
+  flex: none;
+  gap: var(--vesta-space-8);
+}
+
+/* "Add model provider", "Create with Creator mode": the next row of the list, as a card of its own under it (where a
+   provider or a preset will appear), its plus where the rows' text starts. Not a dashed outline. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_addBlock'] {
+  gap: var(--vesta-space-16);
+  margin-top: var(--vesta-space-16);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] :is(button[class*='_addButton'], button[class*='_creatorButton']) {
+  justify-content: flex-start;
+  gap: var(--vesta-space-8);
+  height: auto;
+  min-height: var(--vesta-target);
+  padding: var(--vesta-space-8) var(--settings-row-x);
+  border: 0;
+  border-radius: var(--vesta-radius-lg);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-surface);
+  box-shadow: var(--settings-finish);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+  text-align: start;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] :is(button[class*='_addButton'], button[class*='_creatorButton']) > svg {
+  flex: none;
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+  color: var(--vesta-label-2);
+}
+
+@media (hover: hover) {
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] :is(button[class*='_addButton'], button[class*='_creatorButton']):hover:not(:disabled) {
+    background: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--vesta-surface));
+  }
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] :is(button[class*='_addButton'], button[class*='_creatorButton']):active:not(:disabled) {
+  background: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--vesta-surface));
+}
+
+/* ── Models: the provider editor (a key, an endpoint, a model list) ────────────────────────────────────────────── */
+
+/* The editor opens inside its provider's row, on the same card: a hairline, then the fields. The first-run card and the
+   add card are the same form on a card of their own. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_editor']:has(> [class*='_editorActions']) {
+  gap: var(--vesta-space-16);
+  padding: var(--vesta-space-16) 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_rowCard'] > [class*='_editor']:has(> [class*='_editorActions']) {
+  border-top: var(--settings-hairline) solid var(--vesta-separator);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_addCard'] {
+  gap: var(--vesta-space-16);
+  padding: var(--vesta-space-16);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_addCard'] [class*='_editor']:has(> [class*='_editorActions']) {
+  padding: 0;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] :is([class*='_addModes'], [class*='_addPanel']:not([hidden])) {
+  gap: var(--vesta-space-8);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_addPanel']:not([hidden]) {
+  gap: var(--vesta-space-16);
+}
+
+/* The open row already names its provider: the form's own head keeps only the route id, where it differs. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_rowCard'] > [class*='_editor'] > [class*='_editorHeader']:not(:has(> [class*='_editorRoute'])),
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_rowCard'] > [class*='_editor'] > [class*='_editorHeader'] > [class*='_editorTitle'] {
+  display: none;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_editorHeader'] {
+  flex-wrap: wrap;
+  gap: 0 var(--vesta-space-8);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_editorTitle'] {
+  font-weight: var(--vesta-fw-semibold);
+}
+
+/* A field: its label (subhead, the second ink), the field, its hint (caption), 4 apart. */
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is(div:has(> [class*='_fieldLabel']), label[class*='_modelField'], [class*='_modelReasoning']) {
+  gap: var(--vesta-space-4);
+}
+
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is([class*='_fieldLabel'], [class*='_modelCatalogTitle'], [class*='_customizedSummary']) {
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  line-height: var(--vesta-lh-subhead);
+}
+
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is([class*='_fieldLabel'], [class*='_modelReasoningLabel']) {
+  gap: var(--vesta-space-4);
+  min-height: var(--vesta-space-20);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_modelFieldLabel'] {
+  color: var(--vesta-label-3);
+}
+
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is([class*='_modelFieldLabel'], [class*='_editorRoute'], [class*='_advancedHint'], [class*='_modelCatalogMeta'], [class*='_modelEmpty'], [class*='_notice'], [class*='_savedNotice'], p[class*='_error']),
+[role='dialog'][class*='_deleteDialog'] p[class*='_error'] {
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is([class*='_editorRoute'], [class*='_advancedHint'], [class*='_modelCatalogMeta'], [class*='_modelEmpty']) {
+  color: var(--vesta-label-3);
+}
+
+/* What is missing is said in the warning ink, what is wrong in the error ink, what is set in the quiet one (the green
+   of a saved key is the dot's alone). */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_notice'] {
+  color: var(--vesta-warn);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_savedNotice'] {
+  color: var(--vesta-label-3);
+}
+
+/* The page's "saved" line is news: the done ink. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] > * > [class*='_savedNotice'] {
+  color: var(--vesta-done);
+}
+
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) p[class*='_error'],
+[role='dialog'][class*='_deleteDialog'] p[class*='_error'] {
+  color: var(--vesta-error);
+}
+
+/* The theme's text field: the raised fill and the finish; focus is the accent hairline and a soft glow. 36 tall, 44 on
+   touch (a model's row: 32, 44 on touch). */
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog'][class*='_fetchDialog'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is(input, select)[class*='_input'] {
+  box-sizing: border-box;
+  height: var(--settings-field, var(--vesta-h-36, 36px));
+  padding: 0 var(--vesta-space-12);
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background-color: var(--vesta-raised);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-1);
+  font-family: inherit;
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+  text-overflow: ellipsis;
+  transition: box-shadow var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog'][class*='_fetchDialog'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is(input, select)[class*='_input']:is(:focus, :focus-visible) {
+  outline: none;
+  box-shadow: var(--vesta-field-focus);
+}
+
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) input[class*='_input'][aria-invalid='true'] {
+  box-shadow: inset 0 0 0 1px var(--vesta-error);
+}
+
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog'][class*='_fetchDialog'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) input[class*='_input']::placeholder {
+  color: var(--vesta-label-3);
+  opacity: 1;
+}
+
+/* A saved key's mask stands for a value, so it keeps the value's ink. */
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) [class*='_savedKeyInput'] input[class*='_input']::placeholder {
+  color: var(--vesta-label-1);
+}
+
+/* A menu is as wide as the fields it stands among; the arrow's cell stays clear. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] select[class*='_input'] {
+  max-width: none;
+  padding-inline-end: var(--vesta-space-32);
+}
+
+/* Show the key: an icon button inside the field's end. */
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) input[class*='_keyInputFilled'] {
+  padding-inline-end: var(--vesta-target);
+}
+
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) button[class*='_keyToggle'] {
+  inset: var(--vesta-space-4) var(--vesta-space-4) var(--vesta-space-4) auto;
+  width: var(--vesta-h-28, 28px);
+  border-radius: var(--vesta-radius-sm);
+  background-color: transparent;
+  color: var(--vesta-label-2);
+}
+
+/* "?" beside a label: a round 20px mark on the fill, its touch area a full target. */
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) button[class*='_helpButton']:not([class*='_button_']) {
+  position: relative;
+  width: var(--vesta-space-20);
+  height: var(--vesta-space-20);
+  border: 0;
+  background-color: var(--vesta-fill);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  font-weight: var(--vesta-fw-medium);
+  line-height: var(--vesta-lh-caption);
+  --vesta-qa-exempt: "a help mark in a label's line, the height of the line";
+}
+
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) button[class*='_helpButton']:not([class*='_button_'])::after {
+  position: absolute;
+  inset: calc(0px - var(--vesta-space-12));
+  content: '';
+}
+
+/* "Customized settings" and the retry policy's fold: a 28px text row with its chevron. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] details[class*='_customized'] {
+  padding-top: var(--vesta-space-8);
+  border-top: var(--settings-hairline) solid var(--vesta-separator);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] summary[class*='_customizedSummary'] {
+  box-sizing: border-box;
+  gap: var(--vesta-space-8);
+  min-height: var(--settings-dense);
+  margin-inline-start: calc(0px - var(--vesta-space-8));
+  padding: 0 var(--vesta-space-8);
+  border-radius: var(--vesta-radius-sm);
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+@media (hover: hover) {
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] summary[class*='_customizedSummary']:hover {
+    background: var(--vesta-hover);
+  }
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_customizedBody'] {
+  gap: var(--vesta-space-16);
+  padding-top: var(--vesta-space-8);
+}
+
+/* The model list: no box per model; its fields are the row. An opened model takes the card's edge, so its options
+   read as one thing. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_modelCatalog']:is(section) {
+  gap: var(--vesta-space-12);
+  padding-top: var(--vesta-space-16);
+  border-top: var(--settings-hairline) solid var(--vesta-separator);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_modelCatalogHeading'] {
+  gap: 0;
+  margin-inline-end: auto;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_modelListHead'] {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--vesta-space-4);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_modelEntry'] {
+  --settings-field: var(--vesta-h-32, 32px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_modelEntry']:has(> [data-expanded]) {
+  margin-inline: calc(0px - var(--vesta-space-8));
+  padding: var(--vesta-space-8);
+  box-shadow: var(--vesta-finish);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] :is([class*='_modelRow'], [class*='_modelReasoningRow']) {
+  gap: var(--vesta-space-8) var(--vesta-space-4);
+}
+
+/* The column names of the reasoning levels leave the delete button's cell, so each stands over its column. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_modelReasoningRow'][aria-hidden='true'] {
+  padding-inline-end: var(--settings-dense);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_modelAdvanced'] {
+  gap: var(--vesta-space-12) var(--vesta-space-8);
+  padding: 0;
+}
+
+/* The row's handle, options and delete: dense icon buttons (28, a 16 icon), no fill at rest. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_editor'] button[class*='_iconButton'] {
+  position: relative;
+  width: var(--settings-dense);
+  height: var(--settings-dense);
+  border-radius: var(--vesta-radius-sm);
+  background-color: transparent;
+  color: var(--vesta-label-2);
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_editor'] button[class*='_iconButton'] > svg {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+}
+
+@media (hover: hover) {
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_editor'] :is(button[class*='_iconButton'], button[class*='_keyToggle']):hover:not(:disabled) {
+    background-color: var(--vesta-hover);
+    color: var(--vesta-label-1);
+  }
+
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_editor'] button[class*='_iconButtonDanger']:hover:not(:disabled) {
+    color: var(--vesta-error);
+  }
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_editor'] :is(button[class*='_iconButton'], button[class*='_keyToggle']):active:not(:disabled) {
+  background-color: var(--vesta-pressed);
+}
+
+/* No models yet: the sentence on the fill, not in a dashed box. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_modelEmpty'] {
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+  color: var(--vesta-label-2);
+}
+
+/* DSH's checkbox (a model's inputs, the retry codes): chrome body, the accent, a row's height. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] label:has(> input[type='checkbox']) {
+  gap: var(--vesta-space-8);
+  min-height: var(--settings-dense);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] input[type='checkbox'],
+[role='dialog'][class*='_fetchDialog'] input[type='checkbox'] {
+  flex: none;
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+  margin: 0;
+  accent-color: var(--vesta-accent);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_retryBody'] {
+  gap: var(--vesta-space-12);
+  margin-top: var(--vesta-space-8);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_retryCodeChoices'] {
+  gap: 0 var(--vesta-space-16);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_retryCodeAdd'] > button {
+  height: var(--settings-field, var(--vesta-h-36, 36px));
+}
+
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) [class*='_editorActions'] {
+  gap: var(--vesta-space-8);
+}
+
+/* ── Segmented tabs (How to add, the preset guide's two pages): the theme's segmented control ──────────────────── */
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [role='tablist'],
+[role='dialog'][class*='_guideDialog'] [role='tablist'] {
+  --segmented-tabs-inset: var(--vesta-space-4);
+  max-width: 100%;
+  padding: var(--vesta-space-4);
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+  box-shadow: inset 0 0 0 var(--vesta-hairline) var(--vesta-edge);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [role='tablist'] > [role='tab'],
+[role='dialog'][class*='_guideDialog'] [role='tablist'] > [role='tab'] {
+  position: relative;
+  min-width: 0;
+  height: var(--vesta-h-28, 28px);
+  padding: 0 var(--vesta-space-12);
+  border: 0;
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: transparent;
+  box-shadow: none;
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  line-height: var(--vesta-lh-subhead);
+  transition: color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [role='tablist'] > [role='tab']:focus-visible,
+[role='dialog'][class*='_guideDialog'] [role='tablist'] > [role='tab']:focus-visible {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: calc(0px - var(--vesta-focus-width));
+  text-decoration: none;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [role='tablist'] > [role='tab'][aria-selected='true'],
+[role='dialog'][class*='_guideDialog'] [role='tablist'] > [role='tab'][aria-selected='true'] {
+  color: var(--vesta-label-1);
+  font-weight: var(--vesta-fw-semibold);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [role='tablist'] > span[aria-hidden='true'],
+[role='dialog'][class*='_guideDialog'] [role='tablist'] > span[aria-hidden='true'] {
+  border: 0;
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-selected, var(--vesta-raised));
+  box-shadow: var(--vesta-finish);
+  transition: transform var(--vesta-dur-base) var(--vesta-ease-standard);
+}
+
+/* ── Agent presets ─────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* A preset: its name, its badge and its id on the first line, what it is for under them, and its three actions. The
+   whole text part chooses it, so the wash covers the row. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] li[data-agent-preset-id] {
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+@media (hover: hover) {
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] li[data-agent-preset-id]:has(> button:enabled:not([aria-disabled='true']):hover) {
+    background-color: var(--vesta-hover);
+  }
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] li[data-agent-preset-id]:has(> button:enabled:not([aria-disabled='true']):active) {
+  background-color: var(--vesta-pressed);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] li[data-agent-preset-id] > button[class*='_cardMain'] {
+  gap: var(--vesta-space-4);
+  padding: var(--vesta-space-12) var(--settings-row-x) 0;
+  border-radius: inherit;
+  background-color: transparent;
+}
+
+/* The ring stays inside the card's edge, round the part that chooses. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] li > :is(button[class*='_cardMain'], button[class*='_cardContent']):focus-visible {
+  border-radius: var(--vesta-radius-lg);
+  outline-offset: calc(0px - var(--vesta-focus-width));
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] li[data-agent-preset-id] [class*='_cardHead'] {
+  align-items: flex-start;
+  gap: var(--vesta-space-8);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] li[data-agent-preset-id] [class*='_cardIdentity'] {
+  gap: var(--vesta-space-8);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] li [class*='_cardName'],
+[data-shortcut-modal='settings'] [data-slot='settings.section'] li [class*='_cardTitle'] {
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-chrome);
+  font-weight: var(--vesta-fw-regular);
+  line-height: var(--vesta-lh-chrome);
+}
+
+/* The id and the check stand on the name's line, whatever wraps under it. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] li[data-agent-preset-id] code[class*='_cardId'] {
+  line-height: var(--vesta-lh-chrome);
+}
+
+/* Chosen: a semibold name and the check mark at the row's end. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] li[data-agent-preset-id] > button[aria-pressed='true'] [class*='_cardName'] {
+  font-weight: var(--vesta-fw-semibold);
+  --vesta-qa-exempt: "selected: the name is semibold, as every selected state";
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] li[data-agent-preset-id] > button[aria-pressed='true'] [class*='_cardHead']::after {
+  flex: none;
+  width: var(--vesta-icon-16);
+  height: var(--vesta-lh-chrome);
+  background: var(--vesta-label-1);
+  -webkit-mask: var(--settings-check) center / contain no-repeat;
+  mask: var(--settings-check) center / contain no-repeat;
+  content: '';
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] li :is([class*='_cardDesc'], [class*='_cardId'], [class*='_cardIdentity']:is(code)) {
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+/* Ids are names here, not code: the text face. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] li :is(code[class*='_cardId'], code[class*='_entryValue']) {
+  font-family: inherit;
+}
+
+/* The whole purpose is on the page: DSH cuts it at four lines and keeps the rest for a hover. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] li[data-agent-preset-id] [class*='_cardDesc'] {
+  display: block;
+  margin-block: 0;
+  text-wrap: pretty;
+}
+
+/* What is wrong with a broken preset, in words under its purpose (DSH shows it on a hover of the badge). */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] li[data-agent-preset-id] [class*='_cardBrokenReason'] {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+  color: var(--vesta-error);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] li[data-agent-preset-id] [class*='_brokenTip'] {
+  display: none;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] li[data-agent-preset-id] > [class*='_cardFoot'] {
+  justify-content: flex-start;
+  gap: var(--vesta-space-8);
+  padding: var(--vesta-space-8) var(--settings-row-x) var(--vesta-space-12);
+  border-top: 0;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] li[data-agent-preset-id] [class*='_cardHelp'] {
+  gap: var(--vesta-space-8);
+  margin: 0;
+}
+
+/* View configuration: DSH draws an icon whose words show on a hover. The words are the button. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] li[data-agent-preset-id] button[class*='_iconButton'][data-tip] > svg {
+  display: none;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] li[data-agent-preset-id] button[class*='_iconButton'][data-tip]::after {
+  position: static;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  content: attr(data-tip);
+  opacity: 1;
+  transform: none;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] button[class*='_creatorButton'] {
+  margin-top: var(--vesta-space-8);
+}
+
+/* ── Built-in plugins ──────────────────────────────────────────────────────────────────────────────────────────── */
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_panel']:has(> [data-slot='settings.plugins.tab']) {
+  padding: 0;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] > [class*='_section'] {
+  gap: var(--vesta-space-16);
+  max-width: none;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] [class*='_catalog'] {
+  gap: var(--vesta-space-16);
+}
+
+/* Search: the chat list's field. */
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] label[class*='_search'] > svg {
+  left: var(--vesta-space-12);
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+  color: var(--vesta-label-3);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] label[class*='_search'] > input {
+  box-sizing: border-box;
+  height: var(--settings-row);
+  padding: 0 var(--vesta-space-12) 0 var(--vesta-h-36, 36px);
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-raised);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+  transition: box-shadow var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] label[class*='_search'] > input::placeholder {
+  color: var(--vesta-label-3);
+  opacity: 1;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] label[class*='_search'] > input:is(:focus, :focus-visible) {
+  outline: none;
+  box-shadow: var(--vesta-field-focus);
+}
+
+/* A group: its caption (which folds it), what it is, then one card of rows. */
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] section[data-plugin-scope] {
+  gap: var(--vesta-space-8);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] section[data-plugin-scope] + section[data-plugin-scope] {
+  margin-top: var(--vesta-space-8);
+  padding-top: 0;
+  border-top: 0;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] [class*='_groupTitleRow'] {
+  min-height: var(--settings-control);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] button[class*='_groupToggle'] {
+  flex-direction: row-reverse;
+  gap: var(--vesta-space-4);
+  height: var(--settings-control);
+  padding: 0 var(--vesta-space-8) 0 var(--settings-row-x);
+  border-radius: var(--vesta-radius-sm);
+  background-color: transparent;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] p[class*='_groupSub'] {
+  margin: calc(0px - var(--vesta-space-12)) 0 0;
+  padding: 0 var(--settings-row-x);
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+/* The preset whose plugins are listed: General's value menu, the value and its chevron as text. */
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] button[class*='_switcher'] {
+  gap: var(--vesta-space-4);
+  height: var(--settings-control);
+  padding: 0 var(--vesta-space-4) 0 var(--vesta-space-8);
+  margin-inline-end: var(--vesta-space-12);
+  border-radius: var(--vesta-radius-sm);
+  background-color: transparent;
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-callout);
+  line-height: var(--vesta-lh-callout);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] button[class*='_switcher'] > svg {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+  color: inherit;
+}
+
+@media (hover: hover) {
+  [data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] :is(button[class*='_switcher'], button[class*='_groupToggle']):hover {
+    background-color: var(--vesta-hover);
+    color: var(--vesta-label-1);
+  }
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] :is(button[class*='_switcher'], button[class*='_groupToggle']):active,
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] button[class*='_switcher'][aria-expanded='true'] {
+  background-color: var(--vesta-pressed);
+  color: var(--vesta-label-1);
+}
+
+/* A plugin: its name, what it does, its id where the name does not say it; the details open under it. */
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] li[data-plugin-module] {
+  align-self: stretch;
+  overflow: visible;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] li[data-plugin-module] > button[class*='_cardContent'] {
+  gap: 0;
+  min-height: var(--settings-row);
+  padding: var(--vesta-space-8) var(--settings-row-x);
+  border-radius: inherit;
+  background-color: transparent;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+@media (hover: hover) {
+  [data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] li[data-plugin-module] > button[class*='_cardContent']:hover {
+    background-color: var(--vesta-hover);
+  }
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] li[data-plugin-module] > button[class*='_cardContent']:active {
+  background-color: var(--vesta-pressed);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] li[data-open='true'] > button[class*='_cardContent'] {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] li[data-open='true'] [class*='_cardTitle'] {
+  font-weight: var(--vesta-fw-semibold);
+  --vesta-qa-exempt: "open: the name is semibold, as every selected state";
+}
+
+/* The whole sentence, however long: nothing to open just to read it. */
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] li [class*='_cardDescription'] {
+  display: block;
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] li [class*='_cardMeta'] {
+  padding-top: 0;
+}
+
+/* Open, the details give the id in full. */
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] li[data-open='true'] [class*='_cardMeta'] {
+  display: none;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] li code[class*='_cardIdentity'] {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--vesta-label-3);
+  font-family: inherit;
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] li [class*='_cardTrailing'] > svg {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+  color: var(--vesta-label-3);
+}
+
+/* The open details: the facts as label and value lines on the row's text edge. */
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] li > [class*='_cardDetails'] {
+  padding: 0 var(--settings-row-x) var(--vesta-space-12);
+  border-top: 0;
+  background: transparent;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] li dl {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--vesta-space-4) var(--vesta-space-16);
+  margin: var(--vesta-space-4) 0 0;
+  padding: var(--vesta-space-12);
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] li :is(dt, dd, code[class*='_entryValue']) {
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] li dt {
+  color: var(--vesta-label-3);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] li dd {
+  color: var(--vesta-label-1);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] li dd code {
+  font-family: inherit;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] code[class*='_entryValue'] {
+  color: var(--vesta-label-3);
+}
+
+/* Failures, hints, an empty result and the loading placeholder. */
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] :is([class*='_status']:is(p), [class*='_hint'], [class*='_failure'], [class*='_brokenNote']) {
+  padding-inline: var(--settings-row-x);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] :is([class*='_status']:is(p), [class*='_hint']) {
+  color: var(--vesta-label-3);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] [class*='_failure'] p {
+  padding-inline: 0;
+  color: inherit;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] [class*='_brokenNote'] {
+  padding-block: var(--vesta-space-8);
+  border-radius: var(--vesta-radius-md);
+  background: var(--vesta-error-soft);
+  color: var(--vesta-error);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] button[class*='_jumpLink'] {
+  position: relative;
+  background-color: transparent;
+  color: var(--vesta-accent-text);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] div[class*='_cards'] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  border-radius: var(--vesta-radius-lg);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-surface);
+  box-shadow: var(--settings-finish);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] [class*='_skeletonCard'] {
+  padding: var(--vesta-space-12) var(--settings-row-x);
+  border: 0;
+  background: transparent;
+}
+
+/* More than one tab (another plugin added a page to this section): DSH's line of names, in the theme's type. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [role='tablist'][class*='_tabs'] {
+  align-self: flex-start;
+  align-items: stretch;
+  gap: var(--vesta-space-4);
+  margin: 0 0 var(--vesta-space-16);
+  border-bottom: 0;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [role='tablist'][class*='_tabs'] > [role='tab'][aria-selected='true'] {
+  background: var(--vesta-selected, var(--vesta-raised));
+  box-shadow: var(--vesta-finish);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [role='tablist'][class*='_tabs'] > [role='tab']::after {
+  display: none;
+}
+
+/* ── Account (shown while signed in to the model provider's account) ───────────────────────────────────────────── */
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] > section:has(> [class*='_balanceCard']) {
+  gap: var(--vesta-space-16) !important;
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] section > div[class*='_card']:has([class*='_identity']) {
+  flex-direction: row;
+  gap: var(--vesta-space-12);
+  padding: var(--vesta-space-8) var(--settings-row-x);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] > section:has(> [class*='_balanceCard']) > div[class*='_balanceCard'] {
+  padding: 0 var(--settings-row-x);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] section > [class*='_balanceCard'] > [class*='_row'] {
+  min-height: var(--vesta-target);
+  padding: var(--vesta-space-8) 0;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_divider'] {
+  margin-inline-end: calc(0px - var(--settings-row-x));
+  border-top: var(--settings-hairline) solid var(--vesta-separator);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] :is([class*='_identityCopy'] > [class*='_name'], [class*='_amount'], [class*='_accountInfo']) {
+  font-size: var(--vesta-fs-chrome);
+  font-weight: var(--vesta-fw-regular);
+  line-height: var(--vesta-lh-chrome);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_identityCopy'] > [class*='_status'] {
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_links'] {
+  gap: var(--vesta-space-8);
+}
+
+/* ── The dialogs these pages open ──────────────────────────────────────────────────────────────────────────────── */
+
+/* Remove a provider, fetch its models, a preset's configuration and guide, sign in and out. The title is the headline,
+   the sentence under it body in the second ink; Close the window's quiet icon button. */
+[role='dialog']:not([data-shortcut-modal]):is([class*='_fetchDialog'], [class*='_deleteDialog'], [class*='_guideDialog'], :has(> * [class*='_viewerCode']), :has(> [class*='_actions'] > [class*='_primaryButton'])) h2 {
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-headline);
+  font-weight: var(--vesta-fw-headline);
+  line-height: var(--vesta-lh-headline);
+  letter-spacing: var(--vesta-tr-headline);
+}
+
+[role='dialog']:not([data-shortcut-modal]):is([class*='_fetchDialog'], [class*='_deleteDialog'], [class*='_guideDialog'], :has(> [class*='_actions'] > [class*='_primaryButton'])) :is(p[class*='_description'], p[class*='_guideIntro']) {
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+  text-wrap: pretty;
+}
+
+[role='dialog']:not([data-shortcut-modal]):is([class*='_fetchDialog'], [class*='_deleteDialog'], [class*='_guideDialog'], :has(> * [class*='_viewerCode']), :has(> [class*='_actions'] > [class*='_primaryButton'])) h2 + button {
+  position: relative;
+  flex: none;
+  width: var(--vesta-h-32, 32px);
+  height: var(--vesta-h-32, 32px);
+  min-height: 0;
+  padding: 0;
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: transparent;
+  color: var(--vesta-label-2);
+}
+
+[role='dialog']:not([data-shortcut-modal]):is([class*='_fetchDialog'], [class*='_deleteDialog'], [class*='_guideDialog'], :has(> * [class*='_viewerCode']), :has(> [class*='_actions'] > [class*='_primaryButton'])) h2 + button svg {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+}
+
+@media (hover: hover) {
+  [role='dialog']:not([data-shortcut-modal]):is([class*='_fetchDialog'], [class*='_deleteDialog'], [class*='_guideDialog'], :has(> * [class*='_viewerCode']), :has(> [class*='_actions'] > [class*='_primaryButton'])) h2 + button:hover:not(:disabled) {
+    background: var(--vesta-hover);
+    color: var(--vesta-label-1);
+  }
+}
+
+/* The first-run key dialog (the same form on its own): the head's rhythm and the form's. */
+[role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput'])) :is(h2, p[class*='_description']) {
+  margin: 0;
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-headline);
+  font-weight: var(--vesta-fw-headline);
+  line-height: var(--vesta-lh-headline);
+  letter-spacing: var(--vesta-tr-headline);
+}
+
+[role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput'])) p[class*='_description'] {
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-chrome);
+  font-weight: var(--vesta-fw-regular);
+  line-height: var(--vesta-lh-chrome);
+  letter-spacing: 0;
+}
+
+[role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput'])) [class*='_body'] {
+  margin-top: var(--vesta-space-8);
+}
+
+[role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput'])) [class*='_addBlock'] {
+  gap: var(--vesta-space-16);
+}
+
+/* Fetched models: rows of one grouped list that scrolls. */
+[role='dialog'][class*='_fetchDialog'] [class*='_candidateToolbar'] {
+  gap: var(--vesta-space-8);
+  margin-bottom: var(--vesta-space-12);
+}
+
+[role='dialog'][class*='_fetchDialog'] ul[class*='_candidateList'] {
+  gap: 0;
+  border-radius: var(--vesta-radius-lg);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-raised);
+  box-shadow: var(--vesta-finish);
+}
+
+[role='dialog'][class*='_fetchDialog'] li[class*='_candidate'] {
+  border-radius: 0;
+}
+
+[role='dialog'][class*='_fetchDialog'] li[class*='_candidate'] + li {
+  border-top: var(--vesta-hairline) solid var(--vesta-separator);
+}
+
+[role='dialog'][class*='_fetchDialog'] label[class*='_candidateLabel'] {
+  box-sizing: border-box;
+  gap: var(--vesta-space-12);
+  min-height: var(--vesta-h-36, 36px);
+  padding: var(--vesta-space-8) var(--vesta-space-16);
+}
+
+@media (hover: hover) {
+  [role='dialog'][class*='_fetchDialog'] label[class*='_candidateLabel']:hover {
+    background: var(--vesta-hover);
+  }
+}
+
+[role='dialog'][class*='_fetchDialog'] :is([class*='_candidateId'], [class*='_candidateEmpty']) {
+  font-family: inherit;
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+}
+
+/* A preset's configuration: code, on the code block's ground and edge. */
+[role='dialog']:not([data-shortcut-modal]) pre[class*='_viewerCode'] {
+  padding: var(--vesta-space-16);
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-raised);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-callout);
+}
+
+/* The guide: its text in the reading measure of the theme, an example's prompt on the surface. */
+[role='dialog'][class*='_guideDialog'] [class*='_guideHeader'] {
+  padding: var(--vesta-space-20) var(--vesta-space-16) var(--vesta-space-16) var(--vesta-space-24);
+}
+
+[role='dialog'][class*='_guideDialog'] [class*='_guideIntro'] {
+  margin-top: var(--vesta-space-4);
+  padding-inline-end: var(--vesta-space-8);
+}
+
+[role='dialog'][class*='_guideDialog'] [class*='_guideTabs'] {
+  margin: 0 var(--vesta-space-24) var(--vesta-space-16);
+}
+
+[role='dialog'][class*='_guideDialog'] [class*='_guidePanel'] {
+  padding: 0 var(--vesta-space-24) var(--vesta-space-24);
+  font-size: var(--vesta-fs-chrome);
+}
+
+[role='dialog'][class*='_guideDialog'] [class*='_guidePanel'][data-guide-page] h3 {
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-chrome);
+  font-weight: var(--vesta-fw-semibold);
+  line-height: var(--vesta-lh-chrome);
+}
+
+[role='dialog'][class*='_guideDialog'] [class*='_guidePanel'][data-guide-page] :is(p, li) {
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-body);
+}
+
+[role='dialog'][class*='_guideDialog'] [class*='_guidePanel'][data-guide-page] blockquote {
+  padding: var(--vesta-space-12) var(--vesta-space-16);
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+  box-shadow: var(--vesta-finish);
+}
+
+[role='dialog'][class*='_guideDialog'] [class*='_guidePanel'][data-guide-page] blockquote p {
+  color: var(--vesta-label-1);
+}
+
+[role='dialog'][class*='_guideDialog'] span[class*='_tag_'] {
+  height: var(--vesta-space-20);
+  padding: 0 var(--vesta-space-8);
+  background: var(--vesta-fill);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+}
+
+/* ── Touch: 44px targets ───────────────────────────────────────────────────────────────────────────────────────── */
+
+@media (pointer: coarse) {
+  [data-shortcut-modal='settings'] [data-slot='settings.section'],
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_modelEntry'],
+  [role='dialog'][class*='_fetchDialog'],
+  [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput'])) {
+    --settings-field: var(--vesta-target);
+  }
+
+  [role='dialog']:not([data-shortcut-modal]):is([class*='_fetchDialog'], [class*='_deleteDialog'], :has(> * [class*='_viewerCode']), :has(> [class*='_actions'] > [class*='_primaryButton'])),
+  [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput'])) {
+    --settings-control: var(--vesta-target);
+  }
+
+  [role='dialog'][class*='_fetchDialog'] label[class*='_candidateLabel'] {
+    min-height: var(--vesta-target);
+  }
+
+  /* Drawn smaller than a finger: the same look, a 44px touch area. */
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] :is([class*='_rowActions'] > button, [class*='_cardHelp'] > button, button[class*='_linkButton'], button[class*='_addModelButton'], button[class*='_jumpLink'], [class*='_editor'] button[class*='_iconButton'])::before,
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] li[data-agent-preset-id] button[class*='_iconButton'][data-tip]::before,
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] [role='tablist'] > [role='tab']::before,
+  [role='dialog'][class*='_guideDialog'] [role='tablist'] > [role='tab']::before,
+  [role='dialog']:not([data-shortcut-modal]):is([class*='_fetchDialog'], [class*='_deleteDialog'], [class*='_guideDialog'], :has(> * [class*='_viewerCode']), :has(> [class*='_actions'] > [class*='_primaryButton'])) h2 + button::before {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--vesta-target));
+    height: var(--vesta-target);
+    content: '';
+    transform: translate(-50%, -50%);
+  }
+
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] :is(summary[class*='_customizedSummary'], label:has(> input[type='checkbox'])) {
+    min-height: var(--vesta-target);
+  }
+
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] [role='tablist'] > [role='tab'],
+  [role='dialog'][class*='_guideDialog'] [role='tablist'] > [role='tab'] {
+    height: var(--vesta-h-36, 36px);
+  }
+}
+
+/* ── Phone (DSH's breakpoint for this window) ──────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 767.98px) {
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] > :has(> [class*='_intro']) > h2 {
+    padding-top: var(--vesta-space-4);
+  }
+
+  /* A preset's badge goes under a name it does not fit beside, instead of cutting it. */
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] li[data-agent-preset-id] [class*='_cardIdentity'] {
+    flex-wrap: wrap;
+  }
+
+  /* Its three actions on one line. */
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] li[data-agent-preset-id] > [class*='_cardFoot'],
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] li[data-agent-preset-id] [class*='_cardHelp'] {
+    gap: var(--vesta-space-4);
+  }
+
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] li[data-agent-preset-id] [class*='_cardFoot'] button {
+    padding: 0 var(--vesta-space-8);
+  }
+
+  /* The two ways to add share the card's width; a name too long for its half takes two lines. */
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_addModes'] > [role='tablist'] {
+    display: grid;
+    box-sizing: border-box;
+    width: 100%;
+  }
+
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_addModes'] > [role='tablist'] > [role='tab'] {
+    height: var(--vesta-target);
+    padding: 0 var(--vesta-space-8);
+    white-space: normal;
+    text-wrap: balance;
+  }
+
+  /* The model list's name, then its actions on a line of their own, from the text edge. */
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_modelCatalogHeading'] {
+    flex: 0 0 100%;
+    margin-bottom: var(--vesta-space-4);
+  }
+
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_modelCatalogHeading'] + button[class*='_linkButton'] {
+    margin-inline-start: calc(0px - var(--vesta-space-8));
+  }
+
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_modelListHead'] {
+    justify-content: flex-start;
+  }
+
+  /* The preset menu beside the group's caption: one step down, and it gives way before it runs off the page. */
+  [data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] :is([class*='_headerEnd'], [class*='_headerEnd'] > span) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  [data-shortcut-modal='settings'] [data-slot='settings.plugins.tab'] button[class*='_switcher'] {
+    max-width: calc(100% - var(--vesta-space-12));
+    font-size: var(--vesta-fs-subhead);
+    line-height: var(--vesta-lh-subhead);
+  }
+
+  /* The confirmation's two buttons name the provider, so each takes the dialog's width. */
+  [role='dialog'][class*='_deleteDialog'] [class*='_footer'] {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  [role='dialog'][class*='_deleteDialog'] [class*='_footer'] > button {
+    height: auto;
+    min-height: var(--vesta-target);
+    padding-block: var(--vesta-space-4);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] :is(button, summary, input, select, li, [role='tablist'] > span),
+  [role='dialog']:is([class*='_fetchDialog'], [class*='_deleteDialog'], [class*='_guideDialog']) :is(button, input, [role='tablist'] > span) {
+    transition: none;
+  }
+
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] button:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] li[data-agent-preset-id] > button[aria-pressed='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] :is(ul[class*='_rows'], ul[class*='_cards']) > li + li { border-top: 1px solid CanvasText; }
+}

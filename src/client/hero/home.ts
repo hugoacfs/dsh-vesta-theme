@@ -1,8 +1,9 @@
 /**
  * The new-chat screen's cards. Pure: the hero's source feeds it DSH's lists and draws what it returns.
  *
- * Order: chats with a turn running, then background jobs still running, then scheduled tasks due next, then the latest
- * chats fill what is left. A chat shows once, in its first kind.
+ * The **Now** strip holds only what is in motion: chats with a turn running, then background jobs still running, then
+ * the scheduled tasks due next; three at most, a chat once. The chat list already shows every chat, so the latest
+ * chats are offered only as a few **Continue** cards, and never one without a title.
  */
 
 /** A chat as the cards read it. */
@@ -44,45 +45,63 @@ export type HomeCard =
   | { kind: 'task'; key: string; chatId?: string | undefined; title: string; at: number; repeat: string }
   | { kind: 'recent'; key: string; chatId: string; title: string; folder?: string | undefined; at: number }
 
-/** How many of each kind at most, and in all. */
-export const HOME_LIMITS = { running: 3, job: 2, task: 2, total: 6 } as const
+/** How many cards the Now strip holds, and how many Continue cards stand in for it. */
+export const HOME_LIMITS = { now: 3, recent: 4 } as const
+
+/** What the builders read. */
+export interface HomeInput {
+  /** The chats in scope (any order). */
+  chats: readonly HomeChat[]
+  /** Running background jobs of those chats. */
+  jobs: readonly HomeJob[]
+  /** Active scheduled tasks in scope. */
+  tasks: readonly HomeTask[]
+  /** The time, epoch milliseconds. */
+  now: number
+  /** The title of a running chat not titled yet (a chat that only rests is never shown without a title). */
+  untitled: string
+}
+
+const titled = (chat: HomeChat): boolean => chat.title.trim() !== ''
 
 /**
- * Build the cards.
- * @param input - the chats in scope (any order), their running jobs, the tasks in scope, and the time now.
- * @param input.chats - the chats in scope.
- * @param input.jobs - running background jobs of those chats.
- * @param input.tasks - active scheduled tasks in scope.
- * @param input.now - the time, epoch milliseconds.
- * @param input.untitled - the title shown for a chat never titled.
- * @returns the cards, in display order.
+ * The Now strip: what is in motion.
+ * @param input - the chats, jobs and tasks in scope, and the time now.
+ * @returns up to three cards, in display order; empty when nothing is in motion.
  */
-export function homeCards(input: { chats: readonly HomeChat[]; jobs: readonly HomeJob[]; tasks: readonly HomeTask[]; now: number; untitled: string }): HomeCard[] {
+export function homeNow(input: HomeInput): HomeCard[] {
   const byRecent = [...input.chats].sort((a, b) => b.updatedAt - a.updatedAt)
-  const name = (chat: HomeChat): string => chat.title.trim() === '' ? input.untitled : chat.title
+  const name = (chat: HomeChat): string => titled(chat) ? chat.title : input.untitled
   const cards: HomeCard[] = []
   const shown = new Set<string>()
 
-  for (const chat of byRecent.filter(c => c.running).slice(0, HOME_LIMITS.running)) {
+  for (const chat of byRecent.filter(c => c.running)) {
     cards.push({ kind: 'running', key: `run:${chat.id}`, chatId: chat.id, title: name(chat), folder: chat.folder, at: chat.updatedAt })
     shown.add(chat.id)
   }
   const chatsById = new Map(input.chats.map(chat => [chat.id, chat]))
-  for (const job of [...input.jobs].sort((a, b) => b.startedAt - a.startedAt).slice(0, HOME_LIMITS.job)) {
+  for (const job of [...input.jobs].sort((a, b) => b.startedAt - a.startedAt)) {
     const owner = chatsById.get(job.chatId)
-    if (owner === undefined) continue
+    // A running chat already has its card: its job is part of that work.
+    if (owner === undefined || shown.has(job.chatId)) continue
     cards.push({ kind: 'job', key: `job:${job.id}`, chatId: job.chatId, title: job.label, chatTitle: name(owner), at: job.startedAt })
     shown.add(job.chatId)
   }
-  for (const task of input.tasks.filter(t => t.at >= input.now).sort((a, b) => a.at - b.at).slice(0, HOME_LIMITS.task)) {
+  for (const task of input.tasks.filter(t => t.at >= input.now).sort((a, b) => a.at - b.at)) {
     cards.push({ kind: 'task', key: `task:${task.id}`, chatId: task.chatId, title: task.title, at: task.at, repeat: task.repeat })
   }
-  for (const chat of byRecent) {
-    if (cards.length >= HOME_LIMITS.total) break
-    if (shown.has(chat.id)) continue
-    cards.push({ kind: 'recent', key: `chat:${chat.id}`, chatId: chat.id, title: name(chat), folder: chat.folder, at: chat.updatedAt })
-  }
-  return cards.slice(0, HOME_LIMITS.total)
+  return cards.slice(0, HOME_LIMITS.now)
+}
+
+/**
+ * The Continue cards: the latest titled chats.
+ * @param input - the chats in scope.
+ * @param input.chats - the chats in scope (any order).
+ * @returns up to three cards, latest first.
+ */
+export function homeContinue(input: { chats: readonly HomeChat[] }): HomeCard[] {
+  return [...input.chats].filter(titled).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, HOME_LIMITS.recent)
+    .map(chat => ({ kind: 'recent', key: `chat:${chat.id}`, chatId: chat.id, title: chat.title, folder: chat.folder, at: chat.updatedAt }))
 }
 
 /**

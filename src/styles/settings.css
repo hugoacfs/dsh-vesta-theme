@@ -1,8 +1,49 @@
-/* Settings as iOS grouped lists: DSH's Settings dialog takes the grouped background and each section's
-   rows sit in one rounded card, separated by hairlines. Keyed on DSH's settings slots (data-slot), not class names. */
+/* Settings as iOS inset grouped lists. DSH's Settings dialog takes the grouped
+   background; the General page's rows become cells of rounded groups, with separators inset from the left edge,
+   descriptions in the quiet caption style and values on the right. The theme's own rows open and close the
+   captioned cards ([data-vesta-group]). Keyed on DSH's markup: the dialog ([data-shortcut-modal='settings']), its
+   <nav>, the bar cell and the scroller after it, and the settings slots ([data-slot]).
+
+   Class names only where DSH offers nothing else: the title, description and nested-row parts of a General row. DSH
+   ships two hashed-class formats side by side ("hash_name" and "_name_hash_n"), and either can sit among other
+   classes, so each such selector matches the name at the end of the attribute, before a space and before the hash:
+   [class$='_row'], [class*='_row '], [class*='_row_']. `check:compat` fails when one of them matches nothing.
+
+   Three text levels, no two alike: the page title (the display step in the rounded face, as the chat list's
+   "Chats"), a group's caption above its card (an overline, as every section caption), and a row's label (body:
+   15/20, 17/24 on the phone, regular, label-1) over its description (caption, label-3). The section list selects as
+   the chat list's rows do: the one selection fill, the finish and a semibold name.
+
+   Every group and card has the surface finish (a hairline edge and a 1px top inner
+   highlight); rows are 36px with a mouse and 44px on touch; controls are 28, 32 or 36 with a mouse and 44 on touch;
+   every figure keeps one width per digit. */
 
 [data-shortcut-modal='settings'] {
+  /* The safe areas the full-screen phone sheet pads itself by (0 everywhere else). */
+  --vesta-inset-top: env(safe-area-inset-top, 0px);
+  --vesta-inset-right: env(safe-area-inset-right, 0px);
+  --vesta-inset-bottom: env(safe-area-inset-bottom, 0px);
+  --vesta-inset-left: env(safe-area-inset-left, 0px);
+  /* The finish: the hairline, its colour and the top highlight, and the three as one shadow for a card that is one
+     element. A group of General is several cells, so its finish is drawn per cell (below) from the first three. */
+  --settings-hairline: var(--vesta-hairline, 1px);
+  --settings-edge: var(--vesta-edge, var(--vesta-float-edge));
+  --settings-highlight: var(--vesta-highlight, transparent);
+  --settings-finish: var(--vesta-finish, inset 0 0 0 var(--settings-hairline) var(--settings-edge), inset 0 1px 0 var(--settings-highlight));
+  /* A row and a control: 36 and 32 with a mouse, a full target on touch (the touch block below). */
+  --settings-row: var(--vesta-h-36, 36px);
+  --settings-control: var(--vesta-h-32, 32px);
   background: var(--vesta-sidebar) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Firefox draws its own scrollbars: thin, in the theme's scrollbar grey on nothing (inherited by the dialog's
+   scrollers). Only Firefox: in Chromium these two properties would switch off the scrollbar DSH already styles. */
+@supports (-moz-appearance: none) {
+  [data-shortcut-modal='settings'] {
+    scrollbar-width: thin;
+    scrollbar-color: var(--dsw-alias-scrollbar-bg-l2, var(--vesta-label-4)) transparent;
+  }
 }
 
 /* Other plugins' setting buttons in the theme's control corner (the browser agent's bridge row draws pill buttons). */
@@ -11,29 +52,646 @@
   corner-shape: var(--dsw-corner-shape, round);
 }
 
-[data-shortcut-modal='settings'] [data-slot='settings.section'] > div {
+/* ── The dialog's bar: title, actions, close ───────────────────────────────────────────────────────────────────── */
+
+/* A large title, as the chat list's "Chats": the display step (34/40, 700, -0.022em) in the rounded face. Its cell
+   is 64px tall (16 + 40 + 8) and its left edge is the section list's icon column. */
+[data-shortcut-modal='settings'] > div:first-child {
+  padding: var(--vesta-space-16) var(--vesta-space-12) var(--vesta-space-8) var(--vesta-space-24) !important;
+  font-family: var(--vesta-font-rounded, var(--vesta-font-display));
+  font-size: var(--vesta-fs-display) !important;
+  font-weight: 700 !important;
+  line-height: var(--vesta-lh-display) !important;
+  letter-spacing: var(--vesta-tr-display, -0.022em);
+  color: var(--vesta-label-1);
+  text-wrap: balance;
+}
+
+/* The bar beside it: the same 64px (16 + a 32px control + 16), its controls centred on one line. */
+[data-shortcut-modal='settings'] > nav + div {
+  align-items: center !important;
+  padding: var(--vesta-space-16) var(--vesta-space-16) var(--vesta-space-16) var(--vesta-space-8) !important;
+}
+
+/* Close: a quiet icon button, the chrome size of every header (32px, the sm corner, a 16px icon). The bar cell
+   follows the <nav> in DSH's markup. Its font and padding are reset, so no browser's button defaults move the icon. */
+[data-shortcut-modal='settings'] > nav + div > button {
+  position: relative;
+  width: var(--vesta-h-32, 32px) !important;
+  height: var(--vesta-h-32, 32px) !important;
+  padding: 0 !important;
+  border-radius: var(--vesta-radius-sm) !important;
+  corner-shape: var(--dsw-corner-shape, round);
+  color: var(--vesta-label-2);
+  font: inherit;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+[data-shortcut-modal='settings'] > nav + div > button > svg {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+}
+
+[data-shortcut-modal='settings'] > nav + div > button:focus-visible {
+  outline: 2px solid var(--vesta-focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  [data-shortcut-modal='settings'] > nav + div > button:hover {
+    background: var(--vesta-hover) !important;
+    color: var(--vesta-label-1);
+  }
+}
+
+[data-shortcut-modal='settings'] > nav + div > button:active {
+  background: var(--vesta-pressed) !important;
+  color: var(--vesta-label-1);
+}
+
+/* "Open configuration file" and its like: the kit's small secondary button (28px, the sm corner, the grey fill, a
+   subhead label), not the only outlined button in the product. */
+[data-shortcut-modal='settings'] [data-slot='settings.action'] button {
+  height: var(--vesta-h-28, 28px) !important;
+  padding: 0 var(--vesta-space-12) !important;
+  border: 0 !important;
+  border-radius: var(--vesta-radius-sm) !important;
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill) !important;
+  box-shadow: none !important;
+  color: var(--vesta-label-1) !important;
+  font-size: var(--vesta-fs-subhead) !important;
+  font-weight: var(--vesta-fw-subhead, 500) !important;
+  line-height: var(--vesta-lh-subhead) !important;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), transform var(--vesta-dur-press, var(--vesta-dur-fast)) var(--vesta-ease-standard);
+}
+
+@media (hover: hover) {
+  [data-shortcut-modal='settings'] [data-slot='settings.action'] button:hover {
+    background: color-mix(in srgb, var(--vesta-fill), var(--vesta-label-1) 4%) !important;
+  }
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.action'] button:active {
+  background: color-mix(in srgb, var(--vesta-fill), var(--vesta-label-1) 8%) !important;
+  transform: scale(var(--vesta-press-scale, 0.98));
+}
+
+/* ── Section navigation: a quiet side list (desktop), a scrolling strip (phone). Selection is neutral. ────────── */
+
+[data-shortcut-modal='settings'] nav {
+  padding-top: var(--vesta-space-8) !important;
+}
+
+/* A row of the list: 36px (8 + 20 + 8), a 20px icon and its name 8px apart, as the sidebar's rows. */
+[data-shortcut-modal='settings'] nav button {
+  height: auto !important;
+  min-height: var(--settings-row) !important;
+  gap: var(--vesta-space-8) !important;
+  padding: var(--vesta-space-8) var(--vesta-space-12) !important;
+  border-radius: var(--vesta-radius-md) !important;
+  corner-shape: var(--dsw-corner-shape, round);
+  background: transparent !important;
+  color: var(--vesta-label-2) !important;
+  font-size: var(--vesta-fs-callout) !important;
+  line-height: var(--vesta-lh-callout) !important;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+[data-shortcut-modal='settings'] nav button > [aria-hidden='true'],
+[data-shortcut-modal='settings'] nav button > [aria-hidden='true'] svg {
+  width: var(--vesta-icon-20) !important;
+  height: var(--vesta-icon-20) !important;
+}
+
+/* Selected, exactly as the sidebar's open row (chats/ChatList.module.css): the one selection fill, the surface
+   finish and a semibold name. No ring of its own. */
+[data-shortcut-modal='settings'] nav button[aria-current] {
+  background: var(--vesta-selection) !important;
+  box-shadow: var(--settings-finish);
+  color: var(--vesta-label-1) !important;
+  font-weight: 600 !important;
+}
+
+[data-shortcut-modal='settings'] nav button[aria-current],
+[data-shortcut-modal='settings'] nav button[aria-current] > span:not([aria-hidden]) {
+  --vesta-qa-exempt: "selected: the name is semibold, as every selected state";
+}
+
+@media (hover: hover) {
+  [data-shortcut-modal='settings'] nav button:not([aria-current]):hover {
+    background: var(--vesta-hover) !important;
+    color: var(--vesta-label-1) !important;
+  }
+}
+
+[data-shortcut-modal='settings'] nav button:not([aria-current]):active {
+  background: var(--vesta-pressed) !important;
+  color: var(--vesta-label-1) !important;
+}
+
+[data-shortcut-modal='settings'] nav button:focus-visible,
+[data-shortcut-modal='settings'] [data-slot='settings.section'] :is(button, input, select, summary):focus-visible {
+  outline: 2px solid var(--vesta-focus);
+  outline-offset: 2px;
+}
+
+/* ── Pages other than General (Models, Built-in plugins, Agent presets): one card each ─────────────────────────── */
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] > * {
   box-sizing: border-box !important;
   max-width: 100%;
   gap: 0 !important;
-  padding: 0 16px !important;
-  border-radius: var(--vesta-radius-card);
+  padding: var(--vesta-space-16) !important;
+  border-radius: var(--vesta-radius-lg);
+  corner-shape: var(--dsw-corner-shape, round);
   background: var(--vesta-surface);
+  box-shadow: var(--settings-finish);
 }
 
 /* The last row of a card has no hairline under it. */
-[data-shortcut-modal='settings'] [data-slot='settings.section'] > div > :last-child > :last-child,
-[data-shortcut-modal='settings'] [data-slot='settings.section'] > div > :last-child:not([data-slot]) {
+[data-shortcut-modal='settings'] [data-slot='settings.section'] > * > :last-child > :last-child,
+[data-shortcut-modal='settings'] [data-slot='settings.section'] > * > :last-child:not([data-slot]) {
   border-bottom: 0 !important;
 }
 
-/* Row selectors (DSH draws them on the card colour): a grey control instead, so they read on the card. */
-[data-shortcut-modal='settings'] [data-slot='settings.section'] button:not([role='radio']):not([role='switch']) {
+/* Buttons DSH draws on the card colour: a grey control instead, so they read on the card. Not the value menus of
+   General's rows and not the theme's own choices, which follow. The exclusions weigh nothing (:where), so a page's own
+   sheet (settings-pages.css) can still draw its buttons. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] button:where(:not([role='radio'], [role='switch'], [data-vesta-choice])) {
   background-color: var(--vesta-control);
 }
 
-/* Section navigation as pills. */
-[data-shortcut-modal='settings'] [data-slot='settings.header'] button[aria-current='page'],
-[data-shortcut-modal='settings'] [data-slot='settings.header'] button[aria-selected='true'] {
-  background: var(--vesta-selected);
+/* A switch: 44 by 28, a 24px thumb. DSH's thumb travels 16px, which is exactly this track less the thumb and its
+   2px inset on each side (the one length here off the 4px grid: the inset is what DSH's travel leaves, and changing
+   the travel would mean overriding DSH's own transform). Font and line box are reset so no button default sizes it. */
+[data-shortcut-modal='settings'] [role='switch'] {
+  box-sizing: border-box;
+  flex: none;
+  width: var(--vesta-target) !important;
+  height: var(--vesta-h-28, 28px) !important;
+  border-radius: var(--vesta-radius-full) !important;
+  corner-shape: round;
+  font: inherit;
+  --vesta-qa-exempt: "the thumb's 2px inset is what DSH's fixed 16px travel leaves in a 44 by 28 track";
+}
+
+[data-shortcut-modal='settings'] [role='switch'] > span {
+  width: var(--vesta-space-24) !important;
+  height: var(--vesta-space-24) !important;
+  border-radius: var(--vesta-radius-full) !important;
+  corner-shape: round;
+}
+
+/* A switch that is on: the switch token (3:1 against the card and the thumb). */
+[data-shortcut-modal='settings'] [role='switch'][aria-checked='true'] {
+  background-color: var(--vesta-switch-on) !important;
+}
+
+/* A switch that is off: an edge, so the track reads on the card (its fill alone is about 1.2:1). */
+[data-shortcut-modal='settings'] [role='switch'][aria-checked='false'] {
+  box-shadow: inset 0 0 0 1px var(--vesta-switch-off);
+}
+
+/* ── General: inset grouped lists ──────────────────────────────────────────────────────────────────────────────── */
+
+/* The page is only a column; the rows carry the surface. (Its own rule: a browser without :has() keeps the one card.) */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] > :has(> [data-slot='settings.general.item']) {
+  padding: 0 0 var(--vesta-space-8) !important;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* A cell: 36px and up with a mouse (8 + a 20px line + 8), a full 44px target on touch; the separator is a hairline
+   inset from the left edge, drawn as a background so the row's own layout (DSH's flex row) is untouched. */
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > * {
+  position: relative;
+  box-sizing: border-box;
+  min-height: var(--settings-row);
+  padding: var(--vesta-space-8) var(--vesta-space-16) !important;
+  border-bottom: 0 !important;
+  background-color: var(--vesta-surface);
+  /* A cell that is only a line of text (the version): body. */
+  font-size: var(--vesta-fs-callout);
+  line-height: var(--vesta-lh-callout);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > * + * {
+  background-image: linear-gradient(var(--vesta-separator), var(--vesta-separator));
+  background-repeat: no-repeat;
+  background-position: right top;
+  background-size: calc(100% - var(--vesta-space-16)) var(--settings-hairline);
+}
+
+/* The finish of a group, drawn cell by cell: every cell carries the hairline down its two sides, a group's first
+   cell also along its top with the 1px highlight under it, its last cell along its bottom. A border on a layer over
+   the cell, so the line follows the group's corners at full weight and never moves the row. */
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > *::before {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border: 0 solid var(--settings-edge);
+  border-width: 0 var(--settings-hairline);
+  border-radius: inherit;
+  corner-shape: inherit;
+  content: '';
+  pointer-events: none;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :first-child::before,
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > [data-vesta-group~='start']::before,
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > [data-vesta-group~='end'] + *::before {
+  border-top-width: var(--settings-hairline);
+  box-shadow: inset 0 1px 0 var(--settings-highlight);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :last-child::before,
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > [data-vesta-group~='end']::before {
+  border-bottom-width: var(--settings-hairline);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :has(+ [data-vesta-group~='start'])::before {
+  border-bottom-width: var(--settings-hairline);
+}
+
+/* A row DSH nests one level down (Font size and its expander). */
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > * > :is([class$='_row'], [class*='_row '], [class*='_row_']) {
+  padding: 0 !important;
+  border-bottom: 0 !important;
+}
+
+/* The theme's rows are taller cells. */
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > [data-vesta-row] {
+  padding-block: var(--vesta-space-16) !important;
+}
+
+/* Groups: the first rows; then one card per row of the theme that carries [data-vesta-group~='start'] (Appearance,
+   Icons, Font, Your font and mark), each under its own caption and holding DSH's rows up to the next start (Font size
+   sits in the Font card); the rows after [data-vesta-group~='end']. */
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :first-child,
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > [data-vesta-group~='start'],
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > [data-vesta-group~='end'] + * {
+  border-top-left-radius: var(--vesta-radius-lg);
+  border-top-right-radius: var(--vesta-radius-lg);
+  background-image: none;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :last-child,
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > [data-vesta-group~='end'] {
+  border-bottom-right-radius: var(--vesta-radius-lg);
+  border-bottom-left-radius: var(--vesta-radius-lg);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :has(+ [data-vesta-group~='start']) {
+  border-bottom-right-radius: var(--vesta-radius-lg);
+  border-bottom-left-radius: var(--vesta-radius-lg);
+}
+
+/* 24px between groups (32px on the phone); a captioned group leaves room for its caption (overline, 8px above the card). */
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > [data-vesta-group~='end'] + * {
+  margin-top: var(--vesta-space-24);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > [data-vesta-group~='start']:not(:first-child) {
+  margin-top: calc(var(--vesta-space-24) + var(--vesta-lh-overline) + var(--vesta-space-8));
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > [data-vesta-group~='start']:first-child {
+  margin-top: calc(var(--vesta-lh-overline) + var(--vesta-space-8));
+}
+
+/* Row text: the label in body (15/20), the description in the quiet caption (12/16, 0.01em). */
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) :is([class$='itle'], [class*='itle '], [class*='itle_']) {
+  max-width: none;
   color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-callout);
+  font-weight: 400;
+  line-height: var(--vesta-lh-callout);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) :is([class$='_desc'], [class*='_desc '], [class*='_desc_'], [class$='escription'], [class*='escription '], [class*='escription_']) {
+  max-width: none;
+  margin: 0;
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  font-weight: 400;
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption, 0.01em);
+}
+
+/* A row's value menu: the value and its chevron on the right, as text (iOS), not a filled box. */
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) button[aria-haspopup='menu'] {
+  width: auto;
+  min-width: 0;
+  height: var(--settings-control);
+  gap: var(--vesta-space-4);
+  padding: 0 var(--vesta-space-4) 0 var(--vesta-space-8);
+  margin-right: calc(0px - var(--vesta-space-4));
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background-color: transparent !important;
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-callout);
+  line-height: var(--vesta-lh-callout);
+  white-space: nowrap;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) button[aria-haspopup='menu'] > svg {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+}
+
+@media (hover: hover) {
+  [data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) button[aria-haspopup='menu']:hover {
+    background-color: var(--vesta-hover) !important;
+    color: var(--vesta-label-1);
+  }
+}
+
+/* Pressed, and open: the one pressed wash. */
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) button[aria-haspopup='menu']:active,
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) button[aria-haspopup='menu'][aria-expanded='true'] {
+  background-color: var(--vesta-pressed) !important;
+  color: var(--vesta-label-1);
+}
+
+/* A row's own button (Edit shortcuts and its like): a 32px control, the sm corner, a subhead label. */
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) > button:not([role='switch']) {
+  height: var(--settings-control);
+  padding: 0 var(--vesta-space-12);
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  font-size: var(--vesta-fs-subhead);
+  font-weight: var(--vesta-fw-subhead, 500);
+  line-height: var(--vesta-lh-subhead);
+}
+
+/* The font-size stepper: one 32px control on the control fill, the figure in body, and its two arrows as the two
+   halves of the control's inner height (16 by 12 each, which is why they are not one of the control heights). The
+   unit beside it is body too. Font and padding are reset on the buttons, so no browser's defaults shift the arrows. */
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) :is([class$='_stepper'], [class*='_stepper '], [class*='_stepper_']) {
+  height: var(--vesta-h-32, 32px);
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background-color: var(--vesta-control);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) :is([class$='_stepper'], [class*='_stepper '], [class*='_stepper_']) > span:first-child,
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) :is([class$='_stepper'], [class*='_stepper '], [class*='_stepper_']) + span {
+  font-size: var(--vesta-fs-callout);
+  line-height: var(--vesta-lh-callout);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) span:has(> button:first-child:nth-last-child(2)) {
+  top: var(--vesta-space-4);
+  gap: 0;
+  height: var(--vesta-space-24);
+  /* Always there: DSH shows the arrows only under the pointer or with focus, and nothing here waits for a hover. */
+  opacity: 1;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) span > button:first-child:nth-last-child(2),
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) span > button:nth-child(2):last-child {
+  width: var(--vesta-space-16);
+  height: var(--vesta-space-12);
+  padding: 0;
+  border-radius: var(--vesta-radius-xs);
+  corner-shape: var(--dsw-corner-shape, round);
+  background-color: transparent !important;
+  color: var(--vesta-label-2);
+  font: inherit;
+  --vesta-qa-exempt: "the stepper's two arrows are the two halves of one 32px control (12px each)";
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) span > button:first-child:nth-last-child(2) > svg,
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) span > button:nth-child(2):last-child > svg {
+  width: var(--vesta-icon-12);
+  height: var(--vesta-icon-12);
+}
+
+@media (hover: hover) {
+  [data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) span > button:first-child:nth-last-child(2):hover,
+  [data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) span > button:nth-child(2):last-child:hover {
+    background-color: var(--vesta-hover) !important;
+    color: var(--vesta-label-1);
+  }
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) span > button:first-child:nth-last-child(2):active,
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) span > button:nth-child(2):last-child:active {
+  background-color: var(--vesta-pressed) !important;
+  color: var(--vesta-label-1);
+}
+
+/* A row's small icon button (More font settings): the dense 28px control, the sm corner, a 16px icon. */
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) button[aria-expanded]:not([aria-haspopup]) {
+  width: var(--vesta-h-28, 28px);
+  height: var(--vesta-h-28, 28px);
+  padding: 0;
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  font: inherit;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) button[aria-expanded]:not([aria-haspopup]) > svg {
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+}
+
+/* ── Touch: 44px cells and targets ─────────────────────────────────────────────────────────────────────────────── */
+
+@media (pointer: coarse) {
+  /* Rows, the section list's rows, value menus and a row's own button (Edit shortcuts and its like): a full target. */
+  [data-shortcut-modal='settings'] {
+    --settings-row: var(--vesta-target);
+    --settings-control: var(--vesta-target);
+  }
+
+  /* Controls drawn smaller than a finger keep their look and take a 44px touch area around their centre: Close, the
+     switches, a row's small icon buttons (More font settings). */
+  [data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) button[aria-expanded]:not([aria-haspopup]) {
+    position: relative;
+  }
+
+  [data-shortcut-modal='settings'] > nav + div > button::after,
+  [data-shortcut-modal='settings'] [role='switch']::after,
+  [data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) button[aria-expanded]:not([aria-haspopup])::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--vesta-target));
+    height: max(100%, var(--vesta-target));
+    content: '';
+    transform: translate(-50%, -50%);
+  }
+
+  /* The font-size stepper's two arrows (a pair of buttons alone in a span) share one target's height: each is a full
+     target wide and half of one tall, the upper reaching up and the lower down, so they never overlap. */
+  [data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) span > button:first-child:nth-last-child(2),
+  [data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) span > button:nth-child(2):last-child {
+    position: relative;
+  }
+
+  [data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) span > button:first-child:nth-last-child(2)::after,
+  [data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) span > button:nth-child(2):last-child::after {
+    position: absolute;
+    left: 50%;
+    width: var(--vesta-target);
+    height: calc(var(--vesta-target) / 2);
+    content: '';
+    transform: translateX(-50%);
+  }
+
+  [data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) span > button:first-child:nth-last-child(2)::after { bottom: 0; }
+  [data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) span > button:nth-child(2):last-child::after { top: 0; }
+}
+
+/* ── Phone (DSH's own breakpoint for this dialog) ──────────────────────────────────────────────────────────────── */
+
+@media (max-width: 767.98px) {
+  /* A full-screen sheet: it rises over the app and pads itself by the safe areas (the page runs edge to edge, so
+     without this the title sits under the status bar and the last row under the home indicator). The grouped
+     background fills the strips. */
+  [data-shortcut-modal='settings'] {
+    box-sizing: border-box !important;
+    padding: var(--vesta-inset-top) var(--vesta-inset-right) 0 var(--vesta-inset-left) !important;
+    animation: vesta-settings-rise var(--vesta-dur-slow) var(--vesta-ease-spring) backwards;
+  }
+
+  /* The scroller ends clear of the home indicator. */
+  [data-shortcut-modal='settings'] > nav + div + div {
+    padding-bottom: calc(var(--vesta-space-24) + var(--vesta-inset-bottom)) !important;
+    scroll-padding-bottom: var(--vesta-inset-bottom);
+    overscroll-behavior: contain;
+  }
+
+  /* The strip has its own padding. */
+  [data-shortcut-modal='settings'] nav {
+    padding-top: 0 !important;
+  }
+
+  /* The large title on the list's 16px edge. */
+  [data-shortcut-modal='settings'] > div:first-child {
+    padding: var(--vesta-space-16) 0 0 var(--vesta-space-16) !important;
+  }
+
+  /* Close: the sheet's round grey button, level with the title. */
+  [data-shortcut-modal='settings'] > nav + div > button {
+    border-radius: var(--vesta-radius-full) !important;
+    corner-shape: round;
+    background: var(--vesta-fill) !important;
+  }
+
+  /* Row labels at the list's body size (17/24), as the chat list's rows; and with them every value in a row: the
+     value menus, the stepper's figure and unit, a cell that is only a line of text. */
+  [data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) :is([class$='itle'], [class*='itle '], [class*='itle_']) {
+    font-size: var(--vesta-fs-body);
+    line-height: var(--vesta-lh-body);
+  }
+
+  [data-shortcut-modal='settings'] [data-slot='settings.general.item'] > *,
+  [data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) button[aria-haspopup='menu'],
+  [data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) :is([class$='_stepper'], [class*='_stepper '], [class*='_stepper_']) > span:first-child,
+  [data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) :is([class$='_stepper'], [class*='_stepper '], [class*='_stepper_']) + span {
+    font-size: var(--vesta-fs-body);
+    line-height: var(--vesta-lh-body);
+  }
+
+  /* "Open configuration file" stays on the phone: the same small button in the bar beside Close, on one line, its
+     touch area a full target. (Nothing Settings offers is hidden to look cleaner.) */
+  [data-shortcut-modal='settings'] [data-slot='settings.action'] button {
+    position: relative;
+    white-space: nowrap;
+  }
+
+  [data-shortcut-modal='settings'] [data-slot='settings.action'] button::after {
+    position: absolute;
+    inset: calc(0px - var(--vesta-space-8)) 0;
+    content: '';
+  }
+
+  [data-shortcut-modal='settings'] > nav + div {
+    gap: var(--vesta-space-8);
+    padding: var(--vesta-space-12) var(--vesta-space-16) 0 var(--vesta-space-8) !important;
+  }
+
+  /* The sections as a strip of pills that scrolls sideways: every name whole, the far edge fading out to show there
+     is more (the strip's end padding keeps the last pill clear of the fade). */
+  [data-shortcut-modal='settings'] nav > div {
+    gap: var(--vesta-space-8) !important;
+    padding: var(--vesta-space-12) var(--vesta-space-40) var(--vesta-space-12) var(--vesta-space-16) !important;
+    scroll-padding-inline: var(--vesta-space-16) var(--vesta-space-40);
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(to right, black calc(100% - var(--vesta-space-40)), transparent);
+    mask-image: linear-gradient(to right, black calc(100% - var(--vesta-space-40)), transparent);
+  }
+
+  /* A pill: 36px, a true capsule in every browser (corner-shape: round), its touch area 44px (below). */
+  [data-shortcut-modal='settings'] nav button {
+    position: relative;
+    flex: 0 0 auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: var(--vesta-h-36, 36px) !important;
+    padding: 0 var(--vesta-space-16) !important;
+    border-radius: var(--vesta-radius-full) !important;
+    corner-shape: round;
+    font-size: var(--vesta-fs-subhead) !important;
+    font-weight: var(--vesta-fw-subhead, 500);
+    line-height: var(--vesta-lh-subhead) !important;
+    scroll-snap-align: start;
+  }
+
+  /* The pill's touch area reaches 44px. */
+  [data-shortcut-modal='settings'] nav button::after {
+    position: absolute;
+    inset: calc(0px - var(--vesta-space-4)) 0;
+    content: '';
+  }
+
+  [data-shortcut-modal='settings'] nav button:not([aria-current]) {
+    box-shadow: inset 0 0 0 var(--settings-hairline) var(--settings-edge);
+  }
+
+  /* Names only: the icons make the strip longer and say nothing the names do not. */
+  [data-shortcut-modal='settings'] nav button > [aria-hidden='true'] {
+    display: none !important;
+  }
+
+  [data-shortcut-modal='settings'] [data-slot='settings.general.item'] > [data-vesta-group~='end'] + * {
+    margin-top: var(--vesta-space-32);
+  }
+
+  [data-shortcut-modal='settings'] [data-slot='settings.general.item'] > [data-vesta-group~='start']:not(:first-child) {
+    margin-top: calc(var(--vesta-space-32) + var(--vesta-lh-overline) + var(--vesta-space-8));
+  }
+
+  /* A value too long to sit beside its label may wrap instead of squeezing the label into three lines. */
+  [data-shortcut-modal='settings'] [data-slot='settings.general.item'] > :not([data-vesta-row]) > div:first-child {
+    padding-right: var(--vesta-space-8) !important;
+  }
+}
+
+@keyframes vesta-settings-rise {
+  from { transform: translateY(100%); }
+}
+
+@keyframes vesta-settings-fade {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-shortcut-modal='settings'] nav button,
+  [data-shortcut-modal='settings'] > nav + div > button { transition: none; }
+}
+
+@media (prefers-reduced-motion: reduce) and (max-width: 767.98px) {
+  [data-shortcut-modal='settings'] { animation: vesta-settings-fade var(--vesta-dur-base) var(--vesta-ease-standard) backwards; }
+}
+
+@media (forced-colors: active) {
+  [data-shortcut-modal='settings'] nav button[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
+  [data-shortcut-modal='settings'] [data-slot='settings.general.item'] > * + * { border-top: 1px solid CanvasText; }
 }

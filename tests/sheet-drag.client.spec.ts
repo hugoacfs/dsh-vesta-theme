@@ -43,6 +43,13 @@ describe('drag-down sheets', () => {
     expect(restyledSheetOf(document.getElementById('other'))).toBeUndefined()
   })
 
+  it("finds DSH's own menus only while the phone frame shows them as bottom sheets", () => {
+    document.body.innerHTML = `<div data-menu-material="translucent" id="menu"><div aria-hidden="true"></div><button role="menuitem" id="row"></button></div>`
+    expect(restyledSheetOf(document.getElementById('row'))).toBeUndefined()
+    document.body.insertAdjacentHTML('afterbegin', '<div data-vesta-phone=""></div>')
+    expect(restyledSheetOf(document.getElementById('row'))?.id).toBe('menu')
+  })
+
   it('closes past the same threshold as the theme sheet', () => {
     expect(dismisses(DISMISS_DRAG)).toBe(false)
     expect(dismisses(DISMISS_DRAG + 1)).toBe(true)

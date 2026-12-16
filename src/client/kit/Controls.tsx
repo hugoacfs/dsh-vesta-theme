@@ -4,7 +4,7 @@
  * step card uses.
  */
 import clsx from 'clsx'
-import type { ReactNode } from 'react'
+import { useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { Icon, type IconName, type IconWeight } from './Icon.tsx'
 import type { StateTone } from './Pill.tsx'
 import css from './Controls.module.css'
@@ -16,14 +16,16 @@ export interface SwitchProps {
   /** Accessible name. */
   label: string
   disabled?: boolean | undefined
+  className?: string | undefined
 }
 
 /**
- * Render an iOS switch.
+ * Render an iOS switch: 51 by 31 on touch, a size down with a mouse; the accent ink when on, and an edge of at least
+ * 3:1 around the off track (05 S2), so it reads on every surface in every palette.
  * @param props - switch props.
  * @returns a button with the switch role.
  */
-export function Switch({ checked, onChange, label, disabled = false }: SwitchProps) {
+export function Switch({ checked, onChange, label, disabled = false, className }: SwitchProps) {
   return (
     <button
       type="button"
@@ -31,7 +33,7 @@ export function Switch({ checked, onChange, label, disabled = false }: SwitchPro
       aria-checked={checked}
       aria-label={label}
       disabled={disabled}
-      className={clsx(css.switch, checked && css.on)}
+      className={clsx(css.switch, checked && css.on, className)}
       onClick={() => { onChange(!checked) }}
     >
       <span className={css.thumb} />
@@ -55,22 +57,44 @@ export interface SegmentedProps<T extends string> {
   onChange: (value: T) => void
   /** Accessible group name. */
   label: string
+  /** Disable every segment. */
+  disabled?: boolean | undefined
+  className?: string | undefined
 }
 
+/** Keys that move the choice in a radio group, and which way (APG radio group pattern). */
+const ARROWS: Readonly<Record<string, number>> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
+
 /**
- * Render an iOS segmented control.
+ * Render an iOS segmented control: a radio group with one Tab stop (the chosen segment) and arrow keys that move the
+ * choice (05 S7). The chosen segment is raised, bolder and edged, so it does not rely on colour alone.
  * @param props - segmented control props.
  * @returns a radio group.
  */
-export function Segmented<T extends string>({ segments, value, onChange, label }: SegmentedProps<T>) {
+export function Segmented<T extends string>({ segments, value, onChange, label, disabled = false, className }: SegmentedProps<T>) {
+  const group = useRef<HTMLDivElement>(null)
+  const chosen = segments.some(segment => segment.id === value) ? value : segments[0]?.id
+  const onKeyDown = (event: ReactKeyboardEvent): void => {
+    const step = ARROWS[event.key] ?? (event.key === 'Home' || event.key === 'End' ? 0 : undefined)
+    if (step === undefined || disabled || segments.length === 0) return
+    event.preventDefault()
+    const at = segments.findIndex(segment => segment.id === chosen)
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? segments.length - 1 : (at + step + segments.length) % segments.length
+    const target = segments[next]
+    if (target === undefined) return
+    if (target.id !== value) onChange(target.id)
+    group.current?.querySelectorAll<HTMLElement>('[role="radio"]')[next]?.focus()
+  }
   return (
-    <div className={css.segmented} role="radiogroup" aria-label={label}>
+    <div ref={group} className={clsx(css.segmented, className)} role="radiogroup" aria-label={label} aria-disabled={disabled || undefined} onKeyDown={onKeyDown}>
       {segments.map(segment => (
         <button
           key={segment.id}
           type="button"
           role="radio"
           aria-checked={segment.id === value}
+          tabIndex={segment.id === chosen ? 0 : -1}
+          disabled={disabled}
           title={segment.title}
           className={clsx(css.segment, segment.id === value && css.segmentOn)}
           onClick={() => { onChange(segment.id) }}
@@ -82,6 +106,11 @@ export function Segmented<T extends string>({ segments, value, onChange, label }
     </div>
   )
 }
+
+/** The segmented control under its full name; the same component as {@link Segmented}. */
+export const SegmentedControl = Segmented
+/** Props of {@link SegmentedControl}. */
+export type SegmentedControlProps<T extends string> = SegmentedProps<T>
 
 /** Stepper props. */
 export interface StepperProps {

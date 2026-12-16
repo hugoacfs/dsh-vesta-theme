@@ -35,3 +35,4 @@ describe('palette choice', () => {
     expect(asDarkPalette(undefined)).toBe('dark')
   })
 })
+

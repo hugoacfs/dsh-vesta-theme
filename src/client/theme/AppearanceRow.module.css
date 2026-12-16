@@ -1,40 +1,302 @@
-/* Vesta Appearance row: title, hint, and an iOS-style segmented control. */
+/* The theme's rows in Settings (Appearance, Icons, Font): a caption above the card, a radio group of preview tiles and
+   a quiet note, all on the Hearth scale. Each row opens a card of Settings' grouped list; styles/settings.css draws the cell itself
+   (surface, corners, the inset separator). Selection is neutral: a heavier ring and name, never the accent. */
 
 .group {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 16px 0;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+  gap: var(--vesta-space-12);
+  padding: var(--vesta-space-16) 0;
+  /* A control's edge: 3:1 against the card, one device pixel wide. */
+  --edge: var(--vesta-control-edge);
+  --line: var(--vesta-hairline, 1px);
 }
 
-.title {
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 22px;
-  color: var(--vesta-label-1);
-}
-
-.hint {
-  font-size: 13px;
-  line-height: 18px;
+/* A card's caption: above the card, on the grouped background. The overline step (small, semibold, spaced capitals),
+   as the chat list's section captions, so it reads as a heading and not as a row label (callout, regular, label-1) or
+   a description (subhead, regular, label-3). */
+.caption {
+  position: absolute;
+  bottom: calc(100% + var(--vesta-space-8));
+  left: var(--vesta-space-16);
   color: var(--vesta-label-3);
-  margin-bottom: 6px;
+  font-size: var(--vesta-fs-overline);
+  font-weight: 600;
+  line-height: var(--vesta-lh-overline);
+  letter-spacing: var(--vesta-tr-overline, 0.08em);
+  text-transform: uppercase;
 }
 
-/* The Icons row's sample strip: a few everyday icons in the chosen pack. */
+/* A choice inside a card (Liquid glass's tint): a row label. */
+.subTitle {
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-callout);
+  font-weight: 400;
+  line-height: var(--vesta-lh-callout);
+}
+
+/* A card's note: caption (12/16, 400, 0.01em), as a row's description. */
+.hint {
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  font-weight: var(--vesta-fw-caption, 400);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption, 0.01em);
+  text-wrap: pretty;
+}
+
+/* ── Preview tiles ───────────────────────────────────────────────────────────────────────────────────────────────
+   A tile is a picture of a choice with its name under it, 80px in all (56 + 8 + 16; 64 + 8 + 16 on touch): taller
+   than any control height because it is a picture, and well over a touch target. */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--vesta-space-12);
+}
+
+.tile {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--vesta-space-8);
+  padding: 0;
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: transparent !important;
+  color: var(--vesta-label-2);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  --vesta-qa-exempt: "a tile is a picture of a choice with its name under it (56 + 8 + 16), not a control height";
+}
+
+.preview {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  height: 56px;
+  place-items: center;
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  color: var(--vesta-label-1);
+  transition: box-shadow var(--vesta-dur-fast) var(--vesta-ease-standard), transform var(--vesta-dur-press, var(--vesta-dur-fast)) var(--vesta-ease-standard);
+}
+
+/* The tile's edge, over its picture (a palette miniature fills the tile). */
+.preview::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  corner-shape: inherit;
+  box-shadow: inset 0 0 0 var(--line) var(--edge);
+  content: '';
+  pointer-events: none;
+}
+
+/* The chosen tile: a heavier, brighter ring with a gap inside it, and a heavier name (two cues that are not colour). */
+.tile[aria-checked='true'] .preview { box-shadow: 0 0 0 2px var(--vesta-label-1); }
+.tile[aria-checked='true'] .preview::after { box-shadow: inset 0 0 0 2px var(--vesta-surface); }
+
+/* A tile's name: subhead (13/16, 500), semibold when chosen. */
+.tileName {
+  overflow: hidden;
+  font-size: var(--vesta-fs-subhead);
+  font-weight: var(--vesta-fw-subhead, 500);
+  line-height: var(--vesta-lh-subhead);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tile[aria-checked='true'] .tileName {
+  color: var(--vesta-label-1);
+  font-weight: 600;
+  --vesta-qa-exempt: "selected: the name is semibold, as every selected state";
+}
+
+.tile:active .preview { transform: scale(var(--vesta-press-scale, 0.98)); }
+
+.tile:focus-visible,
+.segment:focus-visible {
+  outline: 2px solid var(--vesta-focus);
+  outline-offset: var(--vesta-focus-offset, 2px);
+}
+
+@media (hover: hover) {
+  .tile:hover:not([aria-checked='true']) .tileName { color: var(--vesta-label-1); }
+}
+
+/* ── The palette miniature: the app in one palette (sidebar, a bubble, two lines, the composer) ───────────────────
+   A drawing, but on the grid all the same: 4 and 8px paddings and gaps, bars 4px thick, a bubble and a composer 8px
+   tall. */
+
+.mini {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  background: var(--mini-canvas);
+}
+
+/* System: the light miniature with the dark one over its lower-right half. */
+.miniHalf { clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+
+.miniSidebar {
+  display: flex;
+  width: 28%;
+  flex-direction: column;
+  gap: var(--vesta-space-4);
+  padding: var(--vesta-space-8) var(--vesta-space-4);
+  background: var(--mini-sidebar);
+  box-shadow: 1px 0 0 var(--mini-line);
+}
+
+.miniSidebar i {
+  height: var(--vesta-space-4);
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  background: var(--mini-ink-quiet);
+}
+
+.miniSidebar i:first-child { width: 60%; background: var(--vesta-accent); }
+.miniSidebar i:last-child { width: 75%; }
+
+.miniChat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--vesta-space-4);
+  padding: var(--vesta-space-8) var(--vesta-space-4) var(--vesta-space-4);
+}
+
+.miniBubble {
+  width: 46%;
+  height: var(--vesta-space-8);
+  align-self: flex-end;
+  border-radius: var(--vesta-radius-xs);
+  background: var(--mini-bubble);
+  box-shadow: 0 0 0 0.5px var(--mini-line);
+}
+
+.miniLine {
+  height: var(--vesta-space-4);
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  background: var(--mini-ink);
+  opacity: 0.55;
+}
+
+.miniLineShort { width: 62%; }
+
+.miniComposer {
+  display: flex;
+  height: var(--vesta-space-8);
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: auto;
+  padding: 0 var(--vesta-space-4);
+  border-radius: var(--vesta-radius-xs);
+  background: var(--mini-surface);
+  box-shadow: 0 0 0 0.5px var(--mini-line);
+}
+
+.miniComposer b {
+  width: var(--vesta-space-4);
+  height: var(--vesta-space-4);
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  background: var(--vesta-accent);
+}
+
+/* ── Font specimen and icon sample ─────────────────────────────────────────────────────────────────────────────── */
+
+/* "Aa": title-2 (22/28, 600, -0.012em). */
+.specimen {
+  font-size: var(--vesta-fs-title-2);
+  font-weight: var(--vesta-fw-title-2, 600);
+  line-height: var(--vesta-lh-title-2);
+  letter-spacing: var(--vesta-tr-title-2, -0.012em);
+}
+
 .iconSample {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 10px 2px 0;
-  color: var(--vesta-label-2);
+  align-items: center;
+  justify-content: center;
+  gap: var(--vesta-space-8);
+  font-size: var(--vesta-icon-20);
 }
 
 /* A choice that belongs to the one above it (Liquid glass's tint). */
 .subChoice {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding-top: 8px;
+  gap: var(--vesta-space-8);
+}
+
+/* ── Segmented control ───────────────────────────────────────────────────────────────────────────────────────────
+   One control 36px tall: 28px segments inside 4px of padding, 4px apart, the segment's corner (sm) concentric with
+   the control's (md). On touch the control is 44px and each segment's touch area fills it. The chosen segment is the
+   selected state of every control: the raised fill, a hairline, a semibold name. */
+
+.segments {
+  display: flex;
+  gap: var(--vesta-space-4);
+  padding: var(--vesta-space-4);
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: var(--vesta-fill);
+  box-shadow: inset 0 0 0 var(--line) var(--edge);
+}
+
+.segment {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--vesta-h-28, 28px);
+  padding: 0 var(--vesta-space-8);
+  border: 0;
+  border-radius: var(--vesta-radius-sm);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: transparent !important;
+  color: var(--vesta-label-2);
+  font: inherit;
+  font-size: var(--vesta-fs-subhead);
+  font-weight: var(--vesta-fw-subhead, 500);
+  line-height: var(--vesta-lh-subhead);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.segment[aria-checked='true'] {
+  background: var(--vesta-selected, var(--vesta-raised)) !important;
+  box-shadow: 0 0 0 var(--line) var(--edge);
+  color: var(--vesta-label-1);
+  font-weight: 600;
+  --vesta-qa-exempt: "selected: the name is semibold, as every selected state";
+}
+
+@media (pointer: coarse) {
+  .preview { height: var(--vesta-space-64); }
+  .segment { height: var(--vesta-h-36, 36px); }
+  .segment::after { position: absolute; inset: calc(0px - var(--vesta-space-4)) 0; content: ''; }
+  .subTitle { font-size: var(--vesta-fs-body); line-height: var(--vesta-lh-body); }
+}
+
+@media (max-width: 420px) {
+  .tiles { gap: var(--vesta-space-8); }
+  .iconSample { gap: var(--vesta-space-4); font-size: var(--vesta-icon-16); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview { transition: none; }
+  .tile:active .preview { transform: none; }
+}
+
+@media (forced-colors: active) {
+  .preview { outline: 1px solid ButtonText; }
+  .tile[aria-checked='true'] .preview { outline: 3px solid Highlight; }
+  .segment[aria-checked='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
 }

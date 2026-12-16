@@ -53,7 +53,7 @@ it('shows the top level\'s own chats and the folders, never the folders\' chats'
   expect(view.getByRole('button', { name: 'New folder' })).toBeTruthy()
 })
 
-it.each([false, true])('opens a folder with its own fixed New chat and Search and returns to the top (phone: %s)', (drawer) => {
+it.each([false, true])('opens a folder with its own New chat (phone: the bar\'s compose) and Search and returns to the top (phone: %s)', (drawer) => {
   const { view, calls } = setup(drawer)
   fireEvent.click(view.getByRole('button', { name: 'Open folder Travel' }))
   expect(view.getByRole('heading', { level: 1, name: 'Travel' })).toBeTruthy()
@@ -63,7 +63,9 @@ it.each([false, true])('opens a folder with its own fixed New chat and Search an
   const scroll = view.container.querySelector('[data-vesta-chat-scroll]')!
   expect(scroll.contains(view.getByText('Sample itinerary'))).toBe(true)
   expect(scroll.contains(newChat)).toBe(false)
-  expect(scroll.contains(view.getByRole('searchbox', { name: 'Search Travel' }))).toBe(false)
+  if (drawer) expect(newChat.closest('header')).not.toBeNull()
+  // Desktop keeps the search field above the list; the phone puts it under the large title (and keeps it at the top).
+  expect(scroll.contains(view.getByRole('searchbox', { name: 'Search Travel' }))).toBe(drawer)
   fireEvent.click(newChat)
   expect(calls).toEqual(['new chat in travel'])
   fireEvent.click(view.getByRole('button', { name: 'Back to all chats' }))
@@ -77,10 +79,10 @@ it('finds a folder\'s chat from the top-level search, named by its folder', () =
   expect(view.getByText('Travel')).toBeTruthy()
 })
 
-it('makes a folder from the top-level action next to the other sidebar shortcuts', async () => {
+it('makes a folder from the + in the Folders header', async () => {
   const { view, calls } = setup()
   const newFolder = view.getByRole('button', { name: 'New folder' })
-  expect(newFolder.closest('[data-vesta-chat-scroll]')).toBeTruthy()
+  expect(newFolder.closest('[data-vesta-folders]')).toBeTruthy()
   fireEvent.click(newFolder)
   fireEvent.change(view.getByRole('textbox', { name: 'Folder name' }), { target: { value: 'Health' } })
   fireEvent.click(view.getByRole('button', { name: 'Create' }))

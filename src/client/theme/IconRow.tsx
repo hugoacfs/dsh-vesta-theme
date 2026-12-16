@@ -1,11 +1,12 @@
 /**
- * The Icons row in Settings: the theme's icon packs (Phosphor, Solar, Liquid glass, and DSH's own) as one
- * segmented control under Appearance, with a strip of icons drawn in the chosen pack, and for Liquid glass its tint
- * (original, amber or sunset). Saved per harness (the theme settings `iconPack` and `iconTint`); a choice redraws every
- * icon on the page at once.
+ * The Icons row in Settings: the theme's icon packs (Phosphor, Solar, Liquid glass, and DSH's own) as
+ * a card of tiles under Appearance, captioned above the card, each showing a few everyday icons drawn in its own pack, and for Liquid glass its
+ * tint (original, amber or sunset). Saved per harness (the theme settings `iconPack` and `iconTint`); a choice redraws
+ * every icon on the page at once.
  */
 import type { Observable, SelectorHook, Translate } from '../dsh.ts'
-import { Icon, ICON_PACKS, ICON_TINTS, Segmented, type IconName, type IconPackId, type IconTint } from '../kit/index.ts'
+import { Icon, ICON_PACKS, ICON_TINTS, type IconName, type IconPackId, type IconTint } from '../kit/index.ts'
+import { Segments, Tiles } from '../custom/Choices.tsx'
 import type { VestaThemeKey } from './locales.ts'
 import css from './AppearanceRow.module.css'
 
@@ -28,8 +29,8 @@ export interface IconRowProps {
 const LABEL: Record<IconPackId, VestaThemeKey> = { phosphor: 'icons.phosphor', solar: 'icons.solar', liquid: 'icons.liquid', dsh: 'icons.dsh' }
 const TINT_LABEL: Record<IconTint, VestaThemeKey> = { original: 'icons.tint.original', amber: 'icons.tint.amber', sunset: 'icons.tint.sunset' }
 
-/** The sample strip: icons seen across the app. */
-const SAMPLE: readonly IconName[] = ['magnifying-glass', 'note-pencil', 'folder', 'gear-six', 'microphone', 'brain', 'push-pin', 'trash', 'check-circle', 'bell']
+/** Each tile's sample: three icons seen across the app. */
+export const ICON_SAMPLE: readonly IconName[] = ['magnifying-glass', 'note-pencil', 'gear-six']
 
 /**
  * Render the Icons row.
@@ -40,19 +41,26 @@ export function IconRow({ useIconPack, useIconTint, choosePack, chooseTint, t }:
   const pack = useIconPack(value => value)
   const tint = useIconTint(value => value)
   return (
-    <div className={css.group} data-vesta-icon-row="">
-      <div className={css.title}>{t('icons.title')}</div>
+    <div className={css.group} data-vesta-row="icons" data-vesta-group="start" data-vesta-icon-row="">
+      <div className={css.caption}>{t('icons.title')}</div>
+      <Tiles
+        label={t('icons.title')}
+        value={pack}
+        onChange={choosePack}
+        choices={ICON_PACKS.map(id => ({
+          id,
+          name: t(LABEL[id]),
+          preview: <span className={css.iconSample}>{ICON_SAMPLE.map(name => <Icon key={name} name={name} pack={id} />)}</span>,
+        }))}
+      />
       <div className={css.hint}>{t('icons.hint')}</div>
-      <Segmented label={t('icons.title')} value={pack} onChange={choosePack} segments={ICON_PACKS.map(id => ({ id, label: t(LABEL[id]) }))} />
       {pack === 'liquid'
         ? <div className={css.subChoice} data-vesta-icon-tint="">
+          <div className={css.subTitle}>{t('icons.tint.title')}</div>
+          <Segments label={t('icons.tint.title')} value={tint} onChange={chooseTint} choices={ICON_TINTS.map(id => ({ id, name: t(TINT_LABEL[id]) }))} />
           <div className={css.hint}>{t('icons.tint.hint')}</div>
-          <Segmented label={t('icons.tint.title')} value={tint} onChange={chooseTint} segments={ICON_TINTS.map(id => ({ id, label: t(TINT_LABEL[id]) }))} />
         </div>
         : null}
-      <div className={css.iconSample} aria-hidden="true">
-        {SAMPLE.map(name => <Icon key={name} name={name} pack={pack} size={20} />)}
-      </div>
     </div>
   )
 }

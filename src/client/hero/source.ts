@@ -20,10 +20,51 @@ export interface HomeData {
   watch: readonly string[]
   /** Whether DSH's jobs service is there to follow them. */
   jobsOn: boolean
+  /** The starter suggestions from the settings, when set (else the screen's own). */
+  starters?: readonly HomeStarter[] | undefined
 }
 
+/** One starter suggestion as the screen draws it. */
+export interface HomeStarter {
+  /** The card's title, and the text that goes into the composer. */
+  text: string
+  /** One line under the title. */
+  description?: string | undefined
+  /** The name of one of the theme's icons (checked where it is drawn). */
+  icon?: string | undefined
+}
+
+/** A starter as the settings hold it: the prompt alone (every list saved before the cards), or with its description and icon. */
+export type StarterSetting = string | { text?: unknown; description?: unknown; icon?: unknown }
+
 /** The settings the scope depends on (the theme's folders). */
-export interface HomeSettings { hideWorkspaces?: boolean; workspace?: string; folders?: boolean }
+export interface HomeSettings { hideWorkspaces?: boolean; workspace?: string; folders?: boolean; starters?: readonly StarterSetting[] }
+
+/** How many starter suggestions the screen shows at most. */
+export const MAX_STARTERS = 4
+
+const line = (value: unknown): string | undefined => typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined
+
+/**
+ * Read the starters setting: plain prompts and described ones alike.
+ * @param list - the setting's value.
+ * @returns up to four starters, blanks dropped; nothing when the setting is not a list.
+ */
+export function homeStarters(list: unknown): HomeStarter[] | undefined {
+  if (!Array.isArray(list)) return undefined
+  const starters: HomeStarter[] = []
+  for (const entry of list as readonly unknown[]) {
+    if (typeof entry === 'string') {
+      const text = line(entry)
+      if (text !== undefined) starters.push({ text })
+    } else if (typeof entry === 'object' && entry !== null) {
+      const { text, description, icon } = entry as { text?: unknown; description?: unknown; icon?: unknown }
+      const title = line(text)
+      if (title !== undefined) starters.push({ text: title, description: line(description), icon: line(icon) })
+    }
+  }
+  return starters.slice(0, MAX_STARTERS)
+}
 
 /** How many of the latest chats in scope have their jobs followed. */
 export const WATCHED_CHATS = 8
@@ -91,7 +132,8 @@ export function homeData(input: {
 
   const scope: HomeScope = folder === undefined ? { kind: 'top' } : { kind: 'folder', id: folder.workspaceId, title: folder.title, count: rows.length }
   const watch = [...chats].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, WATCHED_CHATS).map(chat => chat.id)
-  return { scope, chats, jobs, tasks, watch, jobsOn: input.jobsOn === true }
+  const starters = homeStarters(settings.starters)
+  return { scope, chats, jobs, tasks, watch, jobsOn: input.jobsOn === true, starters }
 }
 
 /**

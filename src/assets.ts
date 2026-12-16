@@ -1,5 +1,5 @@
 /**
- * The theme's uploaded fonts and marks, kept by the harness in `<profile>/vesta-theme/`: each file
+ * The theme's uploaded fonts and marks (CUST-1 to CUST-5), kept by the harness in `<profile>/vesta-theme/`: each file
  * under its id, and `index.json` listing them. Only real font files (WOFF2, WOFF, TrueType, OpenType) and images (PNG,
  * or SVG without scripts, event handlers, embedded documents or outside links) are accepted, within size limits; the
  * bytes are checked, not the name or the declared type.

@@ -1,51 +1,78 @@
+/* Control edges use `--vesta-control-edge` (3:1 against their grounds in every palette, theme/palettes.ts), so an off
+   switch, a segmented group or a stepper reads without colour. */
+
+/* ---- Switch: 48 by 28 with a mouse, 52 by 32 on touch (both on the 4px grid), a 44 px hit area ---- */
+
 .switch {
+  --switch-w: 48px;
+  --switch-h: var(--vesta-h-28);
+  --switch-inset: 2px;
+  --switch-thumb: calc(var(--switch-h) - var(--switch-inset) * 2);
   box-sizing: border-box;
   position: relative;
   flex: none;
-  width: 51px;
-  height: 31px;
+  width: var(--switch-w);
+  height: var(--switch-h);
   padding: 0;
   border: none;
-  border-radius: 16px;
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  font: inherit;
   background: var(--vesta-fill);
+  box-shadow: inset 0 0 0 1px var(--vesta-switch-off);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 0.2s ease;
+  transition: background-color var(--vesta-dur-base) var(--vesta-ease-standard), box-shadow var(--vesta-dur-base) var(--vesta-ease-standard);
 }
 
-.switch:disabled { opacity: 0.45; cursor: default; }
-.on { background: var(--vesta-done); }
+.switch:disabled { opacity: var(--vesta-disabled-opacity); cursor: default; }
+
+/* On: the switch's accent (fire means action; never the green "On" of the old kit). */
+.on {
+  background: var(--vesta-switch-on);
+  box-shadow: inset 0 0 0 1px var(--vesta-switch-on);
+}
 
 .thumb {
   box-sizing: border-box;
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 27px;
-  height: 27px;
-  border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
-  transition: transform var(--vesta-duration, 0.3s) var(--vesta-ease-spring, ease);
+  top: var(--switch-inset);
+  left: var(--switch-inset);
+  width: var(--switch-thumb);
+  height: var(--switch-thumb);
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  background: var(--vesta-switch-thumb);
+  /* No drop shadow (one shadow scale: float, menu, sheet); a hairline holds the thumb's edge on the off track. */
+  box-shadow: 0 0 0 var(--vesta-hairline) var(--vesta-edge);
+  transition: transform var(--vesta-dur-base) var(--vesta-ease-standard), width var(--vesta-dur-fast) var(--vesta-ease-standard);
 }
 
-.on .thumb { transform: translateX(20px); }
+.on .thumb { transform: translateX(calc(var(--switch-w) - var(--switch-h))); }
+
+/* The iOS press: the thumb widens while held. */
+.switch:active:not(:disabled) .thumb { width: calc(var(--switch-thumb) + var(--vesta-space-4)); }
+.on:active:not(:disabled) .thumb { transform: translateX(calc(var(--switch-w) - var(--switch-h) - var(--vesta-space-4))); }
 
 .switch:focus-visible,
 .segment:focus-visible,
 .stepButton:focus-visible {
-  outline: 2px solid var(--dsw-focus-ring-color, var(--vesta-accent));
-  outline-offset: 2px;
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: var(--vesta-focus-offset);
 }
 
+/* ---- Segmented control: the one kind. 32 high (44 on touch), radius 8 (the scale has no 10); the track and each segment share the height
+   and the corner, so both sit in the allowed set ---- */
+
 .segmented {
+  --segment-radius: var(--vesta-radius-sm);
   box-sizing: border-box;
   display: flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 10px;
+  border-radius: var(--segment-radius);
   background: var(--vesta-fill);
 }
+
+.segmented[aria-disabled='true'] { opacity: var(--vesta-disabled-opacity); }
 
 .segment {
   box-sizing: border-box;
@@ -53,81 +80,116 @@
   flex: 1 1 0;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 10px;
+  gap: var(--vesta-space-8);
+  min-height: var(--vesta-h-32);
+  padding: 0 var(--vesta-space-12);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--segment-radius);
   background: transparent;
   color: var(--vesta-label-2);
   font: inherit;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  letter-spacing: var(--vesta-tr-subhead);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), color var(--vesta-dur-fast) var(--vesta-ease-standard);
 }
 
+.segment:disabled { cursor: default; }
+
+@media (hover: hover) {
+  .segment:hover:not(:disabled):not(.segmentOn) { background: var(--vesta-hover); color: var(--vesta-label-1); }
+}
+
+.segment:active:not(:disabled):not(.segmentOn) { background: var(--vesta-pressed); transition-duration: var(--vesta-dur-press); }
+
+/* The chosen segment: raised, at 600, edged and lit from the top; selection is neutral in Hearth (no accent). It uses
+   `--vesta-selected`, not the rows' `--vesta-selection`: it sits on the fill track, where the row grey would not show,
+   and its ring is the control edge (3:1 on the track, tests/palettes.spec.ts). No drop shadow. */
 .segmentOn {
-  background: var(--vesta-selected, var(--vesta-raised));
+  background: var(--vesta-selected);
   color: var(--vesta-label-1);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  font-weight: var(--vesta-fw-semibold);
+  box-shadow: inset 0 0 0 1px var(--vesta-control-edge), inset 0 1px 0 var(--vesta-highlight);
 }
 
-.segmentOn .segmentIcon { color: var(--vesta-accent); }
-.segmentIcon { font-size: 15px; }
+.segmentIcon { font-size: var(--vesta-icon-16); }
+
+/* ---- Stepper ---- */
 
 .stepper {
   display: inline-flex;
   align-items: center;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: var(--vesta-radius-md);
   background: var(--vesta-fill);
+  box-shadow: inset 0 0 0 1px var(--vesta-control-edge);
 }
 
 .stepButton {
   box-sizing: border-box;
-  width: 40px;
-  height: 32px;
+  width: var(--vesta-h-32);
+  height: var(--vesta-h-32);
+  padding: 0;
   border: none;
   background: transparent;
   color: var(--vesta-label-1);
   font: inherit;
-  font-size: 18px;
+  /* The − and + glyphs, set as headline 17/24. */
+  font-size: var(--vesta-fs-headline);
+  line-height: var(--vesta-lh-headline);
+  font-weight: var(--vesta-fw-headline);
+  letter-spacing: var(--vesta-tr-headline);
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard);
 }
 
 .stepButton:disabled { color: var(--vesta-label-4); cursor: default; }
 
 @media (hover: hover) {
-  .stepButton:hover:not(:disabled) { background: var(--vesta-pressed); }
+  .stepButton:hover:not(:disabled) { background: var(--vesta-hover); }
 }
+
+.stepButton:active:not(:disabled) { background: var(--vesta-pressed); transition-duration: var(--vesta-dur-press); }
 
 .stepValue {
   box-sizing: border-box;
-  min-width: 44px;
-  font-size: 14px;
-  font-weight: 600;
+  min-width: var(--vesta-target);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
   font-variant-numeric: tabular-nums;
   text-align: center;
   color: var(--vesta-label-1);
 }
 
-.unit { margin-left: 2px; font-weight: 400; color: var(--vesta-label-3); }
+.unit { margin-left: var(--vesta-space-4); color: var(--vesta-label-3); }
 
 @media (pointer: coarse) {
-  .segment { min-height: 40px; }
-  .stepButton { height: 40px; width: 46px; }
+  .switch { --switch-w: 52px; --switch-h: var(--vesta-h-32); }
+  .segment { min-height: var(--vesta-h-44); }
+  .stepButton { width: var(--vesta-h-44); height: var(--vesta-h-44); }
+
+  /* A 44 px hit area round the switch, the visual unchanged. */
+  .switch::after {
+    content: '';
+    position: absolute;
+    inset: calc((100% - var(--vesta-target)) / 2) 0;
+  }
 }
 
 .spinner {
   display: inline-block;
   flex: none;
   box-sizing: border-box;
-  border: 2px solid var(--vesta-accent);
+  border: 2px solid var(--vesta-accent-ink);
   border-right-color: transparent;
   border-radius: 50%;
-  animation: vesta-spin 0.8s linear infinite;
+  corner-shape: round;
+  animation: vesta-spin var(--vesta-dur-linger) linear infinite;
 }
 
 .dot {
@@ -138,16 +200,16 @@
   flex: none;
   width: 24px;
   height: 24px;
-  /* A rounded square, like the composer's controls and the timeline's step dots. */
-  border-radius: 30%;
+  /* A rounded square, like the composer's controls and the timeline's step dots: the scale's 8. */
+  border-radius: var(--vesta-radius-sm);
   corner-shape: var(--dsw-corner-shape, round);
   background: var(--vesta-raised);
   color: var(--vesta-label-2);
-  font-size: 14px;
+  font-size: var(--vesta-icon-16);
 }
 
 .dot-neutral { color: var(--vesta-label-2); }
-.dot-accent, .dot-running { background: var(--vesta-accent-soft); color: var(--vesta-accent); }
+.dot-accent, .dot-running { background: var(--vesta-accent-soft); color: var(--vesta-accent-ink); }
 .dot-done { color: var(--vesta-done); }
 .dot-warning { color: var(--vesta-warn); }
 .dot-error { background: var(--vesta-error-soft); color: var(--vesta-error); }
@@ -157,10 +219,11 @@
   content: '';
   position: absolute;
   inset: -2px;
-  border: 1.5px solid var(--vesta-accent);
+  border: 1.5px solid var(--vesta-accent-ink);
   border-right-color: transparent;
   border-radius: 50%;
-  animation: vesta-spin 0.9s linear infinite;
+  corner-shape: round;
+  animation: vesta-spin var(--vesta-dur-linger) linear infinite;
 }
 
 .shimmer {
@@ -182,7 +245,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .thumb, .switch, .segment { transition: none; }
+  .thumb, .switch, .segment, .stepButton { transition: none; }
+  .switch:active:not(:disabled) .thumb { width: var(--switch-thumb); }
+  .on:active:not(:disabled) .thumb { transform: translateX(calc(var(--switch-w) - var(--switch-h))); }
   .spinner, .dotRunning::after { animation-duration: 2.4s; }
   .shimmer { animation: none; color: var(--vesta-label-1); background: none; }
 }

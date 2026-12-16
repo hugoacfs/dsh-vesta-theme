@@ -10,13 +10,14 @@
  */
 import type { Context } from '@deepseek-ai/cordis'
 import type { Compat } from '../compat.ts'
-import type { ConfigForm, LayoutService, Observable, SessionsService, UiWorkspaceService, WorkspacesService } from '../dsh.ts'
-import { ChatList, type ArchiveResult, type BrandData, type ChatListData, type ChatListInjected, type FolderActions, type PanelEntry } from './ChatList.tsx'
+import type { ConfigForm, ContextMenus, LayoutService, Observable, SessionsService, UiWorkspaceService, WorkspacesService } from '../dsh.ts'
+import { CHOOSE_FOLDER, ChatList, SettingsTrigger, type ArchiveResult, type BrandData, type ChatListData, type ChatListInjected, type FolderActions, type PanelEntry } from './ChatList.tsx'
 import { FolderCrumb, type FolderCrumbInjected } from './FolderCrumb.tsx'
 import { LeadingControls, type LeadingControlsInjected } from './LeadingControls.tsx'
 import type { FrameLink } from '../frame/link.ts'
 import { chatRows, fixedWorkspace, folderDirName, folderRows, freeDirName, newChatOpen } from './model.ts'
 import { en } from './locales.ts'
+import { registerHeaderActions } from './header-actions.ts'
 
 /** The seats the list declares and renders, as DSH's sidebar declares them (DSH 0.2.2-rc.5). */
 export const LIST_SEATS = {
@@ -82,6 +83,16 @@ export function applyChats(ctx: Context, compat: Compat, brand: Observable<Brand
   }, 8000)
   ctx.effect(() => () => { clearTimeout(timer) }, 'vesta-theme: chat list timer')
 
+  // The open chat's Pin, Rename and Archive under the chat header's ⋯ (DSH's own chat actions; see header-actions.ts).
+  // Optional: without DSH's menus service the header's menu stays DSH's.
+  ctx.inject(['contextMenus', 'sessions', 'workspaces'], (scope) => {
+    const dsh = scope as Context & { contextMenus?: ContextMenus; sessions: SessionsService; workspaces: WorkspacesService }
+    const menus = dsh.contextMenus
+    if (menus === undefined) return
+    const titleOf = (id: string): string => dsh.sessions.list.getSnapshot().byId[id]?.displayTitle ?? ''
+    dsh.effect(() => registerHeaderActions(menus, titleOf, [dsh.workspaces.list, dsh.sessions.list]), 'vesta-theme: chat actions in the header')
+  })
+
   ctx.inject([...SERVICES], (scope) => {
     ready = true
     const dsh = scope as ChatsContext
@@ -126,6 +137,8 @@ export function applyChats(ctx: Context, compat: Compat, brand: Observable<Brand
       const folder = foldersOn() && level !== null && dsh.workspaces.list.getSnapshot().items.some(item => item.workspaceId === level) ? level : undefined
       dsh.uiWorkspace.startSession(folder ?? rootId())
     }
+    // The frame's keyboard command (⌘⇧O) starts a chat the same way.
+    if (link !== undefined) link.newChat = newChat
 
     // Folder management, where the harness offers it: DSH's workspace registry and, to make a folder's directory,
     // its folder picker. Without them the folders still show and open, but cannot be changed here.
@@ -140,7 +153,12 @@ export function applyChats(ctx: Context, compat: Compat, brand: Observable<Brand
             const root = items.find(item => item.workspaceId === rootId())
             if (root === undefined) return null
             const name = freeDirName(folderDirName(title), items.map(item => item.path), root.path)
-            const path = await makeDirectory(root.path, name)
+            let path: string
+            try { path = await makeDirectory(root.path, name) } catch (error) {
+              // The harness has the system's folder chooser instead, which makes no directories for a page.
+              if ((error as { rpcError?: { code?: unknown } } | null)?.rpcError?.code === 'directory-picker/unavailable') return CHOOSE_FOLDER
+              throw error
+            }
             const made = await create.call(workspacesApi, { path })
             const wanted = title.trim()
             if (wanted !== '' && made.title !== wanted) await rename.call(workspacesApi, made.workspaceId, wanted)
@@ -251,6 +269,12 @@ export function applyChats(ctx: Context, compat: Compat, brand: Observable<Brand
       children: LIST_SEATS,
       inject: injected,
     }, ChatList))
+    // Replace the default trigger content inside the Settings shell. A separate launcher can still occupy its seat.
+    dsh.slots.inject('settings.trigger', () => dsh.slots.register({
+      name: 'settings.trigger',
+      priority: -10,
+      locale: 'settings',
+    }, SettingsTrigger))
     dsh.slots.inject('conversation.header.leading', () => dsh.slots.register({
       name: 'conversation.header.leading',
       // Below anything DSH or another plugin puts there: the seat holds one occupant.

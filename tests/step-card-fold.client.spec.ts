@@ -22,7 +22,9 @@ function card(attributes: Record<string, string> = {}): HTMLElement {
 }
 
 it('keeps the padding of a visible step card', () => {
-  expect(getComputedStyle(card()).paddingTop).toBe('6px')
+  card()
+  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/styles/conversation.css'), 'utf8')
+  expect(css).toMatch(/\[data-step-process\] \{\s*box-sizing: border-box;\s*\/\*[^*]*\*\/\s*padding: var\(--vesta-space-4\) var\(--vesta-space-12\) var\(--vesta-space-8\);/)
 })
 
 it('draws nothing for a step card DSH has hidden or is folding away', () => {
@@ -30,6 +32,7 @@ it('draws nothing for a step card DSH has hidden or is folding away', () => {
     const style = getComputedStyle(card(attributes))
     expect(style.paddingTop).toBe('0px')
     expect(style.paddingBottom).toBe('0px')
+    expect(style.boxShadow).toBe('none')
     expect(['transparent', 'rgba(0, 0, 0, 0)']).toContain(style.backgroundColor)
   }
 })

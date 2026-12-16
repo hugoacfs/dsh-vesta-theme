@@ -1,7 +1,7 @@
 /**
- * Registers the new-chat screen: the hero frame (date, greeting or folder, cards) and the theme's mark in DSH's
- * headline. The cards need DSH's sessions and workspaces; its jobs service and schedule catalogue add their cards when
- * present (see source.ts).
+ * Registers the new-chat screen: the hero frame (mark, date, greeting or folder, the Now strip or starter suggestions)
+ * and the theme's mark in DSH's headline. The cards need DSH's sessions and workspaces; its jobs service and schedule
+ * catalogue add their cards when present (see source.ts).
  */
 import type { Context } from '@deepseek-ai/cordis'
 import type { ConfigForm, JobsService, LayoutService, Observable, RemoteService, ScheduleEntry, SessionsService, UiWorkspaceService, WorkspacesService } from '../dsh.ts'
@@ -9,6 +9,7 @@ import type { BrandData } from '../chats/ChatList.tsx'
 import { HeroFrame, HeroMark, type HeroInjected } from './Hero.tsx'
 import { homeSource, type HomeData, type HomeSettings } from './source.ts'
 import { en } from './locales.ts'
+import { HOME_CARDS_SLOT } from './extra.tsx'
 
 /** DSH's main-panel id of its Automation tasks (ui-schedule). */
 export const TASKS_PANEL = 'schedules'
@@ -109,7 +110,11 @@ export function applyHero(ctx: Context, brand: Observable<BrandData>, settings: 
     openTasks: () => { actions.openTasks() },
     watchJobs,
   })
-  ctx.slots.inject('conversation.hero.frame', () => ctx.slots.register({ name: 'conversation.hero.frame', id: 'vesta-hero', locale: 'vesta-hero', inject: injected }, HeroFrame))
+  ctx.slots.inject('conversation.hero.frame', () => ctx.slots.register({
+    name: 'conversation.hero.frame', id: 'vesta-hero', locale: 'vesta-hero', inject: injected,
+    // Other plugins' cards on the screen (see extra.tsx and the README's "New-chat cards").
+    children: { [HOME_CARDS_SLOT]: { kind: 'list', scope: 'root' } },
+  }, HeroFrame))
   // Below another plugin's mark for the same slot (priority 0): the theme's stands in for it.
   ctx.slots.inject('conversation.hero.brand.mark', () => ctx.slots.register({ name: 'conversation.hero.brand.mark', priority: -1, inject: injected }, HeroMark))
 }

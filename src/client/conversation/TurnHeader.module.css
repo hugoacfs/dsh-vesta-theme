@@ -7,68 +7,152 @@
   white-space: nowrap;
 }
 
+/* The line grows in when a turn ends (its row opens from nothing, so the reply below moves down smoothly instead of
+   jumping 36px in one frame). The row's grid track goes from 0fr to 1fr; the inner box clips while it grows, which is
+   why the focus ring is drawn inside the line. */
+.grow {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.growInner {
+  min-height: 0;
+  /* It clips while the row grows; its clip reaches 4px past the chip (padding taken back by the margin), so the chip's
+     focus ring, 2px out, is never cut. */
+  margin: calc(var(--vesta-space-4) * -1);
+  padding: var(--vesta-space-4);
+  overflow: hidden;
+}
+
+.grow[data-fresh] {
+  animation: grow var(--vesta-dur-slow) var(--vesta-ease-standard) both;
+}
+
+@keyframes grow {
+  from { grid-template-rows: 0fr; }
+  to { grid-template-rows: 1fr; }
+}
+
+/* The turn's line is a chip:
+   "✓ Worked for 42 s · 5 steps", a failure count in red on it. One tap opens the turn's steps below it, again folds them;
+   it is a real button, so the keyboard reaches and works it. */
 .header {
   box-sizing: border-box;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 12px;
+  gap: var(--vesta-space-8);
+  max-width: 100%;
+  /* A desktop control; its hit area reaches the touch target on a phone. */
+  height: 32px;
+  margin: var(--vesta-space-4) 0;
+  padding: 0 var(--vesta-space-12) 0 var(--vesta-space-8);
   border: none;
-  border-radius: var(--vesta-radius-card, 16px);
+  border-radius: var(--vesta-radius-control);
   background: var(--vesta-surface);
+  /* The raised-surface finish: a hairline edge and the top inner highlight. */
+  box-shadow: inset 0 0 0 var(--vesta-hairline, 1px) var(--vesta-edge, var(--vesta-separator)), inset 0 1px 0 var(--vesta-top-highlight, transparent);
   color: var(--vesta-label-2);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
   font-weight: 500;
   text-align: left;
+  white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), color var(--vesta-dur-fast) var(--vesta-ease-standard), transform var(--vesta-dur-fast) var(--vesta-ease-spring);
+}
+
+@media (pointer: coarse) {
+  /* The chip stays chip-sized; its hit area reaches the touch target. */
+  .header { position: relative; margin-block: calc((var(--vesta-target) - 32px) / 2); }
+  .header::before { content: ''; position: absolute; inset: calc((32px - var(--vesta-target)) / 2) 0; }
 }
 
 .header:disabled { cursor: default; }
 
+/* (No 40% here: a chip that cannot fold is a stopped or failed turn's status, which must stay fully readable; it is not an
+   unavailable action.) */
+
+/* The five states: hover a 4% overlay, pressed 8% and a slight press, focus a 2px ring 2px out, disabled
+   40% with no hover. */
 @media (hover: hover) {
-  .header:hover:not(:disabled) { background: var(--vesta-raised); }
+  .header:hover:not(:disabled) { background: linear-gradient(var(--vesta-hover), var(--vesta-hover)) var(--vesta-surface); color: var(--vesta-label-1); }
 }
 
+.header:active:not(:disabled) { background: linear-gradient(var(--vesta-pressed), var(--vesta-pressed)) var(--vesta-surface); transform: scale(0.98); transition-duration: var(--vesta-dur-instant, var(--vesta-dur-fast)); }
+
 .header:focus-visible {
-  outline: 2px solid var(--dsw-focus-ring-color, var(--vesta-accent));
+  outline: 2px solid var(--vesta-focus);
   outline-offset: 2px;
 }
 
-/* Open: the header becomes the top of the timeline card below it. */
-.header[data-open] { border-radius: var(--vesta-radius-card, 16px) var(--vesta-radius-card, 16px) 0 0; }
-.header[data-outcome='failed'] { background: var(--vesta-error-soft); color: var(--vesta-label-1); }
+.header[data-open] { color: var(--vesta-label-1); }
+
+.header[data-outcome='failed'] { background: var(--vesta-error-soft); color: var(--vesta-error); }
+
+/* The tick: a glyph on the chip, ash once settled (it cools from the live step's amber). */
+.header .dot {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background: transparent;
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-icon-16);
+}
+
+.header[data-outcome='failed'] .dot { color: var(--vesta-error); }
+
+.header[data-outcome='stopped'] .dot { color: var(--vesta-label-3); }
 
 .title {
-  flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: var(--vesta-label-1);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.duration {
-  flex: none;
-  font-size: 13px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-  color: var(--vesta-label-3);
-}
+/* A failed step inside a finished turn stays visible on the chip. */
+.failed { color: var(--vesta-error); }
 
 .chevron {
   flex: none;
-  font-size: 13px;
+  font-size: var(--vesta-icon-12);
   color: var(--vesta-label-3);
-  transition: transform var(--vesta-duration, 0.3s) var(--vesta-ease-spring, ease);
+  transition: transform var(--vesta-dur-slow) var(--vesta-ease-spring);
 }
 
 .header[data-open] .chevron { transform: rotate(180deg); }
 
+/* A turn that has just ended settles: while its row grows, the line fades in (the live row has folded away by then,
+   live-card.ts), and the tick cools from the live step's amber to ash. History is drawn settled. */
+.header[data-fresh] {
+  animation: settle var(--vesta-dur-slow) var(--vesta-ease-standard) var(--vesta-dur-fast) both;
+}
+
+.header[data-fresh][data-outcome='done'] .dot {
+  animation: cool var(--vesta-dur-linger) var(--vesta-ease-standard) var(--vesta-dur-fast) both;
+}
+
+@keyframes settle {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes cool {
+  from { color: var(--vesta-accent-ink); }
+  to { color: var(--vesta-label-2); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .grow[data-fresh] { animation: none; }
   .chevron, .header { transition: none; }
+  .header[data-fresh] { animation-name: fade; animation-delay: 0ms; }
+  .header[data-fresh][data-outcome='done'] .dot { animation: none; }
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }

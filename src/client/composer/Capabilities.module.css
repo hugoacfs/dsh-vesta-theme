@@ -1,0 +1,395 @@
+/* The Capabilities control (Capabilities.tsx), on the Hearth scale. It is the model picker's sibling and is built from
+   the picker's parts (ModelPicker.module.css: the panel, title, head, list, rows, overline and dock) and the pills'
+   (Chips.module.css); this sheet holds only what is its own: the pill's words, the state line, the marks, the row's
+   glyph and switch drawing, the notices. Nothing here is amber: on is neutral ink, as selection is everywhere. */
+
+/* ── The pill ──────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* The pill is the foot's pill, the same as the model's and every other on the row (conversation.css and
+   Chips.module.css: the fill, the hairline finish, label-2 ink, the same box and type), at the chat's defaults too. It is quiet there by what it
+   says, the control's name and nothing else. Once something differs it says what is off, and those words step up to
+   the primary ink. Never the warning's colours: at rest the one amber thing on the foot is an access mode that asks
+   first. */
+.chip[data-changed],
+:global([data-composer-card]) .chip[data-changed] {
+  color: var(--vesta-label-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.chipLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The count that stands in for one group's name on a narrow card. */
+.chipShort {
+  display: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* How many are off, as a badge on the glyph's corner: drawn only on a phone's card (below), where words do not fit. */
+.chipBadge {
+  display: none;
+}
+
+/* A narrow card (a chat column narrowed by the side panels; the card is the size container, conversation.css): at
+   the defaults the pill keeps its icon alone, a square like its neighbours (its name stays its accessible name);
+   what differs keeps its words, as a risky access mode does, at their shortest. */
+@container (max-width: 560px) {
+  .chip[data-default] {
+    width: var(--vesta-composer-control, var(--vesta-h-32));
+    justify-content: center;
+    padding: 0;
+  }
+
+  .chip[data-default] .chipLabel {
+    display: none;
+  }
+
+  .chipLabel:has(+ .chipShort) {
+    display: none;
+  }
+
+  .chipShort {
+    display: inline;
+  }
+}
+
+/* Narrower still (a phone) the words cannot fit beside the other pills (the foot cut them to nothing): the pill is
+   its glyph, and what differs is a count on the glyph's corner, in the primary ink on a ring cut out of the pill's
+   fill. 16 tall, wider for two digits; one digit's centre is the glyph's top right corner. Neutral, never the accent. */
+@container (max-width: 440px) {
+  .chip[data-changed] {
+    width: var(--vesta-composer-control, var(--vesta-h-32));
+    justify-content: center;
+    padding: 0;
+  }
+
+  .chip[data-changed] :is(.chipLabel, .chipShort) {
+    display: none;
+  }
+
+  .chipBadge {
+    box-sizing: border-box;
+    position: absolute;
+    top: calc((var(--vesta-composer-control, var(--vesta-h-32)) - var(--vesta-composer-icon, var(--vesta-icon-16))) / 2 - var(--vesta-space-8));
+    /* Held by its right edge, 8 past the glyph's: a second digit grows towards the glyph, not out of the pill. */
+    right: calc((var(--vesta-composer-control, var(--vesta-h-32)) - var(--vesta-composer-icon, var(--vesta-icon-16))) / 2 - var(--vesta-space-8));
+    display: block;
+    min-width: var(--vesta-space-16);
+    height: var(--vesta-space-16);
+    padding: 0 var(--vesta-space-4);
+    border-radius: var(--vesta-radius-full);
+    corner-shape: round;
+    background-color: var(--vesta-label-1);
+    box-shadow: 0 0 0 var(--vesta-space-2) var(--vesta-fill);
+    color: var(--vesta-fill);
+    font-size: var(--vesta-fs-overline);
+    line-height: var(--vesta-lh-overline);
+    font-weight: var(--vesta-fw-overline);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+}
+
+/* ── The state: how many are on, which are off, one mark each ──────────────────────────────────────────────────── */
+
+.panel {
+  /* The switch's drawing: 32 by 20 under a mouse, the kit switch's 48 by 28 on touch (below). */
+  --toggle-w: var(--vesta-space-32);
+  --toggle-h: var(--vesta-space-20);
+  --toggle-inset: var(--vesta-space-2);
+}
+
+/* The name's line, with Reset at its end while something differs: the button is taller than the line and takes its room
+   from the paddings, so the line does not move when it comes and goes. */
+.titleLine.titleLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.reset.reset {
+  flex: none;
+  margin-block: calc(-1 * var(--vesta-space-8));
+  margin-right: calc(-1 * var(--vesta-space-8));
+}
+
+/* How many are on, and one mark each, on one line; under it, what is off. */
+.stateLine {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vesta-space-12);
+}
+
+.count {
+  flex: none;
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-body-desktop);
+  line-height: var(--vesta-lh-body-desktop);
+  font-weight: var(--vesta-fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.offNames {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+  letter-spacing: var(--vesta-tr-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* One mark per capability, in the list's order: the model picker's tick (2 wide, round). On, it stands full height in
+   the primary ink; off, it drops to half in the quiet mark colour (3:1 or more on the panel's ground either way,
+   tests/capabilities.client.spec.tsx), so height says it as well as brightness. */
+.marks {
+  display: flex;
+  height: var(--vesta-space-8);
+  align-items: flex-end;
+  gap: var(--vesta-space-4);
+}
+
+.mark {
+  flex: none;
+  width: var(--vesta-space-2);
+  height: 50%;
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  background-color: var(--vesta-label-4);
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), height var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+.mark[data-on] {
+  height: 100%;
+  background-color: var(--vesta-label-1);
+}
+
+/* ── The rows ──────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* A row is the picker's (36 high, 44 with its note; 44 and more on the phone); these add what a switch needs. Where
+   a rule here sets what the picker's row also sets, the class is doubled so it wins whatever order the sheets load in. */
+
+/* Always on: a row without a switch is not a control. */
+.locked.locked {
+  cursor: default;
+}
+
+.locked.locked:hover,
+.locked.locked:active {
+  background-color: transparent;
+}
+
+/* The glyph: the icon column, 16 at the picker's meta size under a mouse, 20 on the phone's rows. */
+.glyph {
+  display: inline-flex;
+  flex: none;
+  width: var(--vesta-icon-16);
+  height: var(--vesta-icon-16);
+  color: var(--vesta-label-2);
+  transition: color var(--vesta-dur-fast) var(--vesta-ease-standard);
+}
+
+.glyph svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* What the capability lets Vesta do: one line in the widget, as a model's note is (the row stays 44 and the list
+   dense); the phone's sheet has the room and shows it whole (below). */
+.note {
+  overflow: hidden;
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+  letter-spacing: var(--vesta-tr-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A change made during a reply: when it applies, a step up from a description. */
+/* A cut-off description, whole, after the pointer rests on its row (Capabilities.tsx useRestingTip): opened in place
+   over the line it completes, in the line's own type, its text where the line's was, on the selected step with the
+   float, so the line reads as growing to its full length. It takes no pointer, so the row underneath stays live. */
+.tip {
+  position: absolute;
+  z-index: var(--vesta-z-toast);
+  box-sizing: border-box;
+  padding: var(--vesta-space-4) var(--vesta-space-8);
+  border-radius: var(--vesta-radius-sm);
+  background: var(--vesta-selected);
+  box-shadow: var(--vesta-finish), var(--vesta-shadow-float);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+  letter-spacing: var(--vesta-tr-caption);
+  pointer-events: none;
+  animation: vesta-tip-in var(--vesta-dur-fast) var(--vesta-ease-standard) both;
+}
+
+@keyframes vesta-tip-in {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tip { animation: none; }
+}
+
+.row[data-waiting] .note {
+  color: var(--vesta-label-2);
+}
+
+/* Off, the row steps back (its name in tertiary ink, still 4.5:1; its glyph in the mark colour), so the state reads
+   down the list without colour and without reading the switches. */
+.row[data-state='off'] {
+  color: var(--vesta-label-3);
+}
+
+.row[data-state='off'] .glyph {
+  color: var(--vesta-label-4);
+}
+
+/* The switch's drawing (the row is the control). Off: an empty track with the control edge (3:1 on its ground) and a
+   hollow knob at the left. On: the raised neutral fill of every selection, edged, the knob solid in the primary ink
+   at the right. Position, fill and brightness all say it; no colour does. */
+.toggle {
+  box-sizing: border-box;
+  position: relative;
+  flex: none;
+  width: var(--toggle-w);
+  height: var(--toggle-h);
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--vesta-switch-off);
+  transition: background-color var(--vesta-dur-base) var(--vesta-ease-standard), box-shadow var(--vesta-dur-base) var(--vesta-ease-standard);
+}
+
+.knob {
+  position: absolute;
+  top: var(--toggle-inset);
+  left: var(--toggle-inset);
+  width: calc(var(--toggle-h) - var(--toggle-inset) * 2);
+  height: calc(var(--toggle-h) - var(--toggle-inset) * 2);
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  background-color: transparent;
+  box-shadow: inset 0 0 0 var(--vesta-space-2) var(--vesta-label-4);
+  transition: transform var(--vesta-dur-base) var(--vesta-ease-standard), background-color var(--vesta-dur-base) var(--vesta-ease-standard), box-shadow var(--vesta-dur-base) var(--vesta-ease-standard);
+}
+
+.row[aria-checked='true'] .toggle {
+  background-color: var(--vesta-selected);
+  box-shadow: inset 0 0 0 1px var(--vesta-control-edge), inset 0 1px 0 var(--vesta-highlight);
+}
+
+.row[aria-checked='true'] .knob {
+  background-color: var(--vesta-label-1);
+  box-shadow: inset 0 0 0 var(--vesta-space-2) var(--vesta-label-1);
+  transform: translateX(calc(var(--toggle-w) - var(--toggle-h)));
+}
+
+/* ── Notices: a reply is running; a change the Host refused ────────────────────────────────────────────────────── */
+
+.notices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vesta-space-4);
+}
+
+.notices:empty {
+  display: none;
+}
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--vesta-space-8);
+  margin: 0;
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-caption);
+  letter-spacing: var(--vesta-tr-caption);
+}
+
+.noticeIcon {
+  flex: none;
+  font-size: var(--vesta-icon-16);
+}
+
+.notice[data-failed] {
+  color: var(--vesta-label-2);
+}
+
+.notice[data-failed] .noticeIcon {
+  color: var(--vesta-warn);
+}
+
+/* The phone's dock: what waits or failed, then Reset, in the thumb's reach. */
+.dock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vesta-space-8);
+}
+
+/* ── Touch on a wide screen (a tablet): the widget keeps its shape, its switch grows ───────────────────────────── */
+
+@media (pointer: coarse) {
+  .panel {
+    --toggle-w: var(--vesta-space-48);
+    --toggle-h: var(--vesta-h-28);
+  }
+}
+
+/* ── The phone: the sheet for the thumb ────────────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 767.98px) {
+  .panel {
+    --toggle-w: var(--vesta-space-48);
+    --toggle-h: var(--vesta-h-28);
+  }
+
+  .count {
+    font-size: var(--vesta-fs-body);
+    line-height: var(--vesta-lh-body);
+  }
+
+  /* A row with its note is two lines (24 + 16): 8 above and below hold it clear of its neighbours. */
+  .row.row {
+    padding-block: var(--vesta-space-8);
+  }
+
+  .glyph {
+    width: var(--vesta-icon-20);
+    height: var(--vesta-icon-20);
+  }
+
+  /* The sheet has the room: a description shows whole, up to three lines. */
+  .note {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+
+}
+
+/* Reduced motion: the switch, the marks and the row change at once. */
+@media (prefers-reduced-motion: reduce) {
+  .toggle,
+  .knob,
+  .mark,
+  .glyph {
+    transition: none;
+  }
+}

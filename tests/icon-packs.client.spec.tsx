@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import {
-  ICON_PACKS, Icon, KIT_ICON_NAMES, asIconPack, asIconTint, hexToHsl, iconArt, iconPackStore, installLiquidPack, packReplacements,
+  DEFAULT_ICON_PACK, ICON_PACKS, Icon, KIT_ICON_NAMES, asIconPack, asIconTint, hexToHsl, iconArt, iconPackStore, installLiquidPack, packReplacements,
   scopeIds, svgDocument, tintBody, NO_TINT,
 } from '../src/client/kit/index.ts'
 import { DSH_ICON_MAP, ICON_PACK_FILES } from '../src/client/kit/icons.generated.ts'
@@ -18,7 +18,7 @@ import { en } from '../src/client/theme/locales.ts'
 
 // Liquid glass is fetched in the app; here its built file (pnpm run build, or pnpm run icons) is installed directly.
 beforeAll(() => { installLiquidPack(JSON.parse(readFileSync(join(__dirname, '../lib/icons', ICON_PACK_FILES.liquid), 'utf8'))) })
-afterEach(() => { cleanup(); iconPackStore.set('solar'); iconPackStore.setTint(NO_TINT) })
+afterEach(() => { cleanup(); iconPackStore.set('phosphor'); iconPackStore.setTint(NO_TINT) })
 
 describe('the packs', () => {
   it('draws every kit icon in every pack and weight', () => {
@@ -63,16 +63,25 @@ describe('the packs', () => {
     expect(scopeIds('<path d="M0 0"/>', 'p')).toBe('<path d="M0 0"/>')
   })
 
-  it('draws Solar two-tone, solid when bold or selected, and line-only icons as its outline', () => {
+  it('draws Solar as its line style (crisp at 16 to 20px), heavier when bold, and solid only when selected', () => {
     const regular = iconArt('solar', 'folder', 'regular')!
     expect(regular.viewBox).toBe('0 0 24 24')
     expect(regular.attributes).toEqual({})
-    expect(regular.body).toMatch(/fill="currentColor"/)
-    expect(regular.body).toMatch(/opacity=".5"/)
-    expect(iconArt('solar', 'folder', 'bold')!.body).not.toMatch(/opacity/)
-    expect(iconArt('solar', 'folder', 'fill')!.body).not.toMatch(/opacity/)
+    expect(regular.body).toMatch(/stroke="currentColor"/)
+    expect(regular.body).toMatch(/stroke-width="1\.5"/)
+    expect(iconArt('solar', 'folder', 'bold')!.body).toMatch(/stroke-width="2"/)
+    expect(iconArt('solar', 'folder', 'fill')!.body).toMatch(/fill="currentColor"/)
+    expect(iconArt('solar', 'folder', 'fill')!.body).not.toMatch(/stroke=/)
     for (const weight of ['regular', 'bold', 'fill'] as const) expect(iconArt('solar', 'caret-down', weight)!.body).toMatch(/stroke="currentColor"/)
-    for (const name of KIT_ICON_NAMES) expect(iconArt('solar', name)!.body).not.toMatch(/\sid=|mask=/)
+    // No two-tone at small sizes: a half-strength part merges with the line into a grey blob.
+    for (const name of KIT_ICON_NAMES) {
+      for (const weight of ['regular', 'bold'] as const) {
+        const body = iconArt('solar', name, weight)!.body
+        expect(body, `${name}:${weight}`).toMatch(/stroke="currentColor"/)
+        expect(body, `${name}:${weight}`).not.toMatch(/opacity=/)
+      }
+      expect(iconArt('solar', name)!.body).not.toMatch(/\sid=|mask=/)
+    }
   })
 
   it('draws DSH\'s own glyph in the DSH pack, and Phosphor\'s thin outline where DSH has none', () => {
@@ -85,9 +94,9 @@ describe('the packs', () => {
 
   it('reads only known packs', () => {
     expect(asIconPack('liquid')).toBe('liquid')
-    expect(asIconPack('tabler')).toBe('solar')
-    expect(asIconPack('feather')).toBe('solar')
-    expect(asIconPack(undefined)).toBe('solar')
+    expect(asIconPack('tabler')).toBe(DEFAULT_ICON_PACK)
+    expect(asIconPack('feather')).toBe(DEFAULT_ICON_PACK)
+    expect(asIconPack(undefined)).toBe(DEFAULT_ICON_PACK)
   })
 })
 
@@ -177,13 +186,12 @@ describe('Icon', () => {
   })
 
   it('follows the page\'s pack, unless given its own', () => {
-    iconPackStore.set('phosphor')
     render(<><Icon name="globe" /><Icon name="globe" pack="solar" /></>)
     const [page, own] = document.querySelectorAll('svg')
     expect(page!.getAttribute('data-vesta-icon-pack')).toBe('phosphor')
     act(() => { iconPackStore.set('solar') })
     expect(page!.getAttribute('data-vesta-icon-pack')).toBe('solar')
-    expect(page!.innerHTML).toMatch(/fill="currentColor"/)
+    expect(page!.innerHTML).toMatch(/stroke="currentColor"/)
     expect(own!.getAttribute('data-vesta-icon-pack')).toBe('solar')
   })
 })
@@ -200,7 +208,11 @@ describe('Icons row', () => {
     } as unknown as IconRowProps
     render(<IconRow {...props} />)
     expect(screen.getByRole('radio', { name: 'Solar' }).getAttribute('aria-checked')).toBe('true')
-    expect(document.querySelector('[data-vesta-icon-row] svg')?.getAttribute('data-vesta-icon-pack')).toBe('solar')
+    // Each tile draws its sample in its own pack.
+    for (const pack of ['phosphor', 'solar', 'liquid', 'dsh']) {
+      const drawn = [...document.querySelectorAll(`[data-vesta-icon-row] [data-vesta-choice="${pack}"] svg`)]
+      expect(drawn.map(svg => svg.getAttribute('data-vesta-icon-pack'))).toEqual([pack, pack, pack])
+    }
     fireEvent.click(screen.getByRole('radio', { name: 'DSH' }))
     expect(chosen).toEqual(['DSH'.toLowerCase()])
     // The tint belongs to Liquid glass: not offered for the other packs.
@@ -240,7 +252,7 @@ describe('switching packs on the page', () => {
   })
 
   it('registers the palettes with the chosen accent and switches accent live, amber back by default', async () => {
-    const dsh = fakeDsh({ iconPack: 'phosphor', accent: 'blue' })
+    const dsh = fakeDsh({ accent: 'blue', iconPack: 'phosphor' })
     await settle()
     expect(dsh.active()).toBe('vesta-dark-blue')
     expect(dsh.themes.get('vesta-dark-blue')!.tokens!['--vesta-accent']).toBe('#6cb2ff')
@@ -255,8 +267,8 @@ describe('switching packs on the page', () => {
     dsh.unload()
   })
 
-  it('starts with Solar on a fresh profile', async () => {
-    const dsh = fakeDsh({})
+  it('starts with the saved pack', async () => {
+    const dsh = fakeDsh({ iconPack: 'solar' })
     await settle()
     expect(dsh.active()).toBe('vesta-dark-solar')
     expect(iconPackStore.get()).toBe('solar')
@@ -331,7 +343,6 @@ describe('window.vestaTheme', () => {
     expect(api.version).toBe(1)
     expect(api.icons.names()).toEqual(expect.arrayContaining(['microphone', 'x', 'play', 'waveform', 'sliders-horizontal']))
     expect(api.icons.svg('no-such-icon')).toBeUndefined()
-    iconPackStore.set('phosphor')
     let heard = 0
     const off = api.icons.subscribe(() => { heard++ })
     iconPackStore.set('solar')

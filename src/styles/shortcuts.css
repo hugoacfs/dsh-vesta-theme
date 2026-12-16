@@ -1,0 +1,141 @@
+/* DSH's keyboard shortcuts sheet (ui-shortcuts' Reference: ⌘/ or Settings): the theme's sheet, found by DSH's own
+   `data-shortcut-modal="shortcuts"` and, inside it, by the parts' CSS-module names (README lists them). One sheet
+   frame (the menu corner, the sheet ground, the finish), the type table, 36 rows (44 on touch), the theme's field, and
+   key caps as quiet filled chips. If a part is renamed it keeps DSH's look. */
+
+[role='dialog'][data-shortcut-modal='shortcuts'] {
+  border-radius: var(--vesta-radius-menu);
+  background: var(--vesta-sheet);
+  box-shadow: var(--vesta-finish), var(--vesta-shadow-menu);
+  color: var(--vesta-label-1);
+  transform: none;
+}
+
+[data-shortcut-modal='shortcuts'] [class*='_header'] {
+  flex: none;
+  padding: var(--vesta-space-16) var(--vesta-space-64) var(--vesta-space-4) var(--vesta-space-24);
+}
+
+[data-shortcut-modal='shortcuts'] h2[class*='_title'] {
+  font-family: var(--vesta-font-display);
+  font-size: var(--vesta-fs-headline);
+  line-height: var(--vesta-lh-headline);
+  font-weight: var(--vesta-fw-headline);
+  letter-spacing: var(--vesta-tr-headline);
+}
+
+[data-shortcut-modal='shortcuts'] button[class*='_close'] {
+  top: var(--vesta-space-12);
+  right: var(--vesta-space-16);
+  width: var(--vesta-h-32);
+  height: var(--vesta-h-32);
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  background: var(--vesta-fill);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-2);
+}
+
+[data-shortcut-modal='shortcuts'] [class*='_searchRow'] {
+  flex: none;
+  padding: var(--vesta-space-8) var(--vesta-space-16);
+}
+
+[data-shortcut-modal='shortcuts'] [class*='_searchField'] {
+  height: var(--vesta-h-36);
+  padding: 0 var(--vesta-space-12);
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+  background: var(--vesta-fill);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-3);
+}
+
+[data-shortcut-modal='shortcuts'] [class*='_searchField']:focus-within {
+  box-shadow: var(--vesta-field-focus);
+}
+
+[data-shortcut-modal='shortcuts'] [class*='_searchField'] input:is(:focus, :focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+[data-shortcut-modal='shortcuts'] [class*='_searchField'] input {
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-body-desktop);
+  line-height: var(--vesta-lh-body-desktop);
+}
+
+[data-shortcut-modal='shortcuts'] [class*='_searchField'] input::placeholder {
+  color: var(--vesta-label-3);
+}
+
+[data-shortcut-modal='shortcuts'] [class*='_list'] {
+  padding: 0 var(--vesta-space-16) var(--vesta-space-16);
+}
+
+[data-shortcut-modal='shortcuts'] h3[class*='_group'] {
+  margin: var(--vesta-space-16) var(--vesta-space-8) var(--vesta-space-4);
+  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-overline);
+  line-height: var(--vesta-lh-overline);
+  font-weight: var(--vesta-fw-overline);
+  letter-spacing: var(--vesta-tr-overline);
+  text-transform: uppercase;
+}
+
+[data-shortcut-modal='shortcuts'] li[class*='_row'] {
+  min-height: var(--vesta-h-36);
+  padding: var(--vesta-space-4) var(--vesta-space-8);
+  border-radius: var(--vesta-radius-md);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-body-desktop);
+  line-height: var(--vesta-lh-body-desktop);
+}
+
+/* Every row that can be changed says so at rest, not only under the pointer. */
+[data-shortcut-modal='shortcuts'] [class*='_rowActions'] {
+  color: var(--vesta-label-3);
+  opacity: 1;
+}
+
+[data-shortcut-modal='shortcuts'] :is([class*='_keyBadge'], [class*='_fixedKeyBadge'], [class*='_unbound'], button[class*='_recorder']) {
+  height: var(--vesta-h-28);
+  padding: 0 var(--vesta-space-8);
+  border: 0;
+  border-radius: var(--vesta-radius-sm);
+  background: var(--vesta-fill);
+  box-shadow: var(--vesta-finish);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+}
+
+[data-shortcut-modal='shortcuts'] button:focus-visible {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: calc(-1 * var(--vesta-focus-width));
+}
+
+[data-shortcut-modal='shortcuts'] [class*='_footer'] {
+  padding: var(--vesta-space-8) var(--vesta-space-24);
+  border-top: 0;
+  box-shadow: inset 0 var(--vesta-hairline) 0 var(--vesta-separator);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+}
+
+[data-shortcut-modal='shortcuts'] [class*='_footer'] button {
+  min-height: var(--vesta-h-32);
+  color: var(--vesta-label-2);
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+}
+
+@media (pointer: coarse) {
+  [data-shortcut-modal='shortcuts'] li[class*='_row'],
+  [data-shortcut-modal='shortcuts'] [class*='_searchField'],
+  [data-shortcut-modal='shortcuts'] [class*='_footer'] button {
+    min-height: var(--vesta-h-44);
+  }
+}

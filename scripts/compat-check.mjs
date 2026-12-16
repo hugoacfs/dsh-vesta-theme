@@ -26,8 +26,11 @@ const EXPECT = {
   chats: 'the theme\'s chat list fills the sidebar region (the bundle\'s patch switched ui-sidebar off)',
   palettes: 'the Vesta palettes are on the page (--vesta-canvas set)',
   sheets: 'the theme, conversation and menu stylesheets are mounted',
-  addMenu: 'the composer\'s + menu (DSH\'s suggestion list: [data-trigger-menu] with role="option" rows) opens as the theme\'s sheet',
+  addMenu: 'the composer\'s + menu is the theme\'s own (its panel with the attach action and the commands, in place of DSH\'s [data-trigger-menu]), and so is the list a typed / opens',
   appearance: 'Settings shows the theme\'s Appearance row (System, OLED, Dark, Light)',
+  settingsParts: 'Settings\' markup has every part styles/settings.css keys on (row titles, descriptions and the nested row by class name; the bar cell with Close and the scroller after the <nav>)',
+  settingsPages: 'Settings\' other pages have every part styles/settings-pages.css keys on (Models\' provider form, the presets\' rows and buttons, Built-in plugins\' groups and rows, by class name)',
+  pluginsParts: 'the Plugins page\'s markup has every part styles/plugins.css keys on (its data attributes; the group captions, card tiles, names, descriptions, tags, the toolbar\'s split button and the (i) by class name)',
 }
 
 const run = (cmd, args, opts = {}) => {
@@ -110,19 +113,32 @@ try {
   // Then the first-run "Get started" dialog (sign in or add a key), which closes with Escape.
   await page.keyboard.press('Escape')
   await page.waitForTimeout(800)
-  // The composer's + menu: with an empty composer the theme shows DSH's suggestion list as its sheet.
+  // The composer's + menu and the typed list: the theme's own views stand in for DSH's menu (composer/add.ts). Both
+  // must show, with their rows, and DSH's own list must not show beside them.
   let addMenu = false
   const add = page.locator('[data-composer-card] button[aria-haspopup="listbox"]')
   if (await add.count()) {
     await add.first().click()
     await page.waitForTimeout(800)
-    addMenu = await page.evaluate(() => {
-      const menu = document.querySelector('[data-composer-card] [data-trigger-menu]')
-      return menu !== null && menu.querySelector('[role="listbox"] [role="option"]') !== null
-        && getComputedStyle(menu).position === 'fixed' && getComputedStyle(menu).borderTopLeftRadius === '22px'
+    const panel = await page.evaluate(() => {
+      const menu = document.querySelector('[data-vesta-sheet] [data-vesta-add-menu]')
+      return menu !== null && menu.querySelector('[data-vesta-add-row="attach"]') !== null
+        && menu.querySelectorAll('[data-vesta-add-row]').length > 1 && document.querySelector('[data-trigger-menu]') === null
     })
     await page.keyboard.press('Escape')
     await page.waitForTimeout(500)
+    await page.locator('[data-composer-card] [data-composer-input]').first().click()
+    await page.keyboard.type('/')
+    await page.waitForTimeout(800)
+    const list = await page.evaluate(() => {
+      const menu = document.querySelector('[data-composer-card] [data-vesta-trigger-menu]')
+      return menu !== null && menu.querySelector('[role="listbox"] [role="option"][aria-selected="true"]') !== null
+        && document.querySelector('[data-trigger-menu]') === null
+    })
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Backspace')
+    await page.waitForTimeout(300)
+    addMenu = panel && list
   }
   const direct = page.getByRole('button', { name: 'Settings' })
   if (await direct.count()) {
@@ -134,7 +150,70 @@ try {
   }
   await page.waitForTimeout(1500)
   const appearance = await page.getByRole('radio', { name: 'OLED' }).count() > 0
-  for (const [key, ok] of Object.entries({ ...found, addMenu, appearance })) if (!ok) problems.push(`missing: ${EXPECT[key]}`)
+  // The selectors of styles/settings.css that have only DSH's hashed class names or the dialog's child order to go by:
+  // each must match something on stock Settings, or the look has silently fallen back to DSH's.
+  const settingsParts = await page.evaluate(() => {
+    const dialog = '[data-shortcut-modal="settings"]'
+    const cell = `${dialog} [data-slot="settings.general.item"] > :not([data-vesta-row])`
+    const hashed = name => `:is([class$="${name}"], [class*="${name} "], [class*="${name}_"])`
+    return [
+      `${cell} ${hashed('itle')}`,
+      `${cell} :is(${hashed('_desc')}, ${hashed('escription')})`,
+      `${cell} > ${hashed('_row')}`,
+      `${dialog} > div:first-child`,
+      `${dialog} > nav + div > button`,
+      `${dialog} > nav + div + div [data-slot="settings.section"]`,
+    ].every(selector => document.querySelector(selector) !== null)
+  })
+  // Settings' other pages (styles/settings-pages.css): each opens, and every class name the sheet relies on there
+  // matches. Stock DSH without a key shows its first provider as an open form, so the form's parts are on the page.
+  const pages = [
+    [/^Models$/, ['> :has(> [class*="_intro"]) > h2', 'ul[class*="_rows"] > li', '[class*="_editor"] > [class*="_editorActions"] > button[class*="_primaryButton"]',
+      'div:has(> [class*="_fieldLabel"]) input[class*="_input"]', 'details[class*="_customized"] > summary[class*="_customizedSummary"]', 'button[class*="_addButton"]']],
+    [/^Built-in plugins$/, ['label[class*="_search"] > input', 'section[data-plugin-scope] button[class*="_groupToggle"] > [class*="_groupTitle"]', 'button[class*="_switcher"]',
+      'ul[class*="_cards"] > li[data-plugin-module] > button[class*="_cardContent"] [class*="_cardTitle"]', 'li [class*="_cardDescription"]']],
+    [/^Agent presets$/, ['h3[class*="_groupHead"]', 'ul[class*="_cards"] > li[data-agent-preset-id] > button[class*="_cardMain"][aria-pressed="true"] [class*="_cardHead"]',
+      '[class*="_cardHead"] > code[class*="_cardId"]', '[class*="_cardIdentity"] > span[class*="_tag_"]', '[class*="_cardFoot"] > button[class*="_iconButton"][data-tip]',
+      '[class*="_cardHelp"] > button[class*="_button_"][class*="_helpButton"]']],
+  ]
+  let settingsPages = true
+  for (const [name, selectors] of pages) {
+    await page.locator('[data-shortcut-modal="settings"] nav button').filter({ hasText: name }).first().click({ timeout: 10_000 })
+    await page.waitForTimeout(1500)
+    const missing = await page.evaluate(list => list.filter((selector) => {
+      const section = '[data-shortcut-modal="settings"] [data-slot="settings.section"]'
+      return document.querySelector(`${section} ${selector}`) === null
+    }), selectors)
+    if (missing.length > 0) {
+      settingsPages = false
+      problems.push(`Settings, ${name.source}: nothing matches ${missing.join(' and ')}`)
+    }
+  }
+  // ── The Plugins page (styles/plugins.css) ──
+  // Settings closes first; the page opens from the chat list's Plugins row. Its stock list has DSH's experimental
+  // plugins (cards with a tile, a tag and a switch), so every part the sheet keys on by class name must match.
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(800)
+  let pluginsParts = false
+  const pluginsRow = page.locator('[data-vesta-panel-shortcut="plugins"]')
+  if (await pluginsRow.count()) {
+    await pluginsRow.first().click()
+    await page.locator('[data-plugin-panel] [data-plugin-group]').first().waitFor({ timeout: 15_000 }).catch(() => {})
+    pluginsParts = await page.evaluate(() => [
+      '[data-plugin-panel] [data-plugin-body] [data-plugin-bar] [data-plugin-header-part="title"]',
+      '[data-plugin-panel] [data-plugin-toolbar] button[class*="_button_"][class*="_outline_"]',
+      '[data-plugin-panel] [data-plugin-toolbar] button[class*="_addPrimary"][class*="_primary_"]',
+      '[data-plugin-panel] [data-plugin-toolbar] button[class*="_addMore"]',
+      '[data-plugin-panel] button[class*="_infoButton"]',
+      '[data-plugin-panel] section[data-plugin-group] [class*="_groupHead"] [class*="_groupTitle"]',
+      '[data-plugin-panel] ul[class*="_cards"] > li[data-plugin-package] [class*="_cardHead"] > [class*="_cardIcon"]',
+      '[data-plugin-panel] ul[class*="_cards"] > li[data-plugin-item] [class*="_cardMain"] > [class*="_titleRow"] [class*="_cardOpen"]',
+      '[data-plugin-panel] [class*="_cardDesc"]',
+      '[data-plugin-panel] [class*="_titleRow"] span[class*="_tag_"][data-tone]',
+      '[data-plugin-panel] [class*="_cardEnd"] [role="switch"]',
+    ].every(selector => document.querySelector(selector) !== null))
+  }
+  for (const [key, ok] of Object.entries({ ...found, addMenu, appearance, settingsParts, settingsPages, pluginsParts })) if (!ok) problems.push(`missing: ${EXPECT[key]}`)
   if (problems.length > 0) await page.screenshot({ path: join(DIR, 'last-failure.png') })
   problems.push(...reported)
 } finally {

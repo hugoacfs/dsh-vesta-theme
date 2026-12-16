@@ -1,6 +1,6 @@
 /** The chat list shows the right chats in the right groups. */
 import { describe, expect, it } from 'vitest'
-import { chatRows, newChatOpen, DEFAULT_VIEW, EARLIER_FIRST, EARLIER_PAGE, fixedWorkspace, groupChats, isDefaultView, parseView, showRows, type SessionRow } from '../src/client/chats/model.ts'
+import { chatRows, newChatOpen, DEFAULT_VIEW, EARLIER_FIRST, EARLIER_PAGE, fixedWorkspace, groupChats, isDefaultView, parseView, rowTime, showRows, type SessionRow } from '../src/client/chats/model.ts'
 
 const NOW = new Date(2026, 11, 6, 15, 0).getTime()
 const HOUR = 3_600_000
@@ -67,7 +67,15 @@ describe('hidden workspaces', () => {
     expect(fixedWorkspace(items, '/workspace/example-project')).toBe('w2')
   })
 
-  it('falls back to the workspace holding most chats', () => {
+  it('falls back to the first workspace made, so a busy new folder never becomes the top level', () => {
+    const fresh = [
+      { workspaceId: 'trip', path: '/d/trip', createdAt: '2026-05-02T10:00:00.000Z', sessionIds: ['a', 'b'] },
+      { workspaceId: 'default', path: '/d/default-workspace', createdAt: '2026-05-01T10:00:00.000Z', sessionIds: [] },
+    ]
+    expect(fixedWorkspace(fresh, '')).toBe('default')
+  })
+
+  it('without creation times, falls back to the workspace holding most chats', () => {
     expect(fixedWorkspace(items, '')).toBe('w1')
     expect(fixedWorkspace(items, '/no/such/folder')).toBe('w1')
     expect(fixedWorkspace([], '')).toBeUndefined()
@@ -109,5 +117,14 @@ describe('view options', () => {
     expect(parseView('junk')).toEqual(DEFAULT_VIEW)
     expect(isDefaultView(DEFAULT_VIEW)).toBe(true)
     expect(isDefaultView({ ...DEFAULT_VIEW, group: false })).toBe(false)
+  })
+})
+
+describe('the row time', () => {
+  it('has one format: 24-hour time today, the weekday this week, else day and month (with the year when not this one)', () => {
+    expect(rowTime(new Date(2026, 11, 6, 9, 12).getTime(), NOW)).toBe('09:12')
+    expect(rowTime(new Date(2026, 11, 4, 18, 0).getTime(), NOW)).toBe('Fri')
+    expect(rowTime(new Date(2026, 10, 29, 8, 0).getTime(), NOW)).toBe('29 Nov')
+    expect(rowTime(new Date(2025, 10, 29, 8, 0).getTime(), NOW)).toBe('29 Nov 2025')
   })
 })

@@ -1,7 +1,12 @@
 /**
- * Buttons: rounded-rectangle and pill buttons in four tones,
- * and circular icon buttons. Amber fills carry dark ink (white on the amber
- * fails text contrast). Touch targets are 44 px on coarse pointers.
+ * Buttons: text buttons in five tones and icon
+ * buttons. `primary` is the accent fill (fire means act here: one per
+ * screen), `secondary` the neutral fill, `ghost` no fill with the primary
+ * label, `plain` no fill with the accent ink (a link-like action),
+ * `destructive` the error ink. Amber fills carry dark ink (white on the amber
+ * fails text contrast). Every button shrinks a little while pressed, and
+ * touch targets are 44 px on coarse pointers (the visual stays its size; a
+ * transparent hit area grows around it).
  */
 import clsx from 'clsx'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
@@ -9,7 +14,7 @@ import { Icon, type IconName } from './Icon.tsx'
 import css from './Button.module.css'
 
 /** Visual tone. */
-export type ButtonTone = 'primary' | 'secondary' | 'plain' | 'destructive'
+export type ButtonTone = 'primary' | 'secondary' | 'ghost' | 'plain' | 'destructive'
 
 /** Button props. */
 export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
@@ -37,14 +42,18 @@ export function Button({ tone = 'secondary', size = 'medium', pill = false, icon
   )
 }
 
+/** Icon button tone. */
+export type IconButtonTone = 'plain' | 'filled' | 'accent' | 'contrast'
+
 /** Icon button props. */
 export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   icon: IconName
   /** Accessible name (required: the button has no text). */
   label: string
-  tone?: 'plain' | 'filled' | 'accent' | 'contrast' | undefined
+  /** `plain` (no fill), `filled` (neutral fill), `accent` (the accent fill: act here), `contrast` (the label colour, for stop). */
+  tone?: IconButtonTone | undefined
   size?: 'small' | 'medium' | 'large' | undefined
-  /** Selected state: the icon switches to its fill weight. */
+  /** Selected (toggled on) state: a neutral selection fill, and the icon switches to its fill weight. */
   selected?: boolean | undefined
 }
 

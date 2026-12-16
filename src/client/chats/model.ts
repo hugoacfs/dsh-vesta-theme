@@ -2,7 +2,8 @@
  * The chat list's model: which chats show, in which groups, from DSH's session list and workspace state. Pure, so it
  * can be checked without a harness.
  *
- * Shown: every chat that is not a subagent's own session and not an untouched blank chat (see {@link newChatOpen}), and, by the list's view, not archived (Active, the default), archived or not (All), or only archived
+ * Shown: every chat that is not a subagent's own session and not an untouched blank chat (a new chat is
+ * not listed until its first message; the New chat button marks it instead, see {@link newChatOpen}), and, by the list's view, not archived (Active, the default), archived or not (All), or only archived
  * (Archived). Groups, in order: Pinned (most recently pinned first; archiving clears a pin), then by last activity:
  * Today, Yesterday, Previous 7 days, Earlier; or, with grouping off, one list. The view's sort orders the chats inside
  * each group (most recent, oldest first, or title A–Z), and oldest first also turns the date groups round. A search
@@ -44,18 +45,23 @@ export function isDefaultView(view: ChatView): boolean {
 
 /**
  * The fixed workspace new chats start in while workspaces are hidden: the one at the configured folder path, else the
- * one holding most chats.
+ * first one made (DSH's own default workspace). Not the one holding most chats: on a new install a folder's first chat
+ * would make that folder the top level.
  * @param items - DSH's workspaces.
  * @param path - the configured folder path, or empty.
  * @returns the workspace's id, or undefined when there is none yet (DSH then makes its default one).
  */
-export function fixedWorkspace(items: readonly { workspaceId: string; path?: string; sessionIds: readonly string[] }[], path: string): string | undefined {
+export function fixedWorkspace(items: readonly { workspaceId: string; path?: string; createdAt?: string | number; sessionIds: readonly string[] }[], path: string): string | undefined {
   const wanted = path.trim().replace(/\/+$/, '')
   if (wanted !== '') {
     const match = items.find(item => item.path?.replace(/\/+$/, '') === wanted)
     if (match !== undefined) return match.workspaceId
   }
-  return [...items].sort((a, b) => b.sessionIds.length - a.sessionIds.length)[0]?.workspaceId
+  const made = (item: { createdAt?: string | number }): number => item.createdAt === undefined ? Infinity : new Date(item.createdAt).getTime()
+  return [...items].sort((a, b) => {
+    const [first, second] = [made(a), made(b)]
+    return first === second ? b.sessionIds.length - a.sessionIds.length : first - second
+  })[0]?.workspaceId
 }
 
 /** One chat as DSH's session list holds it (`ctx.sessions.list`), as far as the list reads it. */
@@ -238,17 +244,22 @@ export function sortRows(rows: readonly ChatRow[], sort: ChatView['sort']): Chat
   return [...rows].sort(recent)
 }
 
+/** The one date format of the theme's lists (DESIGN-DIRECTION §3, "Today 09:12 / Fri / 29 Nov"): day before month, 24-hour clock. */
+const DATE_LOCALE = 'en-GB'
+
 /**
- * The time shown on a row: the clock time today, the weekday this week, else the date.
+ * The time shown on a row: the clock time today ("09:12"), the weekday within the last week ("Fri"), else the date
+ * ("29 Nov", with the year when it is not this year's: "29 Nov 2025").
  * @param time - the chat's last activity.
  * @param now - the current time.
  * @returns short text.
  */
 export function rowTime(time: number, now: number): string {
   const date = new Date(time)
-  if (time >= dayStart(now)) return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-  if (time >= dayStart(now) - 6 * 86_400_000) return date.toLocaleDateString(undefined, { weekday: 'short' })
-  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+  if (time >= dayStart(now)) return date.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  if (time >= dayStart(now) - 6 * 86_400_000) return date.toLocaleDateString(DATE_LOCALE, { weekday: 'short' })
+  const thisYear = date.getFullYear() === new Date(now).getFullYear()
+  return date.toLocaleDateString(DATE_LOCALE, thisYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 // ── Folders ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -325,3 +336,4 @@ export function freeDirName(name: string, taken: readonly string[], root: string
     if (!used.has(`${base}/${candidate}`)) return candidate
   }
 }
+

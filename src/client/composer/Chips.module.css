@@ -1,53 +1,70 @@
-/* The composer's pills and their sheets. */
+/* The composer's pills and their sheets, on the Hearth scale (theme/palettes.ts). */
 .chip {
+  position: relative;
   display: inline-flex;
-  max-width: 220px;
-  height: var(--vesta-composer-control, 34px);
+  /* No cap on a card wider than a phone's: the pill shows its whole label and the foot wraps (conversation.css). */
+  max-width: none;
+  /* The band's height and icon size: conversation.css sets both properties on the band's controls. */
+  height: var(--vesta-composer-control, var(--vesta-h-32, 32px));
   align-items: center;
-  gap: 5px;
-  padding: 0 11px;
+  gap: var(--vesta-space-8);
+  padding: 0 var(--vesta-space-12);
   border: 0;
-  border-radius: var(--vesta-composer-control-radius, 10px);
-  /* Clear on the composer's band (conversation.css); the fill shows under a pointer. */
-  background: transparent;
+  border-radius: var(--vesta-composer-control-radius, var(--vesta-radius-md));
+  /* The theme's pill: one step up from its ground. On the composer card its finish (the hairline edge and top
+     highlight), its type and its hover, pressed, focus and disabled states are the foot's, the same for every pill
+     there whoever draws it (conversation.css); these are the values it starts from. */
+  background-color: var(--vesta-fill);
   color: var(--vesta-label-2);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
 }
 
 .chip:disabled {
-  opacity: 0.5;
+  opacity: var(--vesta-disabled-opacity, 0.4);
   cursor: default;
 }
 
-@media (hover: hover) {
-  .chip:hover:not(:disabled) {
-    background: var(--vesta-fill);
-    color: var(--vesta-label-1);
-  }
-}
-
+/* A mode that asks first is a real state: the warning's wash and ink, and its edge in the warning's colour. */
 .chip[data-elevated] {
+  background-color: var(--vesta-warn-soft);
   color: var(--vesta-warn);
 }
 
-@media (hover: hover) {
-  .chip[data-elevated]:hover:not(:disabled) {
-    background: var(--vesta-warn-soft);
-    color: var(--vesta-warn);
-  }
+/* A danger mode (the theme's `dangerAccessModes`, e.g. one that reaches past the workspace onto the machine) says the
+   same thing in the danger red: the warning's tokens, swapped for the error's on this pill only, so every rule that
+   draws the warning (here, conversation.css, the phone's glyph-only pill) turns red with it. */
+.chip[data-danger] {
+  --vesta-warn: var(--vesta-error);
+  --vesta-warn-soft: var(--vesta-error-soft);
+  --vesta-warn-fill: var(--vesta-danger-fill);
 }
 
 .chipLabel {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+/* The setup pill reads "Model · Effort": the effort is the quieter half (label-2 still: label-3 is too faint on the
+   pill's fill), and gives way before the model's name does on a narrow card. */
 .chipDetail {
-  color: var(--vesta-label-3);
+  overflow: hidden;
+  min-width: 0;
+  flex: 0 100 auto;
+  color: var(--vesta-label-2);
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+
+/* The dot between the two halves: 4px after the model's name (with the pill's 8px gap before it). */
+.chipDetail::before {
+  content: '·';
+  margin-right: var(--vesta-space-4);
 }
 
 /* No trailing arrow: the pills are buttons (conversation.css). */
@@ -55,127 +72,44 @@
   display: none;
 }
 
-/* When the composer's control row is narrow (a phone, or a chat column narrowed by the side panels), the pills keep
-   only their icons, so the controls stay on one line. The query reads the composer card's width (the card is the size
-   container, conversation.css), not the window's. Icon-only, a pill is square like the other controls. */
+/* When the composer is narrow (a phone, or a chat column narrowed by the side panels; the card is the size container,
+   conversation.css) the band still holds every pill, so each takes less: the access pill keeps its glyph alone while
+   the mode is an ordinary one (its name stays its accessible name, and the panel spells it out), as the profile and
+   capabilities pills do, which leaves the model its name and effort whole; only a long name is cut. A risky mode keeps its words while they fit (below). */
 @container (max-width: 560px) {
-  .chipLabel,
-  .chipDetail,
-  .caret {
-    display: none;
+  .chip {
+    max-width: 240px;
   }
 
-  .chip {
-    width: var(--vesta-composer-control, 34px);
+  .chip[data-vesta-chip='access']:not([data-elevated]) {
+    width: var(--vesta-composer-control, var(--vesta-h-32, 32px));
     justify-content: center;
     padding: 0;
+  }
+
+  .chip[data-vesta-chip='access']:not([data-elevated]) .chipLabel {
+    display: none;
+  }
+}
+
+/* Narrower still (a phone) a risky mode's words cannot fit beside the other pills (they were cut to "F…"): the pill
+   keeps its warning shield on the warning's wash, the composer card's edge keeps the warning's tint
+   (conversation.css), and its name stays its accessible name. */
+@container (max-width: 440px) {
+  .chip[data-vesta-chip='access'][data-elevated] {
+    width: var(--vesta-composer-control, var(--vesta-h-32, 32px));
+    justify-content: center;
+    padding: 0;
+  }
+
+  .chip[data-vesta-chip='access'][data-elevated] .chipLabel {
+    display: none;
   }
 }
 
 .failed {
   color: var(--vesta-error);
-  font-size: 12px;
-}
-
-.options {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border-radius: var(--vesta-radius-card, 16px);
-  background: var(--vesta-surface);
-}
-
-.option {
-  display: flex;
-  min-height: 52px;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border: 0;
-  background: transparent;
-  color: var(--vesta-label-1);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.option + .option {
-  border-top: 0.5px solid var(--vesta-separator);
-}
-
-.option:active {
-  background: var(--vesta-pressed);
-}
-
-.optionText {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.optionName {
-  font-size: 16px;
-  font-weight: 500;
-}
-
-.optionDesc {
-  color: var(--vesta-label-3);
-  font-size: 13px;
-}
-
-.check {
-  flex: none;
-  color: var(--vesta-accent-text);
-}
-
-.confirm {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.confirm p {
-  margin: 0;
-  color: var(--vesta-label-2);
-}
-
-.confirmNote {
-  font-size: 13px;
-}
-
-.modelSheet {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.effort {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.effortLabel,
-.groupName {
-  padding: 0 4px;
-  color: var(--vesta-label-3);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.loading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--vesta-label-3);
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption, 0.01em);
 }

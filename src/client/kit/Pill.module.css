@@ -1,53 +1,67 @@
-.pill {
+/* Pills, chips and badges on the theme's scale. A pill is 32 (36 on touch), radius 12, subhead 13/16 at 500, icon 16,
+   and a raised surface: the hairline edge and the top highlight. States as every control's. Selection is neutral (the
+   accent means action or life only); badge colours are reserved for real states and stay small. */
+
+.pill,
+.chip {
+  --_bg: var(--vesta-surface);
   box-sizing: border-box;
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 12px;
+  gap: var(--vesta-space-8);
+  height: var(--vesta-h-32);
+  padding: 0 var(--vesta-space-12);
   border: none;
-  border-radius: var(--vesta-radius-control, 10px);
-  background: var(--vesta-surface);
+  border-radius: var(--vesta-radius-control);
+  background-color: var(--_bg);
+  box-shadow: var(--vesta-finish);
   color: var(--vesta-label-2);
   font: inherit;
-  font-size: 13.5px;
-  font-weight: 500;
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  letter-spacing: var(--vesta-tr-subhead);
   white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), color var(--vesta-dur-fast) var(--vesta-ease-standard), transform var(--vesta-dur-fast) var(--vesta-ease-standard);
 }
 
 @media (hover: hover) {
-  .pill:hover { background: var(--vesta-raised); color: var(--vesta-label-1); }
+  .pill:hover:not(:disabled),
+  .chip:hover:not(:disabled) { background-color: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--_bg)); color: var(--vesta-label-1); }
 }
 
-.selected { background: var(--vesta-accent-soft); color: var(--vesta-accent-text); }
-.icon { font-size: 15px; }
-.chevron { font-size: 12px; opacity: 0.7; }
+.pill:active:not(:disabled),
+.chip:active:not(:disabled) {
+  background-color: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--_bg));
+  transform: scale(var(--vesta-press-scale));
+  transition-duration: var(--vesta-dur-press);
+}
+
+/* Open (its menu or sheet is showing): the pressed wash, held. */
+.pill[aria-expanded='true'],
+.chip[aria-expanded='true'] { background-color: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--_bg)); color: var(--vesta-label-1); }
+
+.pill:disabled,
+.chip:disabled { opacity: var(--vesta-disabled-opacity); cursor: default; }
+
+/* Selected: the raised selection fill, the hairline (the finish), the label at 600. */
+.selected { --_bg: var(--vesta-selection); color: var(--vesta-label-1); font-weight: var(--vesta-fw-semibold); }
+.icon { font-size: var(--vesta-icon-16); }
+.chevron { font-size: var(--vesta-icon-12); opacity: 0.7; }
+
+.pill:focus-visible,
+.chip:focus-visible {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: var(--vesta-focus-offset);
+}
 
 .chip {
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 32px;
+  --_bg: var(--vesta-raised);
   max-width: 220px;
-  padding: 0 10px 0 11px;
-  border: none;
-  border-radius: var(--vesta-radius-control, 10px);
-  background: var(--vesta-raised);
-  color: var(--vesta-label-2);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-@media (hover: hover) {
-  .chip:hover { background: var(--vesta-fill); color: var(--vesta-label-1); }
+  padding: 0 var(--vesta-space-8) 0 var(--vesta-space-12);
 }
 
 .chipLabel {
@@ -56,28 +70,40 @@
   text-overflow: ellipsis;
 }
 
-.warning { background: var(--vesta-warn-soft); color: var(--vesta-warn); }
+.warning { --_bg: var(--vesta-warn-soft); color: var(--vesta-warn); }
 
 @media (max-width: 600px) {
   .compact .chipLabel { display: none; }
-  .compact { padding: 0 8px; }
+  .compact { padding: 0 var(--vesta-space-8); }
 }
 
 @media (pointer: coarse) {
-  .chip { height: 36px; }
-  .pill { height: 34px; }
+  .pill,
+  .chip { height: var(--vesta-h-36); }
+
+  /* A 44 px hit area, the visual unchanged. */
+  .pill::after,
+  .chip::after {
+    content: '';
+    position: absolute;
+    inset: min(0px, calc((100% - var(--vesta-target)) / 2)) 0;
+  }
 }
 
+/* A badge is a label, not a control: 20 high, caption type, tabular figures. */
 .badge {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   height: 20px;
-  padding: 0 8px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  padding: 0 var(--vesta-space-8);
+  border-radius: var(--vesta-radius-full);
+  corner-shape: round;
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  font-weight: var(--vesta-fw-semibold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--vesta-tr-caption);
   white-space: nowrap;
 }
 
@@ -87,3 +113,8 @@
 .tone-warning { background: var(--vesta-warn-soft); color: var(--vesta-warn); }
 .tone-error { background: var(--vesta-error-soft); color: var(--vesta-error); }
 .tone-info { background: var(--vesta-fill); color: var(--vesta-info); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pill, .chip { transition: none; }
+  .pill:active:not(:disabled), .chip:active:not(:disabled) { transform: none; }
+}

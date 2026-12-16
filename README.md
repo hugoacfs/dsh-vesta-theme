@@ -10,13 +10,13 @@ Use **DeepSeek Harness Web 0.2.2-rc.5** and **Node.js 24.9 or later**.
 dsh plugin --profile web add dsh-vesta-theme
 ```
 
-Restart the Web profile and reload the page. For a local install, download the theme tarball from [GitHub Releases](https://github.com/hugoacfs/dsh-vesta-theme/releases/tag/v0.1.0) and run `dsh plugin --profile web add ./dsh-vesta-theme-0.1.0.tgz` from the download directory.
+Restart the Web profile and reload the page. For a local install, download the theme tarball from [GitHub Releases](https://github.com/hugoacfs/dsh-vesta-theme/releases/tag/v0.2.0-rc.1) and run `dsh plugin --profile web add ./dsh-vesta-theme-0.2.0-rc.1.tgz` from the download directory.
 
-![The Weekend trip folder and Saturday itinerary conversation in Vesta on desktop](https://raw.githubusercontent.com/hugoacfs/dsh-vesta-theme/v0.1.0/docs/images/desktop.png)
+![The Weekend trip folder and Saturday itinerary conversation in Vesta on desktop](https://raw.githubusercontent.com/hugoacfs/dsh-vesta-theme/v0.2.0-rc.1/docs/images/desktop.png)
 
 ## Upgrade from an earlier release
 
-If you installed `dsh-vesta-theme@beta`, stop the Web profile and switch the installed package to the regular release:
+From 0.1.0 or a beta, stop the Web profile and install the current release. Your settings, fonts and marks carry over. [What changed](https://github.com/hugoacfs/dsh-vesta-theme/blob/v0.2.0-rc.1/CHANGELOG.md)
 
 ```sh
 dsh plugin --profile web add dsh-vesta-theme@latest
@@ -34,15 +34,16 @@ For an upgrade from the old package name, look for the row with `id: vesta-theme
 ## Using Vesta
 
 - **Find a conversation.** New chat and Search stay at the top of the sidebar. Pin a chat, browse by date or open a folder. New chats start in the open folder or at the top level.
-- **Follow a reply.** A compact timeline groups thinking and tool activity. Expand a completed turn to review the steps.
-- **Write on a phone.** The composer grows with your draft. Opening the keyboard clears the recent-chat cards, and menus open as bottom sheets.
+- **Follow a reply.** A timeline shows each step with its own icon. A finished turn folds to one line; open it to review the steps. When the agent needs your approval, the command or file is shown in full.
+- **Write and set up a chat.** Access, the model and its thinking level are one tap from the composer: small menus at their button on a desktop, bottom sheets on a phone. Attach files with +, by dropping them or by pasting.
+- **Work beside the chat.** Files, previews, the browser and the terminal open in the right-hand panel, which is a screen of its own on a phone.
 - **Choose the look.** In Settings, choose System, Light, Dark or OLED, then pick a font and icon family. Fresh profiles use Geist and Solar. The bundle includes Phosphor, Solar and Liquid glass, plus three locally served font packs.
 
-<img src="https://raw.githubusercontent.com/hugoacfs/dsh-vesta-theme/v0.1.0/docs/images/phone.png" width="320" alt="The same Saturday itinerary conversation in Vesta on a phone">
+<img src="https://raw.githubusercontent.com/hugoacfs/dsh-vesta-theme/v0.2.0-rc.1/docs/images/phone.png" width="320" alt="The same Saturday itinerary conversation in Vesta on a phone">
 
 ## Optional integrations
 
-Stock Web provides the chat experience. If installed, companion plugins can add a voice control, working profiles or Capabilities history. A native wrapper can expose a server/local mode switch through its bridge. Operators can configure the brand, workspace folders and tool labels in the profile. [Theme settings](https://github.com/hugoacfs/dsh-vesta-theme/blob/v0.1.0/docs/settings.md)
+Stock Web provides the chat experience. If installed, companion plugins can add a voice control, working profiles, Capabilities switches or cards on the new-chat screen. A native wrapper can expose a server/local mode switch through its bridge. Operators can configure the brand, workspace folders and tool labels in the profile. [Theme settings](https://github.com/hugoacfs/dsh-vesta-theme/blob/v0.2.0-rc.1/docs/settings.md)
 
 ## Uninstall
 
@@ -56,4 +57,4 @@ Restart the Web profile and reload to restore the stock interface. If you saved 
 
 This release targets stock DSH Web 0.2.2-rc.5. The compatibility checks use desktop and phone-sized WebKit.
 
-Vesta is MIT licensed. The bundled icons, libraries and fonts have their own notices. [Third-party credits](https://github.com/hugoacfs/dsh-vesta-theme/blob/v0.1.0/THIRD_PARTY_NOTICES.md) · [Development guide](https://github.com/hugoacfs/dsh-vesta-theme/blob/v0.1.0/docs/development.md)
+Vesta is MIT licensed. The bundled icons, libraries and fonts have their own notices. [Third-party credits](https://github.com/hugoacfs/dsh-vesta-theme/blob/v0.2.0-rc.1/THIRD_PARTY_NOTICES.md) · [Development guide](https://github.com/hugoacfs/dsh-vesta-theme/blob/v0.2.0-rc.1/docs/development.md)

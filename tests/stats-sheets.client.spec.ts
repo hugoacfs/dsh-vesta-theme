@@ -20,12 +20,15 @@ const panels = {
   context: '<div role="dialog" id="panel"><div id="title"><span></span><span>30%</span><span>of context used</span><span>~45K / 150K</span></div><div><div></div></div><dl id="list"><div><dt><span aria-hidden="true"></span>Messages</dt><dd>28K</dd></div></dl></div>',
 }
 
-it('draws each statistics panel as a sheet over a dimmed screen', () => {
+it('draws each statistics panel as a sheet over the theme\'s scrim (a real element, not a spread shadow)', () => {
   for (const markup of Object.values(panels)) {
-    document.body.innerHTML = markup
+    document.body.innerHTML = `<div data-vesta-shell=""><button id="under">Back</button></div><div data-vesta-scrim="" id="scrim"></div>${markup}`
     const panel = getComputedStyle(document.getElementById('panel')!)
-    expect(panel.borderRadius).toBe('22px')
-    expect(panel.boxShadow).toContain('100vmax')
+    expect(panel.borderRadius).toBe('var(--vesta-radius-menu)')
+    expect(panel.boxShadow).not.toContain('100vmax')
+    expect(getComputedStyle(document.getElementById('scrim')!).visibility).toBe('visible')
+    // The frame takes no taps while the panel is open: a press on the dim reaches the scrim, not Back.
+    expect(getComputedStyle(document.getElementById('under')!).pointerEvents).toBe('none')
     const list = getComputedStyle(document.getElementById('list')!)
     expect(list.borderRadius).toBe('var(--vesta-radius-card)')
     expect(list.display).toBe('grid')

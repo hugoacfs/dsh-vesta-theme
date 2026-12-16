@@ -12,7 +12,7 @@ export const en = {
   'appearance.dark': 'Dark',
   'appearance.light': 'Light',
   'icons.title': 'Icons',
-  'icons.hint': 'The icon set drawn everywhere on this harness.',
+  'icons.hint': 'The icons used across the app.',
   'icons.phosphor': 'Phosphor',
   'icons.solar': 'Solar',
   'icons.liquid': 'Liquid',

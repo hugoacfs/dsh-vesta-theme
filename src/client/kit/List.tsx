@@ -14,20 +14,32 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   padded?: boolean | undefined
   /** Tint the card with a state wash (for example the running amber card). */
   tone?: 'plain' | 'accent' | 'error' | undefined
+  /**
+   * Which grey step the card stands on: `surface` (a card on the canvas, the default), `raised` (a card inside a
+   * sheet or on a surface) or `float` (raised with the faint floating shadow; Hearth keeps shadows for floating things).
+   */
+  level?: 'surface' | 'raised' | 'float' | undefined
+  /** A hairline edge, for a card that must read on a ground of nearly the same grey. */
+  outlined?: boolean | undefined
 }
 
 /**
- * Render a card.
+ * Render a card (also exported as {@link Surface}): a solid rounded block on one of the grey steps.
  * @param props - card props.
  * @returns a div element.
  */
-export function Card({ padded = true, tone = 'plain', className, ...rest }: CardProps) {
-  return <div className={clsx(css.card, padded && css.padded, css[`card-${tone}`], className)} {...rest} />
+export function Card({ padded = true, tone = 'plain', level = 'surface', outlined = false, className, ...rest }: CardProps) {
+  return <div className={clsx(css.card, padded && css.padded, css[`level-${level}`], outlined && css.outlined, css[`card-${tone}`], className)} {...rest} />
 }
+
+/** A surface: the same component as {@link Card}, under the name the design system uses for plain grounds. */
+export const Surface = Card
+/** Props of {@link Surface}. */
+export type SurfaceProps = CardProps
 
 /** Grouped list props. */
 export interface ListGroupProps {
-  /** Section label above the group (small, uppercase). */
+  /** Section label above the group (sentence case, quiet). */
   label?: ReactNode
   /** Footnote under the group. */
   footer?: ReactNode
@@ -63,6 +75,8 @@ export interface ListRowProps {
   chevron?: boolean | undefined
   onClick?: (() => void) | undefined
   selected?: boolean | undefined
+  /** The row removes something for good: its words and icon take the error ink. */
+  destructive?: boolean | undefined
   className?: string | undefined
 }
 
@@ -71,7 +85,7 @@ export interface ListRowProps {
  * @param props - row props.
  * @returns a row element.
  */
-export function ListRow({ icon, leading, title, subtitle, trailing, chevron = false, onClick, selected = false, className }: ListRowProps) {
+export function ListRow({ icon, leading, title, subtitle, trailing, chevron = false, onClick, selected = false, destructive = false, className }: ListRowProps) {
   const body = (
     <>
       {leading ?? (icon !== undefined ? <span className={css.leadIcon}><Icon name={icon} /></span> : null)}
@@ -83,7 +97,7 @@ export function ListRow({ icon, leading, title, subtitle, trailing, chevron = fa
       {chevron ? <Icon name="caret-right" className={css.chevron} /> : null}
     </>
   )
-  const classes = clsx(css.row, selected && css.rowSelected, (icon !== undefined || leading !== undefined) && css.withLead, className)
+  const classes = clsx(css.row, selected && css.rowSelected, destructive && css.rowDestructive, (icon !== undefined || leading !== undefined) && css.withLead, className)
   return onClick === undefined
     ? <div className={classes}>{body}</div>
     : <button type="button" className={clsx(classes, css.rowButton)} aria-current={selected ? true : undefined} onClick={onClick}>{body}</button>

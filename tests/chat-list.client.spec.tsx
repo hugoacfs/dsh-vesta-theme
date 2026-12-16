@@ -4,7 +4,7 @@
  * that ends the hold does not open the chat), by a right click, or by the row's ⋯ button.
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, within } from '@testing-library/react'
 import { ChatList, LONG_PRESS_MS, VIEW_KEY, type ChatListProps } from '../src/client/chats/ChatList.tsx'
 import { en } from '../src/client/chats/locales.ts'
 
@@ -72,15 +72,30 @@ it('opens the actions from the row menu or a right click on desktop', () => {
   void view
 })
 
-it('hides archived chats until the view shows them, keeps the view, and marks the view button while it is changed', () => {
-  const { view } = setup(false)
+// A right click on a desktop once opened a centred dialog with a solid red Archive.
+it('opens the actions as a menu where the right click landed, or under the row menu button; Archive does not warn', () => {
+  const { view, row } = setup(false)
+  fireEvent.contextMenu(row, { clientX: 120, clientY: 300 })
+  const layer = document.querySelector<HTMLElement>('[data-vesta-popover]')!
+  expect(layer.style.getPropertyValue('--vesta-popover-left')).toBe('120px')
+  expect(layer.style.getPropertyValue('--vesta-popover-top')).toBe('306px')
+  const archive = view.getByRole('button', { name: 'Archive' })
+  expect(archive.className).not.toMatch(/destructive/i)
+})
+
+it.each([false, true])('hides archived chats until the View options (in ⋯) show them, keeps the view, and marks ⋯ while it is changed (phone: %s)', (touch) => {
+  const { view } = setup(touch)
   expect(view.queryByText('Old chat')).toBeNull()
-  expect(view.getByRole('button', { name: 'View' })).toBeTruthy()
-  fireEvent.click(view.getByRole('button', { name: 'View' }))
+  expect(view.queryByRole('button', { name: 'View' })).toBeNull()
+  // Desktop with no other panels: ⋯ is the View options button itself (no menu of one row).
+  if (touch) fireEvent.click(view.getByRole('button', { name: 'More' }))
+  fireEvent.click(view.getByRole('button', { name: 'View options' }))
+  if (!touch) expect(view.queryByRole('dialog', { name: 'More' })).toBeNull()
   fireEvent.click(view.getByRole('radio', { name: 'Archived' }))
   expect(view.getByText('Old chat')).toBeTruthy()
   expect(view.queryByText('Chat A')).toBeNull()
-  expect(view.getByRole('button', { name: 'View (changed)' })).toBeTruthy()
+  const more = view.getByRole('button', { name: touch ? 'More (view changed)' : 'View (changed)' })
+  expect(more.hasAttribute('data-view-changed')).toBe(true)
   expect(JSON.parse(localStorage.getItem(VIEW_KEY)!)).toMatchObject({ show: 'archived' })
 })
 
@@ -93,4 +108,15 @@ it('does not open an archived chat: its tap offers Restore and Restore and open'
   await act(async () => { await Promise.resolve() })
   expect(restored).toEqual(['z'])
   expect(opened).toEqual(['z'])
+})
+
+it('phone: ⋯ reaches the archive in one step, and comes back the same way', () => {
+  const { view } = setup(true)
+  fireEvent.click(view.getByRole('button', { name: 'More' }))
+  fireEvent.click(within(view.getByRole('dialog', { name: 'More' })).getByRole('button', { name: 'Archived' }))
+  expect(view.getByText('Old chat')).toBeTruthy()
+  expect(view.queryByText('Chat A')).toBeNull()
+  fireEvent.click(view.getByRole('button', { name: 'More (view changed)' }))
+  fireEvent.click(within(view.getByRole('dialog', { name: 'More' })).getByRole('button', { name: 'Active chats' }))
+  expect(view.getByText('Chat A')).toBeTruthy()
 })

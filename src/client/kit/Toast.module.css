@@ -1,0 +1,87 @@
+/* The toast: the inverse surface (dark in every palette, so it reads over any screen; DSH's toast tokens match it), the Hearth radius, type and
+   motion. Below the top safe area on the phone. */
+
+.toast {
+  box-sizing: border-box;
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + var(--vesta-space-12));
+  left: 50%;
+  z-index: var(--vesta-z-toast);
+  display: flex;
+  align-items: center;
+  gap: var(--vesta-space-8);
+  width: max-content;
+  max-width: min(520px, calc(100vw - var(--vesta-space-32)));
+  min-height: var(--vesta-target);
+  padding: var(--vesta-space-8) var(--vesta-space-16);
+  border-radius: var(--vesta-radius-lg);
+  background: var(--vesta-inverse);
+  color: var(--vesta-on-inverse);
+  box-shadow: var(--vesta-finish), var(--vesta-shadow-menu);
+  font-size: var(--vesta-fs-chrome);
+  line-height: var(--vesta-lh-chrome);
+  font-weight: var(--vesta-fw-body);
+  transform: translateX(-50%);
+  animation: vesta-toast-in var(--vesta-dur-slow) var(--vesta-ease-standard) both;
+}
+
+.inline {
+  position: relative;
+  top: auto;
+  left: auto;
+  z-index: auto;
+  transform: none;
+  animation-name: vesta-toast-in-place;
+}
+
+.leaving { animation: vesta-toast-out var(--vesta-dur-base) var(--vesta-ease-exit) forwards; }
+.inline.leaving { animation-name: vesta-toast-out-place; }
+
+.icon { flex: none; font-size: var(--vesta-icon-16); }
+.icon-neutral { color: var(--vesta-on-inverse); }
+.icon-done { color: var(--vesta-on-inverse); }
+.icon-error { color: var(--dsw-alias-toast-action); }
+
+.text { min-width: 0; }
+
+.action {
+  position: relative;
+  flex: none;
+  /* A dense inline button: 28 high, subhead. */
+  min-height: var(--vesta-h-28);
+  margin-left: var(--vesta-space-4);
+  padding: 0 var(--vesta-space-8);
+  border: none;
+  border-radius: var(--vesta-radius-sm);
+  background: none;
+  color: var(--dsw-alias-toast-action);
+  font: inherit;
+  font-size: var(--vesta-fs-subhead);
+  line-height: var(--vesta-lh-subhead);
+  font-weight: var(--vesta-fw-subhead);
+  cursor: pointer;
+}
+
+.action::after {
+  content: '';
+  position: absolute;
+  inset: calc((100% - var(--vesta-target)) / 2) 0;
+}
+
+.action:focus-visible {
+  outline: var(--vesta-focus-width) solid var(--dsw-alias-toast-action);
+  outline-offset: var(--vesta-focus-offset);
+}
+
+@keyframes vesta-toast-in { from { opacity: 0; transform: translate(-50%, -12px); } }
+@keyframes vesta-toast-out { to { opacity: 0; transform: translate(-50%, -8px); } }
+@keyframes vesta-toast-in-place { from { opacity: 0; transform: translateY(-12px); } }
+@keyframes vesta-toast-out-place { to { opacity: 0; transform: translateY(-8px); } }
+
+@keyframes vesta-toast-fade-in { from { opacity: 0; } }
+@keyframes vesta-toast-fade-out { to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .toast, .inline { animation: vesta-toast-fade-in var(--vesta-dur-base) linear both; }
+  .leaving, .inline.leaving { animation: vesta-toast-fade-out var(--vesta-dur-base) linear forwards; }
+}

@@ -3,9 +3,12 @@
    carries only what a token cannot express. Fonts are the system stack by
    default; uploaded fonts arrive through the customisation stylesheet. */
 
-/* Phone shell. apps/web/index.html sets viewport-fit=cover, and the manifest
-   asks for black-translucent status-bar text, so the page runs edge to edge
-   under the notch, the home indicator and, in landscape, the side cut-outs.
+/* Phone shell. The theme adds viewport-fit=cover to the page's viewport meta
+   (theme/viewport.ts), so the page runs edge to edge under the notch, the
+   home indicator and, in landscape, the side cut-outs. The status-bar style of
+   an installed web app and its launch colours are the host page's and its
+   manifest's (see the README); the theme keeps the theme-color meta in step
+   with the screen in front.
    The safe-area insets are padding inside body's measured height; #root
    fills its content area. The body background still paints
    the canvas behind the padding. Every inset is 0 on a desktop browser, so
@@ -43,7 +46,7 @@ html[data-vesta-keyboard] body {
      installed app; scrollable regions inside keep their own scrolling.
    - -webkit-text-size-adjust: 100% stops iOS inflating text after a rotation.
    - The tap highlight is off: the app draws its own hover and pressed states
-     (a tap latches:hover on touch), and the grey flash reads as a web page. */
+     (a tap latches :hover on touch), and the grey flash reads as a web page. */
 html {
   height: 100dvh;
   overflow: hidden;
@@ -58,7 +61,7 @@ html {
    focused, and does not zoom back out. On a touch screen every editable field
    is therefore at least 16px, and otherwise keeps the size it inherits (the
    composer follows the Settings font-size preference, 14px by default).
-:root ahead of:is() lifts the rule above the components' single-class
+   :root ahead of :is() lifts the rule above the components' single-class
    font-size declarations without !important; an inline style still wins. */
 @media (pointer: coarse) {
   :root :is(
@@ -71,11 +74,110 @@ html {
   }
 }
 
-/* Keyboard focus: the theme's own controls, in the frame and in its sheets, show an amber ring when reached
-   from the keyboard (never on a tap or click). */
-:where([data-vesta-shell], [role='dialog']) :is(button, a, input, [role='radio'], [role='button']):focus-visible {
-  outline: 2px solid var(--vesta-accent);
-  outline-offset: 2px;
+/* Finishing touches that hold everywhere. Each selector sits in :where(), so it weighs nothing and any component rule
+   still wins.
+   - Figures that change or line up (times, counters, meters, number fields, table cells) keep one width per digit,
+     so a ticking number does not shiver and columns align.
+   - Headings break into lines of even length; a browser without text-wrap: balance wraps as before.
+   - Light text on a dark ground is drawn without subpixel smoothing, which otherwise fattens it on macOS; dark text
+     on Light keeps the system's own rendering. DSH marks a dark scheme on body. */
+:where(time, data, output, meter, progress, table, input[type='number'], [role='timer'], [role='progressbar'], [role='meter'], [aria-valuenow]) {
+  font-variant-numeric: tabular-nums;
+}
+
+:where(h1, h2, h3, h4, h5, h6, [role='heading']) {
+  text-wrap: balance;
+}
+
+body[data-ds-dark-theme] {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* A hairline is one device pixel: half a CSS pixel on a 2x screen and up, a whole one
+   elsewhere. The palette's --vesta-hairline and --vesta-finish read this property. */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 2dppx) {
+  :root {
+    --vesta-hairline-device: 0.5px;
+  }
+}
+
+/* Chrome body type: 15/20 with a mouse, 17/24 on touch. The palette's --vesta-fs-chrome and
+   --vesta-lh-chrome read these two properties, so one rule moves every row, menu, sheet and toast. */
+@media (pointer: coarse) {
+  :root {
+    --vesta-fs-chrome-device: 17px;
+    --vesta-lh-chrome-device: 24px;
+  }
+}
+
+/* One scrollbar for every scroller the theme shows (the chat, the sidebar, Settings, sheets, tables, code): thin, a
+   quiet thumb on no track. scrollbar-color inherits, so the root sets it once; scrollbar-width does not, so every
+   element takes it (inside :where(), at no weight). Safari before 26.2 knows neither property: with a mouse it gets the
+   same bar from the -webkit- pseudo-elements (a touch screen keeps its overlay bars). Chromium and Firefox ignore
+   those pseudo-elements once scrollbar-color is set. */
+html {
+  scrollbar-color: var(--vesta-scrollbar) transparent;
+}
+
+:where(*) {
+  scrollbar-width: thin;
+}
+
+@supports not (scrollbar-color: auto) {
+  @media (hover: hover) and (pointer: fine) {
+    :where(*)::-webkit-scrollbar {
+      width: 12px;
+      height: 12px;
+      background: transparent;
+    }
+
+    :where(*)::-webkit-scrollbar-track,
+    :where(*)::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    :where(*)::-webkit-scrollbar-thumb {
+      border: 4px solid transparent;
+      border-radius: var(--vesta-radius-full);
+      corner-shape: round;
+      background: var(--vesta-scrollbar) content-box;
+    }
+
+    :where(*)::-webkit-scrollbar-thumb:hover {
+      background-color: var(--vesta-scrollbar-hover);
+    }
+  }
+}
+
+/* Keyboard focus (NFR-5): the theme's own controls, in the frame and in its sheets, show one ring when reached from
+   the keyboard (never on a tap or click): 2px in the accent ink, which reaches 3:1 on every ground in every palette
+   (tests/palettes.spec.ts), 2px off the control. The roles in :where() add nothing to the rule's weight, so a
+   component's own :focus-visible rule wins exactly as it did before. */
+:where([data-vesta-shell], [role='dialog']) :is(
+  button, a, input, [role='radio'], [role='button'],
+  :where(summary, select, [role='link'], [role='checkbox'], [role='switch'], [role='tab'], [role='menuitem'], [role='menuitemradio'], [role='menuitemcheckbox'], [role='option'], [role='slider'], [tabindex]:not([tabindex='-1'], [contenteditable]))
+):focus-visible {
+  outline: var(--vesta-focus-width) solid var(--vesta-focus);
+  outline-offset: var(--vesta-focus-offset);
+}
+
+/* Selected text: a warm wash of the accent in every palette, never the browser's blue. The text keeps its own ink
+   (no colour is set), so light text on the dark toast and dark text on a card both stay readable; the wash's strength
+   per palette is pinned against every ink in tests/palettes.spec.ts. */
+::selection {
+  background: var(--vesta-text-selection);
+}
+
+/* Forced colours (Windows High Contrast): the system replaces every colour and drops box-shadows, so rings drawn
+   with a shadow, or in a token colour, vanish. Every focused element gets a real outline in the system's highlight
+   colour, text fields included; !important because it must also beat the components that swap the outline for a
+   shadow ring. */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px !important;
+  }
 }
 
 /* Hidden workspaces: DSH's folder chip on the empty-chat screen (it opens DSH's workspace picker) is not shown. */

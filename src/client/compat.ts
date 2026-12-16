@@ -1,5 +1,5 @@
 /**
- * The compatibility module: where the theme decides, on the running DSH, what it can use. Each part
+ * The compatibility module (DIST-3, DIST-6): where the theme decides, on the running DSH, what it can use. Each part
  * asks it for the DSH names it needs; a name this DSH lacks leaves that part to DSH's own UI and lands in the report
  * (`problems`), shown in the theme's settings and the browser console. The DSH names themselves are in `dsh.ts`.
  */

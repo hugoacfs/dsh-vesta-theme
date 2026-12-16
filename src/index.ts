@@ -1,5 +1,6 @@
 /**
- * Vesta, Host half: declares the theme's per-harness settings (one value per harness, applied on all its devices) in the settings namespace named after the theme's row, so the browser half can read and write them.
+ * Vesta, Host half: declares the theme's per-harness settings (one value per harness, applied on all its devices,
+ * CUST-8) in the settings namespace named after the theme's row, so the browser half can read and write them.
  * The browser half ships as `lib/client.js` (`exports["./client"]`).
  */
 import type { Context } from '@deepseek-ai/cordis'
@@ -28,9 +29,14 @@ export interface Config {
   toolRows: ToolRowSetting[]
   /** Access modes that ask before they turn on, beyond DSH's full access and automatic review. */
   confirmAccessModes: string[]
-  /** The font pack (IBM Plex, Fira, Geist by default, or System: the system fonts the theme used before the packs). */
-  fontPack: 'plex' | 'fira' | 'geist' | 'system'
-  /** The icon pack (Phosphor, Solar by default, Liquid glass, or DSH: DSH's own icons). */
+  /** Access modes drawn in the danger red rather than the warning amber (they also ask first). */
+  dangerAccessModes: string[]
+  /** The font pack: IBM Plex, Fira, Geist, or System (the system fonts). `auto`, the default, is no choice yet: the
+   * browser then shows System on Apple devices and Geist elsewhere. */
+  fontPack: 'auto' | 'plex' | 'fira' | 'geist' | 'system'
+  /** The answers' face: the UI's sans (default) or the reading serif. */
+  readingFont: 'serif' | 'sans'
+  /** The icon pack (Phosphor by default, Solar, Liquid glass, or DSH: DSH's own icons). */
   iconPack: 'phosphor' | 'solar' | 'liquid' | 'dsh'
   /** Liquid glass's tint: its own colours, every colour to the accent (amber), or blues to the accent and purples to gold (sunset). */
   iconTint: 'original' | 'amber' | 'sunset'
@@ -38,9 +44,9 @@ export interface Config {
   font: string
   /** The uploaded mark in use (asset id), or empty for the theme's own. */
   mark: string
-  /** Hide workspaces: use the open folder or root workspace for new chats. */
+  /** Hide workspaces: no workspace choice anywhere in the theme; new chats always start in the fixed workspace. */
   hideWorkspaces: boolean
-  /** The fixed workspace's folder path; empty for the workspace holding most chats. Used while `hideWorkspaces` is on. */
+  /** The fixed workspace's folder path; empty for the first one made. Used while `hideWorkspaces` is on. */
   workspace: string
   /** Folders: while `hideWorkspaces` is on, the fixed workspace is the chat list's top level and every other workspace a folder. */
   folders: boolean
@@ -51,7 +57,18 @@ export interface Config {
   localIcon: 'laptop' | 'desktop'
   /** The accent colour: Vesta's amber (default), or blue, which a native app's Local mode uses to set itself apart. */
   accent: 'amber' | 'blue'
+  /** The suggestions on the new-chat screen: up to four cards, each filling the composer with its text when tapped.
+   * An entry is a short prompt, or a prompt with a one-line description and an icon. An empty list shows the theme's
+   * own. */
+  starters: StarterSetting[]
 }
+
+/** One suggestion: the prompt alone, or the prompt with a one-line description and the name of one of the theme's icons
+ * (for example `calendar-blank`, `lightbulb`, `code`; an unknown name draws the default). */
+export type StarterSetting = string | { text: string; description?: string; icon?: string }
+
+/** The suggestions a new harness starts with (the same four the browser half falls back to). */
+export const DEFAULT_STARTERS: readonly string[] = ['Plan my day', 'Draft a message', 'Summarise a document', 'Brainstorm ideas']
 
 /** One configured tool row. */
 export interface ToolRowSetting {
@@ -74,7 +91,9 @@ export const Config = z.object({
     titles: z.object({ running: z.string(), done: z.string(), failed: z.string(), stopped: z.string() }),
   })).default([]).volatile(),
   confirmAccessModes: z.array(z.string()).default([]).volatile(),
-  fontPack: z.union(['plex', 'fira', 'geist', 'system']).default('geist').volatile(),
+  dangerAccessModes: z.array(z.string()).default([]).volatile(),
+  fontPack: z.union(['auto', 'plex', 'fira', 'geist', 'system']).default('geist').volatile(),
+  readingFont: z.union(['serif', 'sans']).default('sans').volatile(),
   iconPack: z.union(['phosphor', 'solar', 'liquid', 'dsh']).default('solar').volatile(),
   iconTint: z.union(['original', 'amber', 'sunset']).default('sunset').volatile(),
   font: z.string().default('').volatile(),
@@ -85,6 +104,10 @@ export const Config = z.object({
   existingFolders: z.boolean().default(false).volatile(),
   accent: z.union(['amber', 'blue']).default('amber').volatile(),
   localIcon: z.union(['laptop', 'desktop']).default('laptop').volatile(),
+  starters: z.array(z.union([
+    z.string(),
+    z.object({ text: z.string().required(), description: z.string(), icon: z.string() }),
+  ])).default([]).volatile(),
 })
 
 /** DSH's web server, sign-in check and profile, as far as the routes use them. */

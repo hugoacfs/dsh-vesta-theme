@@ -1,35 +1,39 @@
-/* The Theme row in Settings. */
+/* The "Your font and mark" row in Settings: a card of its own under its caption (styles/settings.css draws the cell,
+   theme/AppearanceRow.module.css the caption). Selection is neutral, as in the rows above it: a heavier ring, never the
+   accent. */
 .row {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px 0;
+  gap: var(--vesta-space-8);
+  padding: var(--vesta-space-16) 0;
+  --edge: var(--vesta-control-edge);
+  --line: var(--vesta-hairline, 1px);
 }
 
-.title {
-  color: var(--vesta-label-1);
-  font-size: 16px;
-  font-weight: 500;
-}
-
+/* The card's note: caption (12/16, 400, 0.01em), as a row's description. */
 .hint {
   color: var(--vesta-label-3);
-  font-size: 13px;
+  font-size: var(--vesta-fs-caption);
+  font-weight: var(--vesta-fw-caption, 400);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption, 0.01em);
+  text-wrap: pretty;
 }
 
+/* Font, Mark: row labels (regular, label-1), under the card's caption. */
 .label {
-  margin-top: 8px;
-  color: var(--vesta-label-3);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  margin-top: var(--vesta-space-8);
+  color: var(--vesta-label-1);
+  font-size: var(--vesta-fs-callout);
+  font-weight: 400;
+  line-height: var(--vesta-lh-callout);
 }
 
 .choices {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--vesta-space-8);
 }
 
 .item {
@@ -37,47 +41,79 @@
   display: flex;
 }
 
+/* A font: its specimen line over its name, 60px in all (8 + 24 + 4 + 16 + 8). A two-line choice, so taller than a
+   control height and over a touch target. */
 .fontChoice {
   display: flex;
   flex: 1;
-  min-height: 52px;
+  min-width: 0;
   flex-direction: column;
   justify-content: center;
-  gap: 2px;
-  padding: 8px 40px 8px 14px;
+  gap: var(--vesta-space-4);
+  padding: var(--vesta-space-8) var(--vesta-space-40) var(--vesta-space-8) var(--vesta-space-12);
   border: 0;
-  border-radius: 12px;
-  background: var(--vesta-control);
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: transparent !important;
+  box-shadow: inset 0 0 0 var(--line) var(--edge);
   color: var(--vesta-label-1);
+  font: inherit;
   text-align: left;
   cursor: pointer;
+  --vesta-qa-exempt: "a two-line choice (a specimen over its name: 8 + 24 + 4 + 16 + 8), not a control height";
+}
+
+.markChoice {
+  box-shadow: inset 0 0 0 var(--line) var(--edge);
 }
 
 .fontChoice[aria-checked='true'],
 .markChoice[aria-checked='true'] {
-  box-shadow: 0 0 0 2px var(--vesta-accent);
+  box-shadow: inset 0 0 0 2px var(--vesta-surface), 0 0 0 2px var(--vesta-label-1);
 }
 
+.fontChoice:focus-visible,
+.markChoice:focus-visible,
+.addMark:focus-visible,
+.add:focus-visible {
+  outline: 2px solid var(--vesta-focus);
+  outline-offset: var(--vesta-focus-offset, 2px);
+}
+
+/* The specimen: the phone's body pair (17/24, regular), large enough to judge a face by. */
 .sample {
-  font-size: 17px;
+  overflow: hidden;
+  font-size: var(--vesta-fs-body);
+  font-weight: var(--vesta-fw-body, 400);
+  line-height: var(--vesta-lh-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .name {
   color: var(--vesta-label-3);
-  font-size: 12px;
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption, 0.01em);
+}
+
+.fontChoice[aria-checked='true'] .name {
+  color: var(--vesta-label-2);
+  font-weight: 600;
+  --vesta-qa-exempt: "selected: the name is semibold, as every selected state";
 }
 
 .remove {
   position: absolute;
   top: 50%;
-  right: 6px;
+  right: var(--vesta-space-8);
   transform: translateY(-50%);
 }
 
 .marks {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--vesta-space-12);
 }
 
 .markChoice,
@@ -86,12 +122,13 @@
   place-items: center;
   width: 56px;
   height: 56px;
-  padding: 4px;
+  padding: var(--vesta-space-4);
   border: 0;
   border-radius: 30%;
   corner-shape: var(--dsw-corner-shape, round);
-  background: var(--vesta-control);
+  background: transparent !important;
   cursor: pointer;
+  --vesta-qa-exempt: "a 56px picture tile (the mark at the size the app shows it), with the control corner of 30%";
 }
 
 .markChoice img {
@@ -102,38 +139,77 @@
 }
 
 .marks .remove {
-  top: -4px;
-  right: -8px;
+  top: calc(0px - var(--vesta-space-4));
+  right: calc(0px - var(--vesta-space-8));
   transform: none;
 }
 
+/* Adding is an action: the accent, as ink. */
 .addMark,
 .add {
   color: var(--vesta-accent-text);
+  box-shadow: inset 0 0 0 var(--line) var(--edge);
 }
 
+.addMark { font-size: var(--vesta-icon-20); }
+
+/* "Add a font…": a 36px row with a mouse, a full target on touch; body text, a 20px icon 8px before it. */
 .add {
   display: flex;
-  min-height: 44px;
+  height: var(--vesta-h-36, 36px);
   align-items: center;
-  gap: 8px;
-  padding: 0 14px;
-  border: 1px dashed var(--vesta-separator);
-  border-radius: 12px;
-  background: transparent;
+  gap: var(--vesta-space-8);
+  padding: 0 var(--vesta-space-12);
+  border: 0;
+  border-radius: var(--vesta-radius-md);
+  corner-shape: var(--dsw-corner-shape, round);
+  background: transparent !important;
   font: inherit;
+  font-size: var(--vesta-fs-callout);
+  line-height: var(--vesta-lh-callout);
   cursor: pointer;
 }
 
+.add:disabled,
+.addMark:disabled {
+  opacity: var(--vesta-disabled-opacity, 0.4);
+  cursor: default;
+}
+
 .error {
-  margin: 4px 0 0;
+  margin: var(--vesta-space-4) 0 0;
   color: var(--vesta-error);
-  font-size: 13px;
+  font-size: var(--vesta-fs-subhead);
+  font-weight: var(--vesta-fw-subhead, 500);
+  line-height: var(--vesta-lh-subhead);
 }
 
 .report ul {
-  margin: 4px 0 0;
-  padding-left: 18px;
+  margin: var(--vesta-space-4) 0 0;
+  padding-left: var(--vesta-space-20);
   color: var(--vesta-label-2);
-  font-size: 13px;
+  font-size: var(--vesta-fs-caption);
+  line-height: var(--vesta-lh-caption);
+  letter-spacing: var(--vesta-tr-caption, 0.01em);
+}
+
+@media (pointer: coarse) {
+  .label { font-size: var(--vesta-fs-body); line-height: var(--vesta-lh-body); }
+  .add { height: var(--vesta-target); font-size: var(--vesta-fs-body); line-height: var(--vesta-lh-body); }
+
+  /* Remove: the small × keeps its look and takes a 44px touch area. */
+  .remove::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--vesta-target);
+    height: var(--vesta-target);
+    content: '';
+    transform: translate(-50%, -50%);
+  }
+}
+
+@media (forced-colors: active) {
+  .fontChoice, .markChoice, .add, .addMark { outline: 1px solid ButtonText; }
+  .fontChoice[aria-checked='true'], .markChoice[aria-checked='true'] { outline: 3px solid Highlight; }
 }

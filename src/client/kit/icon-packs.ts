@@ -1,5 +1,5 @@
 /**
- * The icon packs: Phosphor, Solar (two-tone, the default), Liquid glass (full colour), and DSH
+ * The icon packs: Phosphor (the default), Solar (line), Liquid glass (full colour), and DSH
  * (DSH's own drawing). A pack draws both DSH's product icons (through the replacements the theme registers with DSH's
  * theme service) and the icons Vesta's own components draw (through {@link iconArt}). The chosen pack is held here for the
  * page, so every `Icon` follows it. Phosphor and Solar are in the bundle; Liquid glass is fetched when chosen (it is
@@ -259,8 +259,9 @@ function phosphorArt(name: string, weight: IconWeight): IconArt | undefined {
 
 /**
  * One icon in one pack.
- * - Solar draws each weight in its own style: two-tone solid (regular) and solid (bold and fill), with line-only icons
- *   (chevrons, arrows, close, tick) as Solar's outline; each drawing carries its own paint.
+ * - Solar draws regular as its line style (Linear), bold as the same line heavier, and fill (selected states) as its
+ *   solid style; line-only icons (chevrons, arrows, close, tick) stay lines. Its two-tone style is not used: at the
+ *   16 to 20px the theme draws icons, the half-strength part merges into a grey blob. Each drawing carries its own paint.
  * - Liquid glass draws regular and bold in full colour, every icon included, and fill as Withicons' one-colour glossy
  *   solid (a selected state takes the control's colour). Until its file arrives, Phosphor stands in.
  * - The DSH pack draws DSH's own glyph from its icon sprite where DSH has one for the meaning, and otherwise Phosphor's

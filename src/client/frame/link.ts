@@ -1,7 +1,7 @@
 /**
  * What the frame and the chat list tell each other, wired once by the theme's entry: the list names the folder the
- * phone's back button returns to, and asks the frame whether the desktop sidebar is open (to show a folder from the
- * chat header).
+ * phone's back button returns to, asks the frame whether the desktop sidebar is open (to show a folder from the
+ * chat header), and lends the frame its New chat action for the keyboard command.
  */
 import type { Observable } from '../dsh.ts'
 
@@ -13,6 +13,8 @@ export interface FrameLink {
   setBackTitle: (title: string | null) => void
   /** Whether the desktop sidebar is open; the frame sets it (false until it does). */
   sidebarOpen: () => boolean
+  /** Start a new chat, as the list's New chat does; the chat list sets it (the frame's ⌘⇧O runs it). */
+  newChat?: (() => void) | undefined
 }
 
 /**

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * The font packs (IBM Plex, Fira, Geist default, System): each pack's stacks fall back to the system fonts; every
+ * The font packs (IBM Plex, Fira, Geist, System; unset, System on Apple devices and Geist elsewhere): each pack's stacks fall back to the system fonts; every
  * packaged face is declared at the theme's fonts address under the page; a chosen pack sets the text, code and title
  * stacks, System sets nothing (the palettes' stacks stay); an uploaded font still leads the pack; and every file the
  * manifest names is in the bundle, with each family's licence.
@@ -8,17 +8,38 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { asFontPack, packSheet, packStacks } from '../src/client/theme/fontpacks.ts'
+import { asFontPack, defaultFontPack, isAppleDevice, packSheet, packStacks } from '../src/client/theme/fontpacks.ts'
 import { FONT_PACK_FACES } from '../src/client/theme/fonts.generated.ts'
 import { FONT_CODE, FONT_DISPLAY, FONT_TEXT } from '../src/client/theme/palettes.ts'
 import { fontSheet } from '../src/client/custom/index.ts'
 
 describe('font packs', () => {
-  it('reads a stored pack, defaulting to Geist', () => {
-    expect(asFontPack('geist')).toBe('geist')
-    expect(asFontPack('system')).toBe('system')
-    expect(asFontPack('comic-sans')).toBe('geist')
-    expect(asFontPack(undefined)).toBe('geist')
+  it('reads a stored pack; with none saved, an Apple device gets System and any other device Geist', () => {
+    const iphone = { platform: 'iPhone', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)' }
+    const mac = { platform: 'MacIntel', userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' }
+    const linux = { platform: 'Linux x86_64', userAgent: 'Mozilla/5.0 (X11; Linux x86_64)' }
+    const windows = { platform: 'Win32', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' }
+    expect([iphone, mac, linux, windows, undefined].map(device => isAppleDevice(device))).toEqual([true, true, false, false, false])
+    expect(defaultFontPack(iphone)).toBe('system')
+    expect(defaultFontPack(mac)).toBe('system')
+    expect(defaultFontPack(linux)).toBe('geist')
+    // `auto` is the setting's default (no choice yet); unknown values read the same way.
+    for (const unset of ['auto', undefined, 'comic-sans']) {
+      expect(asFontPack(unset, iphone)).toBe('system')
+      expect(asFontPack(unset, windows)).toBe('geist')
+    }
+    // A saved choice is never replaced, on any device.
+    for (const saved of ['plex', 'fira', 'geist', 'system']) {
+      expect(asFontPack(saved, iphone)).toBe(saved)
+      expect(asFontPack(saved, linux)).toBe(saved)
+    }
+  })
+
+  it('keeps the setting key and its saved values, with Geist as the default', async () => {
+    const { Config } = await import('../src/index.ts')
+    const read = (input: object): unknown => (Config(input as never).fontPack as unknown as { get(): unknown }).get()
+    expect(read({})).toBe('geist')
+    for (const saved of ['plex', 'fira', 'geist', 'system']) expect(read({ fontPack: saved })).toBe(saved)
   })
 
   it('keeps the system stacks as System, and behind every pack', () => {
