@@ -1,5 +1,7 @@
 # DSH Vesta Theme
 
+[![DSH Vesta Theme on dshsea](https://dshsea.com/badge.svg)](https://dshsea.com/r/hugoacfs/dsh-vesta-theme)
+
 Vesta is a phone-first theme for DeepSeek Harness Web. On a phone, swipe between the chat list and the conversation. On a desktop, keep the chat list, conversation and tools side by side. The same plugin supplies both layouts.
 
 ## Install
