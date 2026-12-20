@@ -28,6 +28,8 @@
 
 /* ── The page: a column, its name and its one-line purpose ─────────────────────────────────────────────────────── */
 
+/* Newer hosts wrap each section in a slot item and group its heading and intro. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] > [data-slot-item] > :has(> [class*='_sectionHeader']),
 [data-shortcut-modal='settings'] [data-slot='settings.section'] > :has(> [class*='_intro']),
 [data-shortcut-modal='settings'] [data-slot='settings.section'] > section:has(> [class*='_balanceCard']) {
   max-width: none;
@@ -39,6 +41,7 @@
 
 /* The name: headline, its first line level with the section list's first row; the purpose in body under it. Both start
    on the rows' text edge, as a group's caption does. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] > [data-slot-item] > * > [class*='_sectionHeader'] > h2,
 [data-shortcut-modal='settings'] [data-slot='settings.section'] > :has(> [class*='_intro']) > h2 {
   margin: 0;
   padding: var(--vesta-space-12) var(--settings-row-x) 0;
@@ -49,6 +52,7 @@
   letter-spacing: var(--vesta-tr-headline);
 }
 
+[data-shortcut-modal='settings'] [data-slot='settings.section'] > [data-slot-item] > * > [class*='_sectionHeader'] > [class*='_intro'],
 [data-shortcut-modal='settings'] [data-slot='settings.section'] > * > [class*='_intro'] {
   margin: 0 0 var(--vesta-space-16);
   padding: 0 var(--settings-row-x);
@@ -136,7 +140,7 @@
 /* ── Badges: the meta pill ─────────────────────────────────────────────────────────────────────────────────────── */
 
 /* 20 tall, caption type at 500, the fill and the second ink, fully round: the environment badge's pill. */
-[data-shortcut-modal='settings'] [data-slot='settings.section'] :is(span[class*='_tag_'], span[class*='_rowTag'], span[class*='_brokenBadge']) {
+[data-shortcut-modal='settings'] [data-slot='settings.section'] :is(span[data-tone], span[class*='_rowTag'], span[class*='_brokenBadge']) {
   box-sizing: border-box;
   flex: none;
   height: var(--vesta-space-20);
@@ -152,12 +156,12 @@
   letter-spacing: var(--vesta-tr-caption);
 }
 
-[data-shortcut-modal='settings'] [data-slot='settings.section'] :is(span[class*='_tag_'][data-tone='danger'], span[class*='_brokenBadge']) {
+[data-shortcut-modal='settings'] [data-slot='settings.section'] :is(span[data-tone='danger'], span[class*='_brokenBadge']) {
   background: var(--vesta-error-soft);
   color: var(--vesta-error);
 }
 
-[data-shortcut-modal='settings'] [data-slot='settings.section'] span[class*='_tag_'][data-tone='warning'] {
+[data-shortcut-modal='settings'] [data-slot='settings.section'] span[data-tone='warning'] {
   background: var(--vesta-warn-soft);
   color: var(--vesta-warn);
 }
@@ -165,9 +169,9 @@
 /* ── Buttons: the kit's ────────────────────────────────────────────────────────────────────────────────────────── */
 
 /* Every text button of these pages and their dialogs: the control corner, subhead type, the kit's five states. */
-:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:is([class*='_fetchDialog'], [class*='_deleteDialog']), [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is(button[class*='_primaryButton'], button[class*='_secondaryButton'], button[class*='_dangerButton'], button[class*='_linkButton'], button[class*='_addModelButton'], a[class*='_linkButton'], button[class*='_button_']),
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:is([class*='_fetchDialog'], [class*='_deleteDialog']), [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is(button[class*='_primaryButton'], button[class*='_secondaryButton'], button[class*='_dangerButton'], button[class*='_linkButton'], button[class*='_addModelButton'], a[class*='_linkButton'], button:is([class*='_button_'], [class$='_button'], [class*='_button '])),
 [data-shortcut-modal='settings'] [data-slot='settings.section'] :is([data-agent-preset-id] button[class*='_iconButton'], [class*='_failure'] > button),
-[role='dialog']:not([data-shortcut-modal]):is(:has(> * [class*='_viewerCode']), :has(> [class*='_actions'] > [class*='_primaryButton'])) button[class*='_button_'] {
+[role='dialog']:not([data-shortcut-modal]):is(:has(> * [class*='_viewerCode']), :has(> [class*='_actions'] > [class*='_primaryButton'])) button:is([class*='_button_'], [class$='_button'], [class*='_button ']) {
   --settings-button-bg: transparent;
   box-sizing: border-box;
   position: relative;
@@ -194,15 +198,15 @@
 }
 
 /* Secondary: the fill and the finish. */
-:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:is([class*='_fetchDialog'], [class*='_deleteDialog']), [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is(button[class*='_secondaryButton'], button[class*='_dangerButton'], button[class*='_addModelButton'], a[class*='_linkButton'], button[class*='_outline_'], button[class*='_helpButton'][class*='_button_']),
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:is([class*='_fetchDialog'], [class*='_deleteDialog']), [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is(button[class*='_secondaryButton'], button[class*='_dangerButton'], button[class*='_addModelButton'], a[class*='_linkButton'], button:is([class*='_outline_'], [class$='_outline'], [class*='_outline ']), button[class*='_helpButton']:is([class*='_button_'], [class$='_button'], [class*='_button '])),
 [data-shortcut-modal='settings'] [data-slot='settings.section'] :is([data-agent-preset-id] button[class*='_iconButton'], [class*='_failure'] > button),
-[role='dialog']:not([data-shortcut-modal]):is(:has(> * [class*='_viewerCode']), :has(> [class*='_actions'] > [class*='_primaryButton'])) button[class*='_outline_'] {
+[role='dialog']:not([data-shortcut-modal]):is(:has(> * [class*='_viewerCode']), :has(> [class*='_actions'] > [class*='_primaryButton'])) button:is([class*='_outline_'], [class$='_outline'], [class*='_outline ']) {
   --settings-button-bg: var(--vesta-fill);
   box-shadow: var(--vesta-finish);
 }
 
 /* Primary: the accent, its ink, the finish. */
-:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is(button[class*='_primaryButton'], button[class*='_primary_'], a[class*='_linkButton'][class*='_primary']),
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is(button[class*='_primaryButton'], button:is([class*='_primary_'], [class$='_primary'], [class*='_primary ']), a[class*='_linkButton'][class*='_primary']),
 [role='dialog']:not([data-shortcut-modal]):has(> [class*='_actions'] > [class*='_primaryButton']) button[class*='_primaryButton'] {
   --settings-button-bg: var(--vesta-accent);
   box-shadow: var(--vesta-finish);
@@ -228,21 +232,21 @@
 }
 
 @media (hover: hover) {
-  :is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:is([class*='_fetchDialog'], [class*='_deleteDialog']), [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is(button[class*='_secondaryButton'], button[class*='_dangerButton'], button[class*='_linkButton'], button[class*='_addModelButton'], a[class*='_linkButton'], button[class*='_button_']):hover:not(:disabled),
+  :is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:is([class*='_fetchDialog'], [class*='_deleteDialog']), [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is(button[class*='_secondaryButton'], button[class*='_dangerButton'], button[class*='_linkButton'], button[class*='_addModelButton'], a[class*='_linkButton'], button:is([class*='_button_'], [class$='_button'], [class*='_button '])):hover:not(:disabled),
   [data-shortcut-modal='settings'] [data-slot='settings.section'] :is([data-agent-preset-id] button[class*='_iconButton'], [class*='_failure'] > button):hover:not(:disabled),
-  [role='dialog']:not([data-shortcut-modal]):is(:has(> * [class*='_viewerCode']), :has(> [class*='_actions'] > [class*='_primaryButton'])) button[class*='_outline_']:hover:not(:disabled) {
+  [role='dialog']:not([data-shortcut-modal]):is(:has(> * [class*='_viewerCode']), :has(> [class*='_actions'] > [class*='_primaryButton'])) button:is([class*='_outline_'], [class$='_outline'], [class*='_outline ']):hover:not(:disabled) {
     background: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--settings-button-bg));
   }
 
-  :is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is(button[class*='_primaryButton'], button[class*='_primary_'], a[class*='_linkButton'][class*='_primary']):hover:not(:disabled),
+  :is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is(button[class*='_primaryButton'], button:is([class*='_primary_'], [class$='_primary'], [class*='_primary ']), a[class*='_linkButton'][class*='_primary']):hover:not(:disabled),
   [role='dialog']:not([data-shortcut-modal]):has(> [class*='_actions'] > [class*='_primaryButton']) button[class*='_primaryButton']:hover:not(:disabled) {
     background: var(--vesta-accent-hover);
   }
 }
 
-:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:is([class*='_fetchDialog'], [class*='_deleteDialog']), [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is(button[class*='_primaryButton'], button[class*='_secondaryButton'], button[class*='_dangerButton'], button[class*='_linkButton'], button[class*='_addModelButton'], a[class*='_linkButton'], button[class*='_button_']):active:not(:disabled),
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:is([class*='_fetchDialog'], [class*='_deleteDialog']), [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is(button[class*='_primaryButton'], button[class*='_secondaryButton'], button[class*='_dangerButton'], button[class*='_linkButton'], button[class*='_addModelButton'], a[class*='_linkButton'], button:is([class*='_button_'], [class$='_button'], [class*='_button '])):active:not(:disabled),
 [data-shortcut-modal='settings'] [data-slot='settings.section'] :is([data-agent-preset-id] button[class*='_iconButton'], [class*='_failure'] > button):active:not(:disabled),
-[role='dialog']:not([data-shortcut-modal]):is(:has(> * [class*='_viewerCode']), :has(> [class*='_actions'] > [class*='_primaryButton'])) button[class*='_button_']:active:not(:disabled) {
+[role='dialog']:not([data-shortcut-modal]):is(:has(> * [class*='_viewerCode']), :has(> [class*='_actions'] > [class*='_primaryButton'])) button:is([class*='_button_'], [class$='_button'], [class*='_button ']):active:not(:disabled) {
   background: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--settings-button-bg));
   transform: scale(var(--vesta-press-scale));
   transition-duration: var(--vesta-dur-press);
@@ -379,16 +383,30 @@
 
 /* ── Models: the provider editor (a key, an endpoint, a model list) ────────────────────────────────────────────── */
 
+/* The new provider footer has negative margins and a sticky backdrop. On the theme's
+   inset cards its divider crosses the last field, so keep actions in the form flow. */
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_editorFooterSticky'] {
+  position: static;
+  margin: 0;
+  padding: var(--vesta-space-12) 0 0;
+  border-top: var(--settings-hairline) solid var(--vesta-separator);
+  background: transparent;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_editorFooterSticky']::after {
+  content: none;
+}
+
 /* The editor opens inside its provider's row, on the same card: a hairline, then the fields. The first-run card and the
    add card are the same form on a card of their own. */
-[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_editor']:has(> [class*='_editorActions']) {
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_editor']:has(> [class*='_editorActions'], > [class*='_editorFooter']) {
   gap: var(--vesta-space-16);
   padding: var(--vesta-space-16) 0;
   border-radius: 0;
   background: transparent;
 }
 
-[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_rowCard'] > [class*='_editor']:has(> [class*='_editorActions']) {
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_rowCard'] > [class*='_editor']:has(> [class*='_editorActions'], > [class*='_editorFooter']) {
   border-top: var(--settings-hairline) solid var(--vesta-separator);
 }
 
@@ -397,7 +415,7 @@
   padding: var(--vesta-space-16);
 }
 
-[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_addCard'] [class*='_editor']:has(> [class*='_editorActions']) {
+[data-shortcut-modal='settings'] [data-slot='settings.section'] [class*='_addCard'] [class*='_editor']:has(> [class*='_editorActions'], > [class*='_editorFooter']) {
   padding: 0;
 }
 
@@ -429,7 +447,7 @@
   gap: var(--vesta-space-4);
 }
 
-:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is([class*='_fieldLabel'], [class*='_modelCatalogTitle'], [class*='_customizedSummary']) {
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) :is([class*='_fieldLabel'], [class*='_modelCatalogTitle'], [class*='_customizedSummary'], [class*='_foldHead'] > button[aria-controls][aria-expanded]) {
   color: var(--vesta-label-2);
   font-size: var(--vesta-fs-subhead);
   font-weight: var(--vesta-fw-subhead);
@@ -534,7 +552,7 @@
 }
 
 /* "?" beside a label: a round 20px mark on the fill, its touch area a full target. */
-:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) button[class*='_helpButton']:not([class*='_button_']) {
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) button[class*='_helpButton']:not(:is([class*='_button_'], [class$='_button'], [class*='_button '])) {
   position: relative;
   width: var(--vesta-space-20);
   height: var(--vesta-space-20);
@@ -547,7 +565,7 @@
   --vesta-qa-exempt: "a help mark in a label's line, the height of the line";
 }
 
-:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) button[class*='_helpButton']:not([class*='_button_'])::after {
+:is([data-shortcut-modal='settings'] [data-slot='settings.section'], [role='dialog']:where(:has(> [class*='_content'] [class*='_keyInput']))) button[class*='_helpButton']:not(:is([class*='_button_'], [class$='_button'], [class*='_button ']))::after {
   position: absolute;
   inset: calc(0px - var(--vesta-space-12));
   content: '';
@@ -559,7 +577,7 @@
   border-top: var(--settings-hairline) solid var(--vesta-separator);
 }
 
-[data-shortcut-modal='settings'] [data-slot='settings.section'] summary[class*='_customizedSummary'] {
+[data-shortcut-modal='settings'] [data-slot='settings.section'] :is(summary[class*='_customizedSummary'], [class*='_foldHead'] > button[aria-controls][aria-expanded]) {
   box-sizing: border-box;
   gap: var(--vesta-space-8);
   min-height: var(--settings-dense);
@@ -570,7 +588,7 @@
 }
 
 @media (hover: hover) {
-  [data-shortcut-modal='settings'] [data-slot='settings.section'] summary[class*='_customizedSummary']:hover {
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] :is(summary[class*='_customizedSummary'], [class*='_foldHead'] > button[aria-controls][aria-expanded]):hover {
     background: var(--vesta-hover);
   }
 }
@@ -1393,7 +1411,7 @@
   color: var(--vesta-label-1);
 }
 
-[role='dialog'][class*='_guideDialog'] span[class*='_tag_'] {
+[role='dialog'][class*='_guideDialog'] span[data-tone] {
   height: var(--vesta-space-20);
   padding: 0 var(--vesta-space-8);
   background: var(--vesta-fill);
@@ -1436,7 +1454,7 @@
     transform: translate(-50%, -50%);
   }
 
-  [data-shortcut-modal='settings'] [data-slot='settings.section'] :is(summary[class*='_customizedSummary'], label:has(> input[type='checkbox'])) {
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] :is(:is(summary[class*='_customizedSummary'], [class*='_foldHead'] > button[aria-controls][aria-expanded]), label:has(> input[type='checkbox'])) {
     min-height: var(--vesta-target);
   }
 
@@ -1449,6 +1467,7 @@
 /* ── Phone (DSH's breakpoint for this window) ──────────────────────────────────────────────────────────────────── */
 
 @media (max-width: 767.98px) {
+  [data-shortcut-modal='settings'] [data-slot='settings.section'] > [data-slot-item] > * > [class*='_sectionHeader'] > h2,
   [data-shortcut-modal='settings'] [data-slot='settings.section'] > :has(> [class*='_intro']) > h2 {
     padding-top: var(--vesta-space-4);
   }

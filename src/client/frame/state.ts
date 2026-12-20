@@ -49,11 +49,15 @@ export interface FrameLayout {
  * @param state - frame state.
  * @returns widths and modes.
  */
-export function layoutOf(state: FrameState): FrameLayout {
+export function layoutOf(state: FrameState, share?: number): FrameLayout {
   const phone = state.width < PHONE_MAX
   const sidebarWidth = phone ? state.width : state.sidebarOpen ? SIDEBAR_WIDTH : 0
-  const rightbarWidth = Math.round(Math.min(RIGHTBAR_MAX, Math.max(RIGHTBAR_MIN, state.width * RIGHTBAR_SHARE)))
-  const room = state.width - (phone ? 0 : sidebarWidth) - rightbarWidth
+  const defaultWidth = Math.round(Math.min(RIGHTBAR_MAX, Math.max(RIGHTBAR_MIN, state.width * RIGHTBAR_SHARE)))
+  const available = state.width - (phone ? 0 : sidebarWidth)
+  // A remembered wide split must never push the chat off screen.
+  const rightbarWidth = share === undefined || available < RIGHTBAR_MIN + CHAT_MIN
+    ? defaultWidth : Math.max(RIGHTBAR_MIN, Math.min(available - CHAT_MIN, Math.round(available * share)))
+  const room = available - rightbarWidth
   const rightbarFits = !phone && room >= CHAT_MIN
   return {
     phone,

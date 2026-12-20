@@ -27,6 +27,13 @@ it('sets the live row off from the steps, its speed hidden until text streams', 
   expect(getComputedStyle(document.getElementById('speed')!).opacity).toBe('0')
 })
 
+it('leaves a gap before the first pending steering bubble below the hidden running line', () => {
+  document.body.innerHTML = '<div data-chat-flow><div data-chat-running></div><div data-pending-steering id="first"></div><div data-pending-steering id="second"></div></div>'
+  const gap = (id: string) => getComputedStyle(document.getElementById(id)!).getPropertyValue('--dsh-chat-flow-gap')
+  expect(gap('first')).toBe('var(--vesta-space-12)')
+  expect(gap('second')).toBe('')
+})
+
 it('rings the running step\'s circle in amber and lets it glow', () => {
   document.body.innerHTML = '<div data-step-process-content><div data-state="running"><div data-disclosure-row><span id="step-icon"></span></div></div></div>'
   expect(getComputedStyle(document.getElementById('step-icon')!).boxShadow).toBe('inset 0 0 0 1.5px var(--vesta-accent-ink), inset 0 0 0 calc(var(--vesta-step-dot) / 2) var(--vesta-glow), 0 0 0 4px var(--vesta-glow)')

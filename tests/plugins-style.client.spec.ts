@@ -137,7 +137,7 @@ describe('the lists', () => {
     expect(style('experimental').height).toBe('var(--vesta-space-20)')
     expect(style('experimental').borderRadius).toBe('var(--vesta-radius-full)')
     expect(style('failed').color).toBe('var(--vesta-error)')
-    expect(rule("[data-plugin-panel] span[class*='_tag_']")).not.toContain('accent')
+    expect(rule("[data-plugin-panel] span[data-tone]")).not.toContain('accent')
   })
 
   it('draw switches as Settings\' (44 by 28, the switch token when on, an edge when off)', () => {
@@ -209,4 +209,11 @@ describe('the sheet', () => {
     expect(touch).toContain('width: max(100%, var(--vesta-target));')
     expect(code).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^@]*transition: none;/)
   })
+})
+
+it('styles toolbar actions and status pills with prefixed module names', () => {
+  document.body.innerHTML = installed.replace(/_(button|outline|primary|tag)_\w+_\d+/g, 'UI_$1')
+  expect(style('refresh').getPropertyValue('--plugins-button-bg')).toBe('var(--vesta-fill)')
+  expect(style('add').getPropertyValue('--plugins-button-bg')).toBe('var(--vesta-accent)')
+  expect(style('experimental').color).toBe('var(--vesta-label-2)')
 })

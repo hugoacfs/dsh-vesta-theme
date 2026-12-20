@@ -9,6 +9,12 @@
                             keyboard is open, since the home indicator is under it then);
    --vesta-push-time        how long a screen change takes: --vesta-dur-slow, scaled by --vesta-settle after a swipe. */
 
+@property --vesta-rightbar-width {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
 .frame {
   --vesta-bar-height: var(--vesta-space-48);
   --vesta-chrome-button: var(--vesta-space-32);
@@ -25,8 +31,8 @@
   box-sizing: border-box;
   overflow: hidden;
   background: var(--vesta-canvas, var(--dsw-alias-bg-base));
-  /* The sidebar opening and closing, and the right panel taking its room. */
-  transition: grid-template-columns var(--vesta-dur-slow) var(--vesta-ease-spring);
+  /* Only the right panel's track interpolates. The sidebar reserves its final space at once. */
+  transition: --vesta-rightbar-width var(--vesta-dur-slow) var(--vesta-ease-spring);
 }
 
 @media (pointer: coarse) {
@@ -60,12 +66,20 @@
   background: var(--vesta-sidebar, var(--dsw-alias-bg-base));
 }
 
-/* Desktop: where the sidebar and the canvas are the same colour (OLED, both black) a hairline parts them. The token is
-   transparent in the other palettes, where the grey step does it. */
+/* Desktop: move the whole sidebar over the chat without changing the grid during the slide. */
 .frame:not([data-vesta-phone]) .sidebar {
-  position: relative;
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: var(--vesta-z-sticky);
+  width: var(--vesta-sidebar-full-width);
+  transition: transform var(--vesta-dur-slow) var(--vesta-ease-spring);
 }
 
+.frame:not([data-vesta-phone]):not([data-sidebar-open]) .sidebar {
+  transform: translateX(-100%);
+}
+
+/* The hairline moves with the sidebar on palettes that use it. */
 .frame:not([data-vesta-phone]) .sidebar::after {
   content: '';
   position: absolute;
@@ -80,17 +94,6 @@
 .sidebarInner {
   height: 100%;
   min-height: 0;
-}
-
-/* Desktop: the sidebar's contents keep the open width and slide out with the closing column (and in with the opening
-   one): at every moment their right edge is the column's edge, so nothing reflows or squeezes. */
-.frame:not([data-vesta-phone]) .sidebarInner {
-  width: var(--vesta-sidebar-full-width);
-  transition: transform var(--vesta-dur-slow) var(--vesta-ease-spring);
-}
-
-.frame:not([data-vesta-phone]):not([data-sidebar-open]) .sidebarInner {
-  transform: translateX(-100%);
 }
 
 .center {
@@ -243,7 +246,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .frame,
-  .frame:not([data-vesta-phone]) .sidebarInner {
+  .frame:not([data-vesta-phone]) .sidebar {
     transition: none;
   }
 
@@ -625,4 +628,38 @@
     transition: none;
     animation: none;
   }
+}
+
+/* Keep the grid and its occupant together as the divider follows the pointer. */
+.frame:has(.divider:active),
+.frame:has(.divider:focus-visible) {
+  transition: none;
+}
+
+.divider {
+  position: absolute;
+  inset-block: 0;
+  left: calc(-1 * var(--vesta-space-8));
+  width: var(--vesta-space-16);
+  z-index: calc(var(--vesta-z-sticky) + 2);
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+  display: grid;
+  place-items: center;
+}
+
+.divider::after {
+  content: '';
+  height: var(--vesta-space-48);
+  width: var(--vesta-space-4);
+  border-radius: var(--vesta-radius-sm);
+  background: var(--vesta-label-2);
+  opacity: 0.55;
+}
+
+.divider:is(:hover, :active, :focus-visible)::after {
+  opacity: 1;
+  background: var(--vesta-accent-ink, var(--vesta-accent-text, currentColor));
 }
