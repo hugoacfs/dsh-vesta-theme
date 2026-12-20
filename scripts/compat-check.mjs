@@ -29,8 +29,7 @@ const EXPECT = {
   addMenu: 'the composer\'s + menu is the theme\'s own (its panel with the attach action and the commands, in place of DSH\'s [data-trigger-menu]), and so is the list a typed / opens',
   appearance: 'Settings shows the theme\'s Appearance row (System, OLED, Dark, Light)',
   settingsParts: 'Settings\' markup has every part styles/settings.css keys on (row titles, descriptions and the nested row by class name; the bar cell with Close and the scroller after the <nav>)',
-  settingsPages: 'Settings\' other pages have every part styles/settings-pages.css keys on (Models\' provider form, the presets\' rows and buttons, Built-in plugins\' groups and rows, by class name)',
-  pluginsParts: 'the Plugins page\'s markup has every part styles/plugins.css keys on (its data attributes; the group captions, card tiles, names, descriptions, tags, the toolbar\'s split button and the (i) by class name)',
+
 }
 
 const run = (cmd, args, opts = {}) => {
@@ -85,8 +84,18 @@ try {
   throw new Error('playwright-core is needed for the browser part of the check: pnpm add -D playwright-core && pnpm exec playwright-core install webkit')
 }
 const browser = await webkit.launch()
-try {
-  const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: 'dark' })).newPage()
+async function checkPage(page, phone, problems) {
+  const capture = async name => {
+    if (process.env.VESTA_COMPAT_SHOTS) await page.screenshot({ path: join(DIR, (phone ? 'phone-' : 'desktop-') + name + '.png') })
+  }
+  const showList = async () => {
+    if (!phone) return
+    const back = page.getByRole('button', { name: 'Back to chats' }).first()
+    if (await back.isVisible()) {
+      await back.click()
+      await page.waitForTimeout(700)
+    }
+  }
   const reported = []
   page.on('console', (message) => {
     const text = message.text()
@@ -94,7 +103,7 @@ try {
     else if (message.type() === 'error' && /vesta/i.test(text)) reported.push(`error: ${text}`)
   })
   page.on('pageerror', (error) => { if (/vesta/i.test(String(error.stack ?? error))) reported.push(`page error: ${error.message}`) })
-  await page.goto(link)
+  await page.goto(phone ? new URL(link).origin : link)
   // The compatibility module reports missing slots 8 s after start.
   await page.waitForTimeout(10_000)
   const found = await page.evaluate(() => ({
@@ -115,6 +124,33 @@ try {
   await page.waitForTimeout(800)
   // The composer's + menu and the typed list: the theme's own views stand in for DSH's menu (composer/add.ts). Both
   // must show, with their rows, and DSH's own list must not show beside them.
+  if (phone) {
+    const start = page.getByRole('button', { name: /^New chat$/i }).first()
+    if (await start.isVisible()) {
+      await start.click()
+      await page.waitForTimeout(800)
+    }
+  }
+  // Opening the menus alone misses a collapsed input or a control row beside the draft.
+  const checkComposer = async state => {
+    const card = page.locator('[data-composer-card]').first()
+    const issues = await card.evaluate(el => {
+      const box = el.getBoundingClientRect()
+      const input = el.querySelector('[data-composer-input]')?.getBoundingClientRect()
+      const row = el.lastElementChild?.getBoundingClientRect()
+      const errors = []
+      if (!input || input.width < box.width * 0.75) errors.push('input collapsed')
+      if (!row || !input || row.top < input.bottom - 1) errors.push('controls overlap the draft')
+      for (const button of el.lastElementChild?.querySelectorAll('button') ?? []) {
+        const rect = button.getBoundingClientRect()
+        if (rect.width && (rect.left < box.left - 1 || rect.right > box.right + 1)) errors.push('control outside card: ' + button.getAttribute('aria-label'))
+      }
+      return errors
+    })
+    for (const issue of issues) problems.push('Composer (' + state + '): ' + issue)
+    await capture('Composer-' + state)
+  }
+  await checkComposer('empty')
   let addMenu = false
   const add = page.locator('[data-composer-card] button[aria-haspopup="listbox"]')
   if (await add.count()) {
@@ -128,6 +164,11 @@ try {
     await page.keyboard.press('Escape')
     await page.waitForTimeout(500)
     await page.locator('[data-composer-card] [data-composer-input]').first().click()
+    await page.keyboard.type('Example draft')
+    await page.waitForTimeout(500)
+    await checkComposer('typing')
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.press('Backspace')
     await page.keyboard.type('/')
     await page.waitForTimeout(800)
     const list = await page.evaluate(() => {
@@ -140,6 +181,7 @@ try {
     await page.waitForTimeout(300)
     addMenu = panel && list
   }
+  await showList()
   const direct = page.getByRole('button', { name: 'Settings' })
   if (await direct.count()) {
     await direct.first().click()
@@ -167,26 +209,45 @@ try {
   })
   // Settings' other pages (styles/settings-pages.css): each opens, and every class name the sheet relies on there
   // matches. Stock DSH without a key shows its first provider as an open form, so the form's parts are on the page.
+  // Both versions list built-ins in Plugins. Only the older host also has a separate Settings tab.
+  const legacy = VERSION.startsWith('0.2.')
   const pages = [
-    [/^Models$/, ['> :has(> [class*="_intro"]) > h2', 'ul[class*="_rows"] > li', '[class*="_editor"] > [class*="_editorActions"] > button[class*="_primaryButton"]',
-      'div:has(> [class*="_fieldLabel"]) input[class*="_input"]', 'details[class*="_customized"] > summary[class*="_customizedSummary"]', 'button[class*="_addButton"]']],
+    [/^Models$/, [legacy ? '> :has(> [class*="_intro"]) > h2' : '> [data-slot-item] [class*="_sectionHeader"] > h2', 'ul[class*="_rows"] > li', '[class*="_editor"] > [class*="_editorActions"] > button[class*="_primaryButton"]',
+      'div:has(> [class*="_fieldLabel"]) input[class*="_input"]', legacy ? 'details[class*="_customized"] > summary[class*="_customizedSummary"]' : '[class*="_foldHead"] > button[aria-controls][aria-expanded]', 'button[class*="_addButton"]']],
     [/^Built-in plugins$/, ['label[class*="_search"] > input', 'section[data-plugin-scope] button[class*="_groupToggle"] > [class*="_groupTitle"]', 'button[class*="_switcher"]',
       'ul[class*="_cards"] > li[data-plugin-module] > button[class*="_cardContent"] [class*="_cardTitle"]', 'li [class*="_cardDescription"]']],
     [/^Agent presets$/, ['h3[class*="_groupHead"]', 'ul[class*="_cards"] > li[data-agent-preset-id] > button[class*="_cardMain"][aria-pressed="true"] [class*="_cardHead"]',
-      '[class*="_cardHead"] > code[class*="_cardId"]', '[class*="_cardIdentity"] > span[class*="_tag_"]', '[class*="_cardFoot"] > button[class*="_iconButton"][data-tip]',
-      '[class*="_cardHelp"] > button[class*="_button_"][class*="_helpButton"]']],
+      '[class*="_cardHead"] > code[class*="_cardId"]', '[class*="_cardIdentity"] > span[data-tone]', '[class*="_cardFoot"] > button[class*="_iconButton"][data-tip]',
+      '[class*="_cardHelp"] > button[class*="_helpButton"]']],
   ]
-  let settingsPages = true
+  const checkSelectors = async (name, root, selectors) => {
+    // Host data can arrive after the tab mounts. Report every absent part on timeout.
+    await page.waitForFunction(({ root, selectors }) =>
+      selectors.every(selector => document.querySelector(root + ' ' + selector)), { root, selectors }, { timeout: 8000 }).catch(() => {})
+    const missing = await page.evaluate(({ root, selectors }) =>
+      selectors.filter(selector => !document.querySelector(root + ' ' + selector)), { root, selectors })
+    for (const selector of missing) problems.push(name + ': missing ' + selector)
+  }
+  const dialog = '[data-shortcut-modal="settings"]'
   for (const [name, selectors] of pages) {
-    await page.locator('[data-shortcut-modal="settings"] nav button').filter({ hasText: name }).first().click({ timeout: 10_000 })
-    await page.waitForTimeout(1500)
-    const missing = await page.evaluate(list => list.filter((selector) => {
-      const section = '[data-shortcut-modal="settings"] [data-slot="settings.section"]'
-      return document.querySelector(`${section} ${selector}`) === null
-    }), selectors)
-    if (missing.length > 0) {
-      settingsPages = false
-      problems.push(`Settings, ${name.source}: nothing matches ${missing.join(' and ')}`)
+    const tab = page.locator(dialog + ' nav button').filter({ hasText: name }).first()
+    if (!legacy && name.test('Built-in plugins') && !await tab.count()) continue
+    try {
+      await tab.click({ timeout: 5000 })
+      await checkSelectors(String(name), dialog + ' [data-slot="settings.section"]', selectors)
+      if (legacy && name.test('Models')) {
+        const disclosure = page.locator(dialog + ' details[class*="_customized"]')
+        await disclosure.locator('summary').first().click({ timeout: 3000 })
+        if (!await disclosure.first().evaluate(element => element.open)) problems.push('Models: Customized settings did not open')
+      }
+      if (!legacy && name.test('Models')) {
+        const advanced = page.getByRole('button', { name: 'Advanced settings', exact: true })
+        await advanced.click({ timeout: 3000 })
+        if (await advanced.getAttribute('aria-expanded') !== 'true') problems.push('Models: Advanced settings did not open')
+      }
+      await capture(name.source.slice(1, -1))
+    } catch (error) {
+      problems.push('Settings ' + name + ': ' + error.message.split('\n')[0])
     }
   }
   // ── The Plugins page (styles/plugins.css) ──
@@ -194,28 +255,57 @@ try {
   // plugins (cards with a tile, a tag and a switch), so every part the sheet keys on by class name must match.
   await page.keyboard.press('Escape')
   await page.waitForTimeout(800)
-  let pluginsParts = false
+  await showList()
   const pluginsRow = page.locator('[data-vesta-panel-shortcut="plugins"]')
   if (await pluginsRow.count()) {
     await pluginsRow.first().click()
     await page.locator('[data-plugin-panel] [data-plugin-group]').first().waitFor({ timeout: 15_000 }).catch(() => {})
-    pluginsParts = await page.evaluate(() => [
-      '[data-plugin-panel] [data-plugin-body] [data-plugin-bar] [data-plugin-header-part="title"]',
-      '[data-plugin-panel] [data-plugin-toolbar] button[class*="_button_"][class*="_outline_"]',
-      '[data-plugin-panel] [data-plugin-toolbar] button[class*="_addPrimary"][class*="_primary_"]',
-      '[data-plugin-panel] [data-plugin-toolbar] button[class*="_addMore"]',
-      '[data-plugin-panel] button[class*="_infoButton"]',
-      '[data-plugin-panel] section[data-plugin-group] [class*="_groupHead"] [class*="_groupTitle"]',
-      '[data-plugin-panel] ul[class*="_cards"] > li[data-plugin-package] [class*="_cardHead"] > [class*="_cardIcon"]',
-      '[data-plugin-panel] ul[class*="_cards"] > li[data-plugin-item] [class*="_cardMain"] > [class*="_titleRow"] [class*="_cardOpen"]',
-      '[data-plugin-panel] [class*="_cardDesc"]',
-      '[data-plugin-panel] [class*="_titleRow"] span[class*="_tag_"][data-tone]',
-      '[data-plugin-panel] [class*="_cardEnd"] [role="switch"]',
-    ].every(selector => document.querySelector(selector) !== null))
-  }
-  for (const [key, ok] of Object.entries({ ...found, addMenu, appearance, settingsParts, settingsPages, pluginsParts })) if (!ok) problems.push(`missing: ${EXPECT[key]}`)
-  if (problems.length > 0) await page.screenshot({ path: join(DIR, 'last-failure.png') })
+    await checkSelectors('Plugins', '[data-plugin-panel]', [
+      '[data-plugin-group="basic"] [data-plugin-item] button',
+      '[data-plugin-body] [data-plugin-bar] [data-plugin-header-part="title"]',
+      '[data-plugin-toolbar] button[class*="_addButton"]',
+      '[data-plugin-toolbar] button[class*="_addPrimary"]',
+      '[data-plugin-toolbar] button[class*="_addMore"]',
+      'button[class*="_infoButton"]',
+      'section[data-plugin-group] [class*="_groupHead"] [class*="_groupTitle"]',
+      'ul[class*="_cards"] > li[data-plugin-package] [class*="_cardHead"] > [class*="_cardIcon"]',
+      'ul[class*="_cards"] > li[data-plugin-item] [class*="_cardMain"] > [class*="_titleRow"] [class*="_cardOpen"]',
+      '[class*="_cardDesc"]',
+      '[class*="_titleRow"] span[data-tone]',
+      '[class*="_cardEnd"] [role="switch"]',
+    ])
+    await page.waitForTimeout(400)
+    await capture('Plugins')
+    for (const [action, color] of [['addButton', '--vesta-fill'], ['addPrimary', '--vesta-accent']]) {
+      const styled = await page.evaluate(({ action, color }) => {
+        const button = document.querySelector('[data-plugin-toolbar] button[class*="_' + action + '"]')
+        if (!button) return false
+        const style = getComputedStyle(button)
+        return style.getPropertyValue('--plugins-button-bg').trim() === style.getPropertyValue(color).trim()
+          && !!style.getPropertyValue(color).trim()
+      }, { action, color })
+      if (!styled) problems.push('Plugins: missing button treatment for ' + action)
+    }
+  } else problems.push('Plugins: missing sidebar shortcut')
+  for (const [key, ok] of Object.entries({ ...found, addMenu, appearance, settingsParts })) if (!ok) problems.push('missing: ' + EXPECT[key])
   problems.push(...reported)
+}
+
+try {
+  const context = await browser.newContext({ colorScheme: 'dark' })
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    const page = await context.newPage()
+    await page.setViewportSize(viewport)
+    const failures = []
+    try {
+      await checkPage(page, viewport.width === 390, failures)
+    } catch (error) {
+      failures.push(error.message.split('\n')[0])
+    }
+    if (failures.length && !page.isClosed()) await page.screenshot({ path: join(DIR, 'failure-' + viewport.width + '.png') })
+    problems.push(...failures.map(problem => viewport.width + 'px: ' + problem))
+    await page.close()
+  }
 } finally {
   await browser.close()
   server.kill()

@@ -240,15 +240,15 @@ describe('safe areas and the status bar', () => {
 })
 
 describe('the desktop frame', () => {
-  it('slides the sidebar\'s contents out whole with the closing column, on the tokens', () => {
+  it('slides the full sidebar while its grid column switches width once', () => {
     const view = frame({ width: 1280, sidebarOpen: true })
     const shell = view.container.querySelector<HTMLElement>('[data-vesta-shell]')!
     expect(shell.style.getPropertyValue('--vesta-sidebar-full-width')).toBe(`${SIDEBAR_WIDTH}px`)
     expect(view.getByTestId('list').parentElement?.className).toMatch(/sidebarInner/)
-    expect(rule('.frame')).toMatch(/transition: grid-template-columns var\(--vesta-dur-slow\) var\(--vesta-ease-spring\);/)
-    expect(rule('.frame:not([data-vesta-phone]) .sidebarInner')).toMatch(/width: var\(--vesta-sidebar-full-width\);\s*transition: transform var\(--vesta-dur-slow\) var\(--vesta-ease-spring\);/)
-    expect(rule('.frame:not([data-vesta-phone]):not([data-sidebar-open]) .sidebarInner')).toMatch(/transform: translateX\(-100%\);/)
-    expect(reduced).toMatch(/\.frame:not\(\[data-vesta-phone\]\) \.sidebarInner \{\s*transition: none;/)
+    expect(rule('.frame')).toMatch(/transition: --vesta-rightbar-width var\(--vesta-dur-slow\) var\(--vesta-ease-spring\);/)
+    expect(rule('.frame:not([data-vesta-phone]) .sidebar')).toMatch(/position: absolute;[^}]*width: var\(--vesta-sidebar-full-width\);\s*transition: transform var\(--vesta-dur-slow\) var\(--vesta-ease-spring\);/)
+    expect(rule('.frame:not([data-vesta-phone]):not([data-sidebar-open]) .sidebar')).toMatch(/transform: translateX\(-100%\);/)
+    expect(reduced).toMatch(/\.frame:not\(\[data-vesta-phone\]\) \.sidebar \{\s*transition: none;/)
   })
 
   it('puts every top bar on a 4pt grid (48px desktop, 44pt phone) with its buttons centred on one line', () => {
@@ -270,5 +270,39 @@ describe('the desktop frame', () => {
     expect(rule(`${buttons}:is(:active, [aria-expanded='true']):not(:disabled)`)).toMatch(/background: var\(--vesta-pressed\);/)
     expect(rule(`${buttons}:active:not(:disabled)`)).toMatch(/transform: scale\(0\.92\);/)
     expect(reduced).toContain(`${buttons}:active:not(:disabled) {\n    transform: none;`)
+  })
+})
+
+describe('shared right sidebar divider', () => {
+  const rightbar = { shown: true, track: true, fullscreen: false }
+  afterEach(() => localStorage.removeItem('vesta.frame.right-share.v1'))
+  it('adjusts the slot width, remembers a share across panels, clamps on resize and resets', () => {
+    const first = frame({ width: 1500, rightbar, sidebarOpen: true })
+    const handle = first.getByRole('separator', { name: 'Right sidebar width' })
+    expect(handle.getAttribute('aria-valuenow')).toBe('600')
+    fireEvent.keyDown(handle, { key: 'ArrowLeft' })
+    expect(handle.closest('[data-vesta-shell]')?.getAttribute('style')).toContain('--vesta-rightbar-width: 632px')
+    fireEvent.keyDown(handle, { key: 'ArrowRight', shiftKey: true })
+    expect(handle.getAttribute('aria-valuenow')).toBe('624')
+    first.unmount()
+    const next = frame({ width: 800, rightbar })
+    const divider = next.getByRole('separator')
+    expect(divider.getAttribute('aria-valuenow')).toBe('380')
+    fireEvent.keyDown(divider, { key: 'Home' })
+    expect(divider.getAttribute('aria-valuenow')).toBe('320')
+    fireEvent.keyDown(divider, { key: 'ArrowLeft' })
+    fireEvent.doubleClick(divider)
+    expect(divider.getAttribute('aria-valuenow')).toBe('320')
+  })
+  it('keeps both halves of the drag target above the docked tab cells', () => {
+    expect(rule('.divider')).toContain('z-index: calc(var(--vesta-z-sticky) + 2)')
+  })
+  it('stays out of phone, fullscreen, closed and overlay panels', () => {
+    for (const state of [{ width: 390, rightbar }, { width: 1400, rightbar: { ...rightbar, fullscreen: true } },
+      { width: 1400 }, { width: 1000, rightbar, sidebarOpen: true }]) {
+      const view = frame(state)
+      expect(view.queryByRole('separator')).toBeNull()
+      view.unmount()
+    }
   })
 })

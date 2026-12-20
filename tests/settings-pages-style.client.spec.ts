@@ -237,3 +237,21 @@ describe('the sheet', () => {
     for (const part of ["[class*='_rowActions'] > button", "[class*='_cardHelp'] > button", "button[class*='_iconButton'][data-tip]::before", "[role='tab']::before"]) expect(touch).toContain(part)
   })
 })
+
+it('styles the slotted page header and accessible provider folds', () => {
+  document.body.innerHTML = window_(`<div data-slot-item data-plugin="models"><div class="M_section" id="provider">
+    <div class="M_sectionHeader"><h2 id="heading">Models</h2><p class="M_intro" id="purpose">Providers</p></div>
+    <div class="M_foldHead"><button id="fold" aria-controls="advanced" aria-expanded="false">Advanced settings</button></div>
+    <div id="advanced" hidden></div><div class="M_editorFooterSticky" id="footer"></div></div></div>`)
+  expect(style('provider').boxShadow).toBe('none')
+  expect(style('heading').fontSize).toBe('var(--vesta-fs-headline)')
+  expect(style('purpose').color).toBe('var(--vesta-label-2)')
+  expect(style('footer').position).toBe('static')
+  expect(style('fold').minHeight).toBe('var(--settings-dense)')
+})
+
+it('keeps preset pills and help actions styled with prefixed module names', () => {
+  document.body.innerHTML = presets.replace('_tag_x_4', 'T_tag').replace('_button_x_2 _ghost_x_46', 'B_button B_ghost')
+  expect(style('default').height).toBe('var(--vesta-space-20)')
+  expect(style('help').getPropertyValue('--settings-button-bg')).toBe('var(--vesta-fill)')
+})

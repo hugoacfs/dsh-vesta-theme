@@ -53,6 +53,12 @@ it('draws the views as the kit\'s segmented control: a fill track, 32px views, t
   expect(rule).not.toContain('backdrop-filter')
 })
 
+it('lets the header actions receive clicks through the empty sides of the views row', () => {
+  document.body.innerHTML = header
+  expect(getComputedStyle(document.getElementById('views')!).pointerEvents).toBe('none')
+  expect(getComputedStyle(document.getElementById('tablist')!).pointerEvents).toBe('auto')
+})
+
 it('opens the views menu from a chevron, so the header has one "⋯" (More actions)', () => {
   document.body.innerHTML = header
   const more = document.getElementById('more')!
@@ -114,7 +120,7 @@ it('desktop: starts the chat\'s title on the conversation column\'s left edge, o
   expect(css).toContain('max-width: calc(50% - var(--vesta-views-half) - var(--vesta-title-start, var(--dsh-frame-leading-clearance, 0px)) / 2);')
   expect(css).toMatch(/:has\(\[data-conversation-tabs\] > \[role='tab'\]:nth-child\(3\)\) \{\s*--vesta-views-half: 172px;/)
   // The title: the headline, 17/24 at 600, -0.004em.
-  expect(css).toMatch(/nav > span:last-of-type > span:first-child \{\s*overflow: hidden;\s*color: var\(--vesta-label-1\);\s*font-weight: 600;\s*letter-spacing: -0\.004em;\s*text-overflow: ellipsis;\s*white-space: nowrap;/)
+  expect(css).toMatch(/nav > span:last-of-type:not\(:has\(\[data-subagent-action\]\)\) > span:first-child \{\s*overflow: hidden;\s*color: var\(--vesta-label-1\);\s*font-weight: 600;\s*letter-spacing: -0\.004em;\s*text-overflow: ellipsis;\s*white-space: nowrap;/)
 })
 
 it('keeps the title clear of the capsule whatever the folder crumb before it measures', () => {
@@ -123,4 +129,12 @@ it('keeps the title clear of the capsule whatever the folder crumb before it mea
   expect(css).toMatch(/@property --vesta-header-half \{\s*syntax: '<length>';/)
   expect(css).toMatch(/> :first-child \{\s*--vesta-column-start:[^;]*;\s*--vesta-header-half: 50cqw;/)
   expect(css).toMatch(/header:has\(\[data-vesta-folder-crumb\]\)[^{]*\{\s*max-width: max\(0px, calc\(100% - var\(--vesta-header-half\) \+ var\(--vesta-space-4\) - var\(--vesta-views-half\)\)\);/)
+})
+
+it('wraps the preset as a whole in direct and wrapped action slots', () => {
+  for (const wrapped of [false, true]) {
+    const label = '<span id="preset"><svg></svg>Standard mode</span>'
+    document.body.innerHTML = `<div data-slot="conversation.session.header.actions">${wrapped ? `<div data-slot-item>${label}</div>` : label}</div>`
+    expect(getComputedStyle(document.getElementById('preset')!).flexWrap).toBe('wrap')
+  }
 })

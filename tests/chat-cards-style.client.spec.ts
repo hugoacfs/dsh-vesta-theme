@@ -30,6 +30,13 @@ afterEach(() => { document.body.innerHTML = '' })
 
 const styleOf = (selector: string) => getComputedStyle(document.querySelector(selector)!)
 
+it('gives the queue a rounded card and keeps the stack gap above the composer', () => {
+  document.body.innerHTML = '<div class="hostDock" data-queue-dock><div id="queue-panel"></div></div><style>.hostDock { margin-block-end: -9px; }</style>'
+  expect(styleOf('[data-queue-dock]').marginBlockEnd).toBe('0px')
+  expect(styleOf('#queue-panel').borderRadius).toBe('var(--vesta-radius-md)')
+  expect(rule('[data-queue-dock] > :first-child::after')).toContain('content: none;')
+})
+
 /** An approval as DSH draws it; `always` adds the standing permission a caller can offer. */
 const approval = (always = false, detail = 'ls') => `
   <div class="h_root" data-approval-key="a:1" aria-busy="false"><div class="h_card">
@@ -132,4 +139,12 @@ it('uses tokens only: no raw colours or type sizes, and no :has() inside :has()'
   expect(code).not.toMatch(/#[0-9a-f]{3,8}\b(?![\w-]*['\]])/i)
   expect(code).not.toMatch(/font-size:\s*\d/)
   expect(code).not.toMatch(/:has\([^()]*(?:\([^()]*\)[^()]*)*:has\(/)
+})
+
+it('keeps the session panel subagent and sidebar targets separate on touch', () => {
+  expect(rule("[data-session-panel-activities='subagents'] [data-activity-row]")).toContain('min-height: var(--vesta-h-36)')
+  for (const target of ['[data-activity-row] > button', 'button[data-subagent-open-aside]']) {
+    expect(code).toContain(`[data-session-panel-activities='subagents'] ${target}`)
+  }
+  expect(rule('button[data-subagent-open-aside]')).toContain('min-height: var(--vesta-h-44)')
 })

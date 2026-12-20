@@ -15,7 +15,8 @@ import type { CSSProperties } from 'react'
 import type { Observable, PanelInfo, RenderProps, SelectorHook, SessionsState } from '../dsh.ts'
 import { Icon } from '../kit/index.ts'
 import { EdgeSwipe } from './EdgeSwipe.tsx'
-import { layoutOf, SIDEBAR_WIDTH, type FrameState } from './state.ts'
+import { PanelDivider, savedShare } from './PanelDivider.tsx'
+import { CHAT_MIN, RIGHTBAR_MIN, layoutOf, SIDEBAR_WIDTH, type FrameState } from './state.ts'
 import { closePanel, swipePanelAway } from './side-panel.ts'
 import { popSubScreen, pushSubScreen, watchSubScreen, type SubScreen, type SubScreenWatch } from './sub-screen.ts'
 import css from './Frame.module.css'
@@ -72,7 +73,10 @@ export function Frame({ renderSlot, useFrame, usePanelInfo, useSessions, useBack
   const ref = useRef<HTMLDivElement | null>(null)
   const backRef = useRef<HTMLButtonElement | null>(null)
   const state = useFrame(value => value)
-  const layout = layoutOf(state)
+  const [share, setShare] = useState(savedShare)
+  const layout = layoutOf(state, share)
+  const available = state.width - layout.sidebarWidth
+  const canResize = layout.rightbarTrack && !state.rightbar.fullscreen && available > RIGHTBAR_MIN + CHAT_MIN
   // The folder the list is in, which the phone's back button names (iOS names the screen it returns to).
   const backTitle = useBackTitle?.(value => value) ?? null
 
@@ -137,7 +141,7 @@ export function Frame({ renderSlot, useFrame, usePanelInfo, useSessions, useBack
   const chatHidden = phone && state.listOpen
   const style = {
     '--vesta-sidebar-width': `${layout.sidebarWidth}px`,
-    // The open sidebar's width: its contents keep it while the column narrows, so they slide away whole.
+    // The moving sidebar keeps its full width as the grid switches columns.
     '--vesta-sidebar-full-width': `${SIDEBAR_WIDTH}px`,
     '--vesta-rightbar-width': `${layout.rightbarTrack ? layout.rightbarWidth : 0}px`,
   } as CSSProperties
@@ -148,6 +152,7 @@ export function Frame({ renderSlot, useFrame, usePanelInfo, useSessions, useBack
       className={css.frame}
       style={style}
       data-vesta-shell=""
+      data-vesta-panel-resize=""
       data-vesta-phone={phone || undefined}
       data-list-open={(phone && state.listOpen) || undefined}
       data-sidebar-open={(!phone && state.sidebarOpen) || undefined}
@@ -166,6 +171,7 @@ export function Frame({ renderSlot, useFrame, usePanelInfo, useSessions, useBack
         </div>
       </div>
       <div ref={rightbarRef} className={css.rightbar} {...{ inert: chatHidden ? '' : undefined }}>
+        {canResize && <PanelDivider width={layout.rightbarWidth} available={available} max={available - CHAT_MIN} change={setShare} />}
         {renderSlot('rightbar', { width: layout.rightbarWidth, viewportWidth: state.width, canShow: layout.rightbarFits })}
       </div>
       <div className={css.bottom} {...{ inert: chatHidden ? '' : undefined }}>{renderSlot('shell.bottom', {})}</div>

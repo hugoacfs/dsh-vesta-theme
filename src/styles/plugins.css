@@ -103,7 +103,7 @@ section[data-plugin-panel] {
 
 /* Every DSH button on the page: the control corner, subhead type, an 8px icon gap and the kit's five states. DSH's
    small button is 28 (dense, inside a row); the toolbar's are 32. */
-[data-plugin-panel] button[class*='_button_'] {
+[data-plugin-panel] button:is([class*='_button_'], [class$='_button'], [class*='_button ']) {
   --plugins-button-bg: transparent;
   gap: var(--vesta-space-8);
   min-width: var(--plugins-dense);
@@ -121,67 +121,67 @@ section[data-plugin-panel] {
   transition: background-color var(--vesta-dur-fast) var(--vesta-ease-standard), transform var(--vesta-dur-fast) var(--vesta-ease-standard), opacity var(--vesta-dur-fast) var(--vesta-ease-standard);
 }
 
-[data-plugin-panel] :is([data-plugin-toolbar], [data-discover-toolbar]) button[class*='_button_'] {
+[data-plugin-panel] :is([data-plugin-toolbar], [data-discover-toolbar]) button:is([class*='_button_'], [class$='_button'], [class*='_button ']) {
   height: var(--plugins-control);
   min-width: var(--plugins-control);
   border-radius: var(--vesta-radius-md);
 }
 
 /* Outline becomes the kit's secondary: the fill and the finish. */
-[data-plugin-panel] button[class*='_button_'][class*='_outline_'] {
+[data-plugin-panel] button:is([class*='_button_'], [class$='_button'], [class*='_button ']):is([class*='_outline_'], [class$='_outline'], [class*='_outline ']) {
   --plugins-button-bg: var(--vesta-fill);
   box-shadow: var(--vesta-finish);
 }
 
 /* Primary: the accent, its ink, the finish. */
-[data-plugin-panel] button[class*='_button_'][class*='_primary_'] {
+[data-plugin-panel] button:is([class*='_button_'], [class$='_button'], [class*='_button ']):is([class*='_primary_'], [class$='_primary'], [class*='_primary ']) {
   --plugins-button-bg: var(--vesta-accent);
   color: var(--vesta-on-accent);
   box-shadow: var(--vesta-finish);
 }
 
 /* Ghost: no fill, the second ink (the Discover toolbar's index and sort menus, Refresh). */
-[data-plugin-panel] button[class*='_button_'][class*='_ghost_'] {
+[data-plugin-panel] button:is([class*='_button_'], [class$='_button'], [class*='_button ']):is([class*='_ghost_'], [class$='_ghost'], [class*='_ghost ']) {
   color: var(--vesta-label-2);
 }
 
 /* A button that is only an icon (Back, Refresh, the split's chevron) is square. */
-[data-plugin-panel] button[class*='_button_']:is(:has(> svg:only-child), :has(> [class*='_icon_']:only-child)) {
+[data-plugin-panel] button:is([class*='_button_'], [class$='_button'], [class*='_button ']):is(:has(> svg:only-child), :has(> :is([class*='_icon_'], [class$='_icon'], [class*='_icon ']):only-child)) {
   padding: 0;
 }
 
-[data-plugin-panel] button[class*='_button_'] > [class*='_icon_'] {
+[data-plugin-panel] button:is([class*='_button_'], [class$='_button'], [class*='_button ']) > :is([class*='_icon_'], [class$='_icon'], [class*='_icon ']) {
   width: var(--vesta-icon-16);
   height: var(--vesta-icon-16);
 }
 
 @media (hover: hover) {
-  [data-plugin-panel] button[class*='_button_']:hover:not(:disabled) {
+  [data-plugin-panel] button:is([class*='_button_'], [class$='_button'], [class*='_button ']):hover:not(:disabled) {
     background-color: color-mix(in srgb, var(--vesta-state-ink) 4%, var(--plugins-button-bg));
   }
 
-  [data-plugin-panel] button[class*='_button_'][class*='_primary_']:hover:not(:disabled) {
+  [data-plugin-panel] button:is([class*='_button_'], [class$='_button'], [class*='_button ']):is([class*='_primary_'], [class$='_primary'], [class*='_primary ']):hover:not(:disabled) {
     background-color: var(--vesta-accent-hover);
   }
 }
 
-[data-plugin-panel] button[class*='_button_']:active:not(:disabled) {
+[data-plugin-panel] button:is([class*='_button_'], [class$='_button'], [class*='_button ']):active:not(:disabled) {
   background-color: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--plugins-button-bg));
   transform: scale(var(--vesta-press-scale));
   transition-duration: var(--vesta-dur-press);
 }
 
-[data-plugin-panel] button[class*='_button_']:is(:disabled, [aria-disabled='true']) {
+[data-plugin-panel] button:is([class*='_button_'], [class$='_button'], [class*='_button ']):is(:disabled, [aria-disabled='true']) {
   opacity: var(--vesta-disabled-opacity);
 }
 
-[data-plugin-panel] button[class*='_button_']:focus-visible {
+[data-plugin-panel] button:is([class*='_button_'], [class$='_button'], [class*='_button ']):focus-visible {
   outline: var(--vesta-focus-width) solid var(--vesta-focus);
   outline-offset: var(--vesta-focus-offset);
 }
 
 /* A destructive text action (Uninstall): the error ink on the fill, as the kit's quiet destructive row. */
-[data-plugin-panel] button[class*='_button_'][class*='_danger'] {
+[data-plugin-panel] button:is([class*='_button_'], [class$='_button'], [class*='_button '])[class*='_danger'] {
   color: var(--vesta-error);
 }
 
@@ -513,7 +513,7 @@ section[data-plugin-panel] {
 /* 20 tall, caption type at 500, the fill and the second ink, fully round: the environment badge's pill. Status says
    what a plugin is, so it stays quiet; amber is for acting. DSH gives "Experimental" and "Update available" the same
    tone, so both are quiet here; a failure keeps the error ink. */
-[data-plugin-panel] span[class*='_tag_'] {
+[data-plugin-panel] span[data-tone] {
   flex: none;
   height: var(--vesta-space-20);
   padding: 0 var(--vesta-space-8);
@@ -529,17 +529,17 @@ section[data-plugin-panel] {
   letter-spacing: var(--vesta-tr-caption);
 }
 
-[data-plugin-panel] span[class*='_tag_'][data-tone='danger'] {
+[data-plugin-panel] span[data-tone='danger'] {
   background: var(--vesta-error-soft);
   color: var(--vesta-error);
 }
 
-[data-plugin-panel] span[class*='_tag_'][data-tone='warning'] {
+[data-plugin-panel] span[data-tone='warning'] {
   background: var(--vesta-warn-soft);
   color: var(--vesta-warn);
 }
 
-[data-plugin-panel] span[class*='_tag_'][data-tone='success'] {
+[data-plugin-panel] span[data-tone='success'] {
   background: var(--vesta-done-soft);
   color: var(--vesta-done);
 }
@@ -1156,7 +1156,7 @@ section[data-plugin-panel] {
 }
 
 /* The dialog's one action across its width: the kit's large button (44, headline type, the control corner). */
-[role='dialog']:is([class*='_installDialog'], [class*='_updateDialog']) button[class*='_button_'][class*='_wide'] {
+[role='dialog']:is([class*='_installDialog'], [class*='_updateDialog']) button:is([class*='_button_'], [class$='_button'], [class*='_button '])[class*='_wide'] {
   height: var(--vesta-target);
   border-radius: var(--vesta-radius-md);
   box-shadow: var(--vesta-finish);
@@ -1275,11 +1275,11 @@ section[data-plugin-panel] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-plugin-panel] :is(button[class*='_button_'], [class*='_categories'] > button, button[class*='_crumb'], [role='tablist'] > span[aria-hidden='true'], [role='tablist'] > [role='tab']) {
+  [data-plugin-panel] :is(button:is([class*='_button_'], [class$='_button'], [class*='_button ']), [class*='_categories'] > button, button[class*='_crumb'], [role='tablist'] > span[aria-hidden='true'], [role='tablist'] > [role='tab']) {
     transition: none;
   }
 
-  [data-plugin-panel] :is(button[class*='_button_'], [class*='_categories'] > button):active {
+  [data-plugin-panel] :is(button:is([class*='_button_'], [class$='_button'], [class*='_button ']), [class*='_categories'] > button):active {
     transform: none;
   }
 }

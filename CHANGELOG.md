@@ -1,6 +1,14 @@
 # Changelog
 
-## 0.2.0
+## 0.2.0-rc.2
+
+- Added support for DSH Web 0.3.0-rc.3 alongside 0.2.2-rc.5. Updated Models, Agent presets, Plugins and the composer for the new layout.
+- Made the desktop right panel resizable by mouse or keyboard. The browser remembers the split.
+- Kept wide tables scrollable within a message and wrapped long identifiers.
+- Restored spacing around queued messages and Send now. Kept header actions clickable beside the view tabs.
+- Fixed clipped subagent breadcrumbs and preset labels. Enlarged touch targets in the new session panel.
+
+## 0.2.0-rc.1
 
 The whole theme has been redrawn. Your saved settings, fonts and marks carry over.
 

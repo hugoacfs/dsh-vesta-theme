@@ -289,3 +289,14 @@ describe('the call button\'s sound bars', () => {
     expect(style('bar').strokeWidth).toBe('2.5')
   })
 })
+
+it('keeps the input above the controls when the host loads its card style last', () => {
+  const card = composer()
+  card.className = 'host_card'
+  const host = document.createElement('style')
+  host.textContent = '.host_card { display: flex; flex-direction: column; padding-top: 8px; }'
+  document.body.append(host)
+  expect(getComputedStyle(card).flexDirection).toBe('row')
+  expect(getComputedStyle(card).flexWrap).toBe('wrap')
+  expect(style('row').flexBasis).toBe('100%')
+})

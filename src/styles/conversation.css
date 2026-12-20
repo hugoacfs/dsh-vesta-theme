@@ -459,6 +459,11 @@
   white-space: nowrap;
 }
 
+/* Send now puts the pending message after the running line. The line takes no space in Hearth, so the bubble needs its own gap. */
+[data-chat-flow] [data-chat-running] + [data-pending-steering] {
+  --dsh-chat-flow-gap: var(--vesta-space-12);
+}
+
 /* The live card: while a turn runs, a slow amber light circles
    the working step card's edge, and the card's last row is the theme's live row: what she is thinking or doing, the
    time in plain words, the speed while she writes. DSH's running line is for screen readers only (above). */
@@ -839,7 +844,9 @@ body {
    the left group (add, access, plan, left seat) its first child, the right group (right seat, model, the call
    button's seat, stop, send) its last. A group DSH hides (`hidden`, while a seat takes over the row) keeps its own box
    and stays hidden. The card is the size container the controls' compact rules read. */
-[data-composer-card] {
+/* The host may load its single-class card rule after this sheet. Keep the wrapped
+   row layout independent of load order, including the inset and column width. */
+div[data-composer-card] {
   container-type: inline-size;
   /* One column: the card is exactly as wide as the conversation column and the home content, and sits
      on the same left edge (all three are centred in the same box). The width is DSH's content width, which the
@@ -1848,13 +1855,18 @@ header[data-window-drag]:has(> [data-conversation-header-leading]) {
   line-height: var(--vesta-space-24);
 }
 
-[data-slot='conversation.session.header'] > :first-child > :first-child > nav > span:last-of-type > span:first-child {
+[data-slot='conversation.session.header'] > :first-child > :first-child > nav > span:last-of-type:not(:has([data-subagent-action])) > span:first-child {
   overflow: hidden;
   color: var(--vesta-label-1);
   font-weight: 600;
   letter-spacing: -0.004em;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* In a child chat the first span is the separator, followed by the lineage switcher. */
+[data-slot='conversation.session.header'] nav > span > span:first-child:has(~ [data-slot='conversation.session.header.lineage'] [data-subagent-action]) {
+  flex: none;
 }
 
 /* One line: a long title is cut with an ellipsis at the room's edge, never wrapped under the bar. */
@@ -1882,6 +1894,7 @@ header[data-window-drag]:has(> [data-conversation-header-leading]) {
 
 /* The working profile's label beside the title (DSH's, "Standard mode"): caption type, the small corner. One line tall
    and wrapping: words that do not fit drop out of it whole, leaving the icon, rather than being cut mid-word. */
+[data-slot='conversation.session.header.actions'] > [data-slot-item] > span:has(> svg),
 [data-slot='conversation.session.header.actions'] > span:has(> svg) {
   flex-wrap: wrap;
   box-sizing: border-box;
@@ -1954,6 +1967,8 @@ header[data-window-drag]:has(> [data-conversation-header-leading]) {
   margin: 6px auto 0;
   align-self: center;
   padding: 0;
+  /* DSH measures the full row to decide how many views fit. Only the painted capsule should take clicks. */
+  pointer-events: none;
 }
 
 /* The track: the kit's segmented control (a fill track 2px round its segments, the control corner), drawn on the two
@@ -1961,6 +1976,7 @@ header[data-window-drag]:has(> [data-conversation-header-leading]) {
    with the control edge, which reads in Light too (3:1 against the track). */
 [data-slot='conversation.session.header'] > :has(> [data-conversation-tabs]) > * {
   align-self: stretch;
+  pointer-events: auto;
   display: flex;
   align-items: center;
   margin: 0;
@@ -2504,10 +2520,17 @@ header[data-window-drag]:has(> [data-conversation-header-leading]):has([data-con
 /* Tables: a panel like a code block, in the UI face (figures scan better in the sans) at the reading size, a header row
    in the subhead type on a hairline, body rows on hairlines with no zebra, figures in columns. Header and body rows are
    36px tall at the default (16 + 20); the first column starts 16px in, like the code. The table fills the panel; a
-   wide one scrolls inside it. On a phone the cells keep 12px apart and drop DSH's 100px minimum, so a short table fits
-   the screen. */
+   wide one scrolls inside it. Reset the host's wide-table gutters so the scroller
+   stays aligned with the text even when the sidebar is open. */
 [data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) [data-text-interaction-source] > :has(> table) {
   position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  margin-inline: 0;
+  padding-inline: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
   border-radius: var(--vesta-radius-lg);
   corner-shape: round;
   background: var(--dsw-alias-markdown-code-block, var(--vesta-surface));
@@ -2558,7 +2581,8 @@ header[data-window-drag]:has(> [data-conversation-header-leading]):has([data-con
 
 @media (max-width: 600px) {
   [data-chat-flow-kind='assistant-step']:not([data-step-process-content] > *) :is(th, td) {
-    min-width: 0;
+    /* Keep small tables compact without squeezing wide ones into single letters. */
+    min-width: 6em;
     padding-right: var(--vesta-space-12);
   }
 

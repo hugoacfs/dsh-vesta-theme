@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: 24.18.0
+          node-version: 24.22.3
       - run: npm install --global pnpm@11.28.5
       - run: pnpm install --frozen-lockfile
       - name: Build and pack the release candidate
@@ -30,6 +30,12 @@ jobs:
           done
           echo "THEME_ARCHIVE=$archive" >> "$GITHUB_ENV"
       - run: pnpm exec playwright-core install --with-deps webkit
-      - run: pnpm run check:compat 0.2.2-rc.5 "$THEME_ARCHIVE"
+      - name: Check the same archive on both Web versions
+        run: |
+          status=0
+          for version in 0.2.2-rc.5 0.3.0-rc.3; do
+            pnpm run check:compat "$version" "$THEME_ARCHIVE" || status=1
+          done
+          exit "$status"
       - run: pnpm run typecheck
       - run: pnpm test
