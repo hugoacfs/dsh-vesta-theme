@@ -217,3 +217,18 @@ it('styles toolbar actions and status pills with prefixed module names', () => {
   expect(style('add').getPropertyValue('--plugins-button-bg')).toBe('var(--vesta-accent)')
   expect(style('experimental').color).toBe('var(--vesta-label-2)')
 })
+
+it('wraps package names and recognises plain suffix Save buttons', () => {
+  document.body.innerHTML = '<section data-plugin-panel><div class="a_cardMain"><button class="a_cardTitle">Long package name</button></div><div data-plugin-config><button class="a_save">Save</button></div></section>'
+  expect(getComputedStyle(document.querySelector('.a_cardTitle')!).whiteSpace).toBe('normal')
+  expect(getComputedStyle(document.querySelector('.a_save')!).height).toBe('var(--plugins-control)')
+  expect(code).toContain("[class*='_toggleRow']:has(button[aria-haspopup])")
+})
+
+it('keeps three optional plugin tabs and component controls usable on narrow screens', () => {
+  const narrow = code.slice(code.lastIndexOf('@media (max-width: 600px)'))
+  expect(narrow).toMatch(/\[role='tablist'\] > \[role='tab'\]\s*\{[^}]*padding-inline: var\(--vesta-space-8\)/)
+  expect(narrow).toMatch(/li\[data-plugin-row\] \[class\*='_rowLine'\]\s*\{[^}]*grid-template-columns: auto minmax\(0, 1fr\) auto/)
+  expect(narrow).toMatch(/\[class\*='_rowMain'\]\s*\{[^}]*grid-column: 2 \/ -1/)
+  expect(narrow).toMatch(/\[class\*='_rowState'\]\s*\{[^}]*grid-column: 2;/)
+})

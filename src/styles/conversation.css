@@ -127,8 +127,9 @@
   min-height: var(--vesta-step-head);
 }
 
-/* The circle. */
-[data-step-process-content] :is([data-disclosure-row] > :first-child, [data-variant='bash'] > span:first-child, [data-chat-flow-kind='compaction'] button > span:first-child),
+/* Only a legacy Bash icon contains an SVG. Newer Bash cards lead with a visually hidden
+   status span followed by a disclosure row, which already has its own icon. */
+[data-step-process-content] :is([data-disclosure-row] > :first-child, [data-variant='bash'] > span:first-child:has(svg), [data-chat-flow-kind='compaction'] button > span:first-child),
 [data-step-process] button[data-process-activity] > span:first-child {
   position: relative;
   z-index: 1;
@@ -153,7 +154,7 @@
 
 /* The glyphs inside the circle: one size. The icon is the circle's only in-flow child (centred by the grid); DSH's hover
    chevron is absolutely placed over the whole circle, so it lands on the same centre. */
-[data-step-process-content] :is([data-disclosure-row] > :first-child, [data-variant='bash'] > span:first-child, [data-chat-flow-kind='compaction'] button > span:first-child) svg,
+[data-step-process-content] :is([data-disclosure-row] > :first-child, [data-variant='bash'] > span:first-child:has(svg), [data-chat-flow-kind='compaction'] button > span:first-child) svg,
 [data-step-process] button[data-process-activity] > span:first-child svg {
   width: var(--vesta-step-glyph);
   height: var(--vesta-step-glyph);
@@ -162,13 +163,13 @@
 /* The live step glows: an amber circle with a soft halo, and a slow light circling it (the card's light, in small). */
 [data-step-process-content] :is([data-state='running'], [data-state='preparing']) [data-disclosure-row] > :first-child,
 [data-step-process-content] [data-disclosure-row]:is([data-state='running'], [data-state='preparing']) > :first-child,
-[data-step-process-content] [data-variant='bash']:is([data-state='running'], [data-state='preparing']) > span:first-child {
+[data-step-process-content] [data-variant='bash']:is([data-state='running'], [data-state='preparing']) > span:first-child:has(svg) {
   color: var(--vesta-accent-ink);
   box-shadow: inset 0 0 0 1.5px var(--vesta-accent-ink), inset 0 0 0 calc(var(--vesta-step-dot) / 2) var(--vesta-glow), 0 0 0 4px var(--vesta-glow);
 }
 
 [data-step-process-content] :is([data-state='running'], [data-state='preparing']) [data-disclosure-row] > :first-child::after,
-[data-step-process-content] [data-variant='bash']:is([data-state='running'], [data-state='preparing']) > span:first-child::after {
+[data-step-process-content] [data-variant='bash']:is([data-state='running'], [data-state='preparing']) > span:first-child:has(svg)::after {
   content: '';
   position: absolute;
   inset: -3px;
@@ -186,13 +187,13 @@
 /* An error stays clearly red: the glyph in the error colour on a red-washed circle. */
 [data-step-process-content] [data-state='error'] [data-disclosure-row] > :first-child,
 [data-step-process-content] [data-disclosure-row][data-state='error'] > :first-child,
-[data-step-process-content] [data-variant='bash'][data-state='error'] > span:first-child {
+[data-step-process-content] [data-variant='bash'][data-state='error'] > span:first-child:has(svg) {
   box-shadow: inset 0 0 0 0 transparent, inset 0 0 0 calc(var(--vesta-step-dot) / 2) var(--vesta-error-soft), 0 0 0 0 transparent;
   color: var(--vesta-error);
 }
 
 [data-step-process-content] [data-state='stopped'] [data-disclosure-row] > :first-child,
-[data-step-process-content] [data-variant='bash'][data-state='stopped'] > span:first-child {
+[data-step-process-content] [data-variant='bash'][data-state='stopped'] > span:first-child:has(svg) {
   box-shadow: inset 0 0 0 0 transparent, inset 0 0 0 calc(var(--vesta-step-dot) / 2) var(--vesta-fill), 0 0 0 0 transparent;
   color: var(--vesta-label-3);
 }
@@ -293,11 +294,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   [data-step-process-content] :is([data-disclosure-row], [data-variant='bash'], [data-chat-flow-kind='compaction'] button),
-  [data-step-process-content] :is([data-disclosure-row] > :first-child, [data-variant='bash'] > span:first-child, [data-chat-flow-kind='compaction'] button > span:first-child) {
+  [data-step-process-content] :is([data-disclosure-row] > :first-child, [data-variant='bash'] > span:first-child:has(svg), [data-chat-flow-kind='compaction'] button > span:first-child) {
     transition-duration: var(--vesta-dur-base);
   }
 
-  [data-step-process-content] :is([data-disclosure-row] > :first-child, [data-variant='bash'] > span:first-child)::after {
+  [data-step-process-content] :is([data-disclosure-row] > :first-child, [data-variant='bash'] > span:first-child:has(svg))::after {
     animation: none;
     background: none;
   }
@@ -443,6 +444,211 @@
   [data-step-process] {
     --vesta-block-indent: 0px;
   }
+}
+
+/* The retry disclosure retains its original button, countdown and screen reader announcement. */
+[data-chat-flow-kind='model-retry'] [data-retry-row] {
+  padding: 4px 10px;
+  margin-block: 6px;
+  border-radius: var(--vesta-radius-control);
+  color: var(--vesta-label-2);
+  background: var(--vesta-surface);
+}
+[data-retry-row] [data-disclosure-row] {
+  min-height: 32px;
+  align-items: center;
+  color: inherit;
+  font-size: var(--vesta-fs-subhead);
+}
+[data-retry-row][data-active] [data-disclosure-row] > :first-child {
+  color: var(--vesta-accent-ink);
+}
+[data-retry-row] [data-disclosure-row][data-expandable]:is(:hover, :focus-visible) {
+  color: var(--vesta-label-1);
+}
+[data-retry-row] [data-disclosure-row]:focus-visible {
+  outline: 2px solid var(--vesta-accent-ink);
+  outline-offset: 1px;
+}
+@media (pointer: coarse) {
+  [data-retry-row] [data-disclosure-row] { min-height: var(--vesta-target); }
+}
+
+/* Terminal notices share one layout. Only the heading and icon carry the severity.
+   Keep the real message and selectable diagnostic code intact at every width. */
+:is([data-chat-flow-kind='turn-error'], [data-chat-flow-kind='turn-max-tokens']) [role='status']:has(> [data-state]) {
+  --notice-color: var(--vesta-error);
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--vesta-radius-md);
+  background: color-mix(in srgb, var(--notice-color) 5%, var(--vesta-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--notice-color) 20%, transparent);
+  font-size: var(--vesta-fs-callout);
+  line-height: 1.45;
+}
+:is([data-chat-flow-kind='turn-error'], [data-chat-flow-kind='turn-max-tokens']) [role='status']:has(> [data-state]):has(> [data-state='warning']) { --notice-color: var(--vesta-accent-ink); }
+:is([data-chat-flow-kind='turn-error'], [data-chat-flow-kind='turn-max-tokens']) [role='status']:has(> [data-state]) > [data-state] {
+  display: none;
+}
+:is([data-chat-flow-kind='turn-error'], [data-chat-flow-kind='turn-max-tokens']) [role='status']:has(> [data-state])::before {
+  content: '!';
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: color-mix(in srgb, var(--notice-color) 13%, transparent);
+  color: var(--notice-color);
+  font-weight: 700;
+  font-size: 16px;
+}
+:is([data-chat-flow-kind='turn-error'], [data-chat-flow-kind='turn-max-tokens']) [role='status']:has(> [data-state]) > div {
+  display: grid;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+:is([data-chat-flow-kind='turn-error'], [data-chat-flow-kind='turn-max-tokens']) [role='status']:has(> [data-state]) > div > span:first-child {
+  color: var(--notice-color);
+  font-weight: 600;
+}
+:is([data-chat-flow-kind='turn-error'], [data-chat-flow-kind='turn-max-tokens']) [role='status']:has(> [data-state]) > div > span + span {
+  color: var(--vesta-label-2);
+  white-space: pre-wrap;
+}
+:is([data-chat-flow-kind='turn-error'], [data-chat-flow-kind='turn-max-tokens']) [role='status']:has(> [data-state]) > code {
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--vesta-fill);
+  font-size: var(--vesta-fs-caption);
+  color: var(--vesta-label-2);
+  overflow-wrap: anywhere;
+  max-width: 16ch;
+  white-space: normal;
+}
+[data-chat-flow-kind='turn-error'] { container-type: inline-size; }
+@container (max-width: 480px) {
+  [data-chat-flow-kind='turn-error'] [role='status']:has(> [data-state]) {
+    grid-template-columns: 28px minmax(0, 1fr);
+    row-gap: 7px;
+    & > code {
+      grid-column: 2;
+      justify-self: start;
+      max-width: 100%;
+    }
+  }
+}
+
+[data-retry-row] [data-disclosure-row][aria-expanded]::after {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  align-self: center;
+  margin: -3px 6px 0 auto;
+  border-right: 1.5px solid;
+  border-bottom: 1.5px solid;
+  transform: rotate(45deg);
+}
+[data-retry-row] [data-disclosure-row][aria-expanded='true']::after {
+  transform: rotate(225deg);
+  margin-top: 3px;
+}
+
+/* Context checkpoints. Preserve DSH's localized copy, hidden action label and preview handler.
+   The leading icon stays on the timeline. A trailing chevron advertises available previews on touch. */
+[data-chat-flow-kind] button[data-compaction-seq] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  height: auto;
+  min-height: 48px;
+  padding: 7px 12px;
+  column-gap: 10px;
+  text-align: start;
+  color: var(--vesta-label-1);
+  border-radius: var(--vesta-radius-md);
+  background: var(--vesta-surface);
+  box-shadow: var(--vesta-finish);
+}
+
+[data-step-process-content] [data-chat-flow-kind] button[data-compaction-seq] {
+  background: transparent;
+  box-shadow: none;
+  padding-inline-start: 0;
+  column-gap: var(--vesta-step-gap);
+}
+
+:is([data-step-process-content] [data-chat-flow-kind], [data-chat-flow-kind]) button[data-compaction-seq] > span:first-child {
+  grid-area: 1 / 1 / 3 / 2;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  color: var(--vesta-accent-ink);
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--vesta-accent-soft);
+}
+
+:is([data-step-process-content] [data-chat-flow-kind], [data-chat-flow-kind]) button[data-compaction-seq] > span:nth-child(2),
+:is([data-step-process-content] [data-chat-flow-kind], [data-chat-flow-kind]) button[data-compaction-seq] > span:nth-child(4) {
+  grid-column: 2;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  font-size: var(--vesta-fs-callout);
+  font-weight: 600;
+}
+
+:is([data-step-process-content] [data-chat-flow-kind], [data-chat-flow-kind]) button[data-compaction-seq] > span:nth-child(3)[aria-hidden] {
+  display: none;
+}
+
+:is([data-step-process-content] [data-chat-flow-kind], [data-chat-flow-kind]) button[data-compaction-seq] > span:nth-child(4) {
+  font-size: var(--vesta-fs-subhead);
+  text-wrap: balance;
+  font-weight: 400;
+  color: var(--vesta-label-2);
+}
+
+[data-chat-flow-kind] button[data-compaction-seq]:enabled::after {
+  content: '';
+  grid-area: 1 / 3 / 3 / 4;
+  width: 7px;
+  height: 7px;
+  margin-inline: 4px;
+  border-block-start: 1.5px solid;
+  border-inline-end: 1.5px solid;
+  transform: rotate(45deg);
+  color: var(--vesta-label-2);
+}
+
+[data-chat-flow-kind] button[data-compaction-seq]:enabled:is(:hover, :focus-visible) {
+  background: var(--vesta-fill);
+}
+
+[data-chat-flow-kind] button[data-compaction-seq]:focus-visible {
+  outline: 2px solid var(--vesta-accent-ink);
+  outline-offset: -2px;
+}
+
+[data-chat-flow-kind] button[data-compaction-seq][aria-busy='true'] {
+  cursor: progress;
+  color: var(--vesta-accent-ink);
+}
+
+[data-chat-flow-kind] :has(> button[data-compaction-seq]) ~ [role='alert'],
+[data-chat-flow-kind] button[data-compaction-seq] ~ [role='alert'] {
+  color: var(--vesta-error);
+  overflow-wrap: anywhere;
 }
 
 /* ── DSH's live line under a running turn ─────────────────────────────────── */
@@ -949,13 +1155,17 @@ div[data-composer-card] {
   max-height: calc(var(--vesta-visual-height, 100dvh) / 2);
 }
 
+/* RC4 adds a display: contents anchor around each list entry. Apply order and sizing to the
+   actual flex item, keeping the direct selectors for versions without that anchor. */
 /* The foot's items, in this order: add, the working profile, access, plan, Capabilities (the left seat), the model,
    then the trailing button, pushed to the right edge. */
 [data-composer-card] button:has(> svg[data-icon^='dsw-icon-plus']) { order: 1; }
-[data-composer-card] [data-slot='conversation.input.right'] > * { order: 2; }
+[data-composer-card] [data-slot='conversation.input.right'] > *,
+[data-composer-card] [data-slot='conversation.input.right'] > [data-slot-item] > * { order: 2; }
 [data-composer-card] [data-slot='conversation.input.permission'] > * { order: 3; }
 [data-composer-card] [data-slot='conversation.input.plan'] > * { order: 4; }
-[data-composer-card] [data-slot='conversation.input.left'] > * { order: 5; }
+[data-composer-card] [data-slot='conversation.input.left'] > *,
+[data-composer-card] [data-slot='conversation.input.left'] > [data-slot-item] > * { order: 5; }
 [data-composer-card] [data-slot='conversation.input.model'] > * { order: 6; }
 
 [data-composer-card] > div:last-child > div:last-child > :not(:first-child) {
@@ -973,7 +1183,8 @@ div[data-composer-card] {
    the plugins' own rules). On such a narrow card, when the foot is still too narrow, a pill's label gives way (cut
    with an ellipsis) before anything wraps; its icon never does. A wider card never cuts a label (below). The model pill is also the setup pill: its sheet lists the same controls with
    their values (composer/Chips.tsx), a second way in, never the only one. */
-[data-composer-card] :is([data-slot='conversation.input.permission'], [data-slot='conversation.input.plan'], [data-slot='conversation.input.left'], [data-slot='conversation.input.right'], [data-slot='conversation.input.model']) > * {
+[data-composer-card] :is([data-slot='conversation.input.permission'], [data-slot='conversation.input.plan'], [data-slot='conversation.input.left'], [data-slot='conversation.input.right'], [data-slot='conversation.input.model']) > *,
+[data-composer-card] :is([data-slot='conversation.input.left'], [data-slot='conversation.input.right']) > [data-slot-item] > * {
   flex: 0 1 auto;
   min-width: var(--vesta-composer-pill);
 }
@@ -990,7 +1201,8 @@ div[data-composer-card] {
     row-gap: var(--vesta-composer-gap);
   }
 
-  [data-composer-card] :is([data-slot='conversation.input.permission'], [data-slot='conversation.input.plan'], [data-slot='conversation.input.left'], [data-slot='conversation.input.right'], [data-slot='conversation.input.model']) > * {
+  [data-composer-card] :is([data-slot='conversation.input.permission'], [data-slot='conversation.input.plan'], [data-slot='conversation.input.left'], [data-slot='conversation.input.right'], [data-slot='conversation.input.model']) > *,
+  [data-composer-card] :is([data-slot='conversation.input.left'], [data-slot='conversation.input.right']) > [data-slot-item] > * {
     flex: none;
   }
 
@@ -1257,14 +1469,14 @@ html[data-vesta-keyboard] [data-composer-dock][data-composer-dock][data-composer
    send arrow (not stop, a send in progress, or continue). A hidden control is invisible to the pointer, the keyboard
    and assistive technology (visibility: hidden). While a call runs in the composer DSH hides the left group, and none
    of this applies. Without a call button (no voice plugin) an empty composer shows send's arrow in grey. */
-[data-composer-card]:has(> div:last-child > div:first-child:not([hidden])) > div:last-child > div:last-child > :nth-child(2) {
+[data-composer-card]:has(> div:last-child > div:first-child:not([hidden])) > div:last-child > div:last-child > :nth-child(2):not(:has([data-slot='conversation.input.activity'] button:not([data-composer-control='primary']))) {
   position: absolute;
   inset-inline-end: 0;
   bottom: 0;
   margin: 0;
 }
 
-[data-composer-card]:has(> div:last-child > div:first-child:not([hidden])) > div:last-child > div:last-child > :nth-child(2) + * {
+[data-composer-card]:has(> div:last-child > div:first-child:not([hidden])) > div:last-child > div:last-child > :nth-child(2):not(:has([data-slot='conversation.input.activity'] button:not([data-composer-control='primary']))) + * {
   margin-inline-start: auto;
 }
 
@@ -2744,4 +2956,15 @@ header[data-window-drag]:has(> [data-conversation-header-leading]):has([data-con
   text-overflow: ellipsis;
   white-space: nowrap;
   pointer-events: none;
+}
+
+/* Dictation inserts text into a draft. It needs its own target beside Send. */
+[data-composer-card] > div:last-child > div:last-child > div:has([data-slot='conversation.input.activity'] button:not([data-composer-control='primary'])) {
+  margin-inline-start: auto;
+  flex: none;
+}
+
+[data-composer-card] [data-slot='conversation.input.activity'] button[class*='_trigger']:not([data-composer-control='primary']) {
+  width: var(--vesta-h-36);
+  height: var(--vesta-h-36);
 }

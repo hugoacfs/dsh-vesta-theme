@@ -55,7 +55,9 @@ export function cssModules(): CssPlugin {
       const { code, exports } = transform({
         filename: file, code: source, minify: true, cssModules: { pattern: 'vt-[local]-[hash]' },
       })
-      const names = Object.fromEntries(Object.entries(exports ?? {}).map(([local, entry]) =>
+      // Lightning CSS returns its class map in arbitrary order. Stabilize the packaged client bytes.
+      const entries = Object.entries(exports ?? {}).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
+      const names = Object.fromEntries(entries.map(([local, entry]) =>
         [local, [entry.name, ...entry.composes.map(c => c.name)].join(' ')]))
       // The tag is the file's path inside the package, so two sheets with the same file name never shadow each other.
       const tag = file

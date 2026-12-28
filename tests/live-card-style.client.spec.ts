@@ -94,3 +94,41 @@ it('draws a tool\'s output as a mono panel like her code blocks: the code edge, 
   expect(style('copy').opacity).toBe('1')
   expect(style('copy').visibility).toBe('visible')
 })
+
+it('keeps Bash announcements hidden and styles only the disclosure icon or legacy glyph', () => {
+  for (const state of ['running', 'preparing', 'error', 'stopped']) {
+    document.body.innerHTML = `<div data-step-process-content>
+      <div data-variant="bash" data-state="${state}"><span id="status">Running</span>
+        <div data-disclosure-row><span id="glyph"><svg></svg></span></div>
+      </div>
+      <div data-variant="bash"><span id="legacy"><svg></svg></span></div>
+    </div>`
+    expect(getComputedStyle(document.getElementById('status')!).position).not.toBe('relative')
+    for (const id of ['glyph', 'legacy']) expect(getComputedStyle(document.getElementById(id)!).display).toBe('inline-grid')
+  }
+})
+
+it('wraps the checkpoint text without revealing the hidden preview action', () => {
+  for (const kind of ['compaction', 'manual-compaction']) {
+    document.body.innerHTML = `<div data-chat-flow-kind="${kind}"><button data-compaction-seq="1">
+      <span></span><span>Context compacted</span><span aria-hidden="true"></span><span id="detail">History</span>
+      <span id="action" style="position:absolute">View summary</span></button></div>`
+    expect(getComputedStyle(document.querySelector('button')!).height).toBe('auto')
+    expect(getComputedStyle(document.getElementById('detail')!).whiteSpace).toBe('normal')
+    expect(getComputedStyle(document.getElementById('action')!).position).toBe('absolute')
+  }
+})
+
+it('keeps terminal details readable and the retry disclosure separate from its status text', () => {
+  document.body.innerHTML = `
+    <div data-chat-flow-kind="model-retry"><div data-retry-row>
+      <span role="status">Retrying</span><div data-disclosure-row role="button" aria-expanded="false">Retry details</div>
+    </div></div>
+    <div data-chat-flow-kind="turn-error"><div role="status" id="failure">
+      <span data-state="error" aria-hidden="true"></span>
+      <div><span>Turn failed</span><span>Connection unavailable</span></div><code>TRANSPORT</code>
+    </div></div>`
+  expect(getComputedStyle(document.querySelector('[data-disclosure-row]')!).minHeight).toBe('32px')
+  expect(getComputedStyle(document.getElementById('failure')!).display).toBe('grid')
+  expect(getComputedStyle(document.querySelector('code')!).overflowWrap).toBe('anywhere')
+})

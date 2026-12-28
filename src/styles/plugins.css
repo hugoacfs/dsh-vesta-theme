@@ -968,7 +968,7 @@ section[data-plugin-panel] {
   color: var(--vesta-label-3);
 }
 
-[data-plugin-panel] [data-plugin-config] button[class*='_save_'] {
+[data-plugin-panel] [data-plugin-config] button:is([class*='_save_'], [class$='_save'], [class*='_save ']) {
   height: var(--plugins-control);
   padding: 0 var(--vesta-space-16);
   border: 0;
@@ -983,16 +983,16 @@ section[data-plugin-panel] {
 }
 
 @media (hover: hover) {
-  [data-plugin-panel] [data-plugin-config] button[class*='_save_']:hover:not(:disabled) {
+  [data-plugin-panel] [data-plugin-config] button:is([class*='_save_'], [class$='_save'], [class*='_save ']):hover:not(:disabled) {
     background: var(--vesta-accent-hover);
   }
 }
 
-[data-plugin-panel] [data-plugin-config] button[class*='_save_']:disabled {
+[data-plugin-panel] [data-plugin-config] button:is([class*='_save_'], [class$='_save'], [class*='_save ']):disabled {
   opacity: var(--vesta-disabled-opacity);
 }
 
-[data-plugin-panel] [data-plugin-config] :is(button[class*='_helpButton'], button[class*='_save_']):focus-visible {
+[data-plugin-panel] [data-plugin-config] :is(button[class*='_helpButton'], button:is([class*='_save_'], [class$='_save'], [class*='_save '])):focus-visible {
   outline: var(--vesta-focus-width) solid var(--vesta-focus);
   outline-offset: var(--vesta-focus-offset);
 }
@@ -1289,5 +1289,72 @@ section[data-plugin-panel] {
   [data-plugin-panel] [class*='_categories'] > button[aria-pressed='true'] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
+  }
+}
+
+/* Keep names, settings and descriptions legible beside the enable switch. */
+[data-plugin-panel] [class*='_cardMain'] [class*='_cardTitle'],
+[data-plugin-panel] [class*='_cardMain'] [class*='_cardDesc'] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  height: auto;
+  text-align: start;
+  -webkit-line-clamp: unset;
+}
+
+@media (max-width: 600px) {
+  [data-plugin-panel] [data-plugin-config] [class*='_toggleRow']:has(button[aria-haspopup]) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--vesta-space-8);
+  }
+
+  [data-plugin-panel] [data-plugin-config] [class*='_toggleRow'] :is([class*='_anchor'], button[aria-haspopup]) {
+    width: 100%;
+    max-width: none;
+    min-height: var(--vesta-target);
+  }
+
+  [data-plugin-panel] [data-plugin-header-part='intro'] {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+}
+
+/* An optional third tab must fit the header without scrolling the whole panel. */
+@media (max-width: 600px) {
+  [data-plugin-panel] [data-plugin-header-part]:has(> [role='tablist']),
+  [data-plugin-panel] [data-plugin-bar] [role='tablist'] {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  [data-plugin-panel] [data-plugin-bar] [role='tablist'] > [role='tab'] {
+    min-width: 0;
+    padding-inline: var(--vesta-space-8);
+  }
+
+  /* Let the component name and module span the row. Keep state and switch together below. */
+  [data-plugin-panel] li[data-plugin-row] [class*='_rowLine'] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: var(--vesta-space-4);
+    align-items: center;
+  }
+
+  [data-plugin-panel] li[data-plugin-row] [class*='_rowMain'] {
+    grid-column: 2 / -1;
+    min-width: 0;
+  }
+
+  [data-plugin-panel] li[data-plugin-row] :is([class*='_rowId'], [class*='_rowModule']) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  [data-plugin-panel] li[data-plugin-row] [class*='_rowState'] {
+    grid-column: 2;
+    justify-self: start;
   }
 }

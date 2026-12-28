@@ -42,6 +42,21 @@ function frame(state: Partial<FrameState>, showList = vi.fn()) {
 }
 
 describe('the phone push between the list and the chat', () => {
+  it('clips the phone frame without making the screens a horizontal scroll container', () => {
+    expect(rule('.frame[data-vesta-phone]')).toContain('overflow: clip;')
+    expect(rule('.frame')).toContain('overflow: hidden;')
+  })
+
+  it('keeps only the front screen interactive, including the chat footer and panel', () => {
+    for (const listOpen of [true, false]) {
+      const view = frame({ listOpen })
+      const shell = view.container.querySelector('[data-vesta-shell]')!
+      const inert = Array.from(shell.children).slice(0, 4).map(region => region.hasAttribute('inert'))
+      expect(inert).toEqual([!listOpen, listOpen, listOpen, listOpen])
+      view.unmount()
+    }
+  })
+
   it('slides the chat over the list in the slow duration on the spring, the list drifting 30% left and dimming', () => {
     expect(rule('.frame')).toMatch(/--vesta-push-duration: var\(--vesta-dur-slow\);/)
     expect(rule('.frame')).toMatch(/--vesta-push-time: calc\(var\(--vesta-push-duration\) \* var\(--vesta-settle, 1\)\);/)

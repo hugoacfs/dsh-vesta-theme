@@ -695,3 +695,39 @@
   [data-shortcut-modal='settings'] nav button[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
   [data-shortcut-modal='settings'] [data-slot='settings.general.item'] > * + * { border-top: 1px solid CanvasText; }
 }
+
+/* Newer slot hosts put a display:contents wrapper around each contribution.
+   Paint the actual row and reserve space above each preview for its caption. */
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > [data-slot-item]::before {
+  content: none;
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > [data-slot-item] > [data-vesta-row] {
+  padding-block: var(--vesta-space-16);
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > [data-slot-item] > [data-vesta-group~='start'] {
+  margin-block-start: calc(var(--vesta-space-24) + var(--vesta-lh-overline) + var(--vesta-space-8));
+
+}
+
+[data-shortcut-modal='settings'] [data-slot='settings.general.item'] > [data-slot-item]:has(> [data-vesta-group~='end']) + [data-slot-item] > * {
+  margin-block-start: var(--vesta-space-24);
+}
+
+@media (max-width: 380px) {
+  [data-shortcut-modal='settings'] > div:first-child {
+    font-size: var(--vesta-fs-title-2) !important;
+    line-height: var(--vesta-lh-title-2) !important;
+  }
+
+  [data-shortcut-modal='settings'] [data-slot='settings.action'] button {
+    max-width: 41vw;
+    height: auto !important;
+    min-height: var(--vesta-target);
+    padding: var(--vesta-space-4) var(--vesta-space-8) !important;
+    white-space: normal;
+    text-align: center;
+    line-height: var(--vesta-lh-caption) !important;
+  }
+}

@@ -109,7 +109,7 @@ None: the theme is browser-side presentation; nothing it does reaches a model re
 ## Known limitations
 
 - With `hideWorkspaces` on, the theme's own new-chat buttons use the open folder, else the fixed workspace. DSH features that start a chat themselves (a scheduled task's "new task", the agent-preset picker) still let DSH pick, which is the current chat's workspace.
-- Support for the 0.3 series is limited to 0.3.0-rc.3. On that version, open Plugins to find Built-in plugin settings.
+- Support for the 0.3 series is limited to 0.3.0-rc.3 and 0.3.0-rc.4. On these versions, open Plugins to find Built-in plugin settings.
 - The home-screen app icon and the web app's name in the install prompt stay DSH's: they come from the web app's own manifest, which a plugin cannot replace through DSH's extension points.
 - The installed web app's launch colours and status-bar style are the web app's too. The theme keeps the page's `theme-color` meta on the colour of the screen in front (the chat list, a chat, Settings) in the current palette, which browsers and installed apps that read it live follow. The manifest's `background_color` and `theme_color` (the launch screen) and the `apple-mobile-web-app-status-bar-style` meta are read from the host page before any plugin runs: a host that wants a dark launch screen sets the manifest colours to its dark canvas, and leaves the status-bar style at `default` (`black-translucent` forces white status-bar text, unreadable on the Light palette).
 - The chat header, user messages, the assistant's text and DSH's rich tool cards keep DSH's components (restyled): other plugins add to them through seats only DSH's own components may show.
