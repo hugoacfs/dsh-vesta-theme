@@ -112,6 +112,11 @@ async function checkPage(page, phone, problems) {
     palettes: getComputedStyle(document.body).getPropertyValue('--vesta-canvas').trim() !== '',
     sheets: ['theme.css', 'conversation.css', 'menus.css'].every(tag => document.querySelector(`style[data-vesta-css="${tag}"]`) !== null),
   }))
+  // Account state can arrive before or after the preview notice, especially during parallel WebKit runs.
+  const welcome = page.getByText('Get started', { exact: true }).first()
+  await page.addLocatorHandler(welcome, async () => {
+    await page.keyboard.press('Escape')
+  }, { times: 2 })
   // A fresh profile opens with DSH's preview notice; stock DSH keeps Settings in the sidebar's account menu.
   for (let i = 0; i < 3; i++) {
     const notice = page.getByRole('button', { name: 'Continue' })
@@ -122,11 +127,6 @@ async function checkPage(page, phone, problems) {
   // Then the first-run "Get started" dialog (sign in or add a key), which closes with Escape.
   await page.keyboard.press('Escape')
   await page.waitForTimeout(800)
-  // Account state can arrive after the preview notice, especially during parallel WebKit runs.
-  const welcome = page.getByText('Get started', { exact: true }).first()
-  await page.addLocatorHandler(welcome, async () => {
-    await page.keyboard.press('Escape')
-  }, { times: 2 })
   // The composer's + menu and the typed list: the theme's own views stand in for DSH's menu (composer/add.ts). Both
   // must show, with their rows, and DSH's own list must not show beside them.
   if (phone) {
@@ -340,7 +340,7 @@ try {
     try {
       await checkPage(page, viewport.width === 390, failures)
     } catch (error) {
-      failures.push(error.message.split('\n')[0])
+      failures.push(error.message.split('\n').slice(0, 4).join(' '))
     }
     if (failures.length && !page.isClosed()) await page.screenshot({ path: join(DIR, 'failure-' + viewport.width + '.png') })
     problems.push(...failures.map(problem => viewport.width + 'px: ' + problem))
