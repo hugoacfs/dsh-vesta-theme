@@ -124,10 +124,9 @@ async function checkPage(page, phone, problems) {
   await page.waitForTimeout(800)
   // Account state can arrive after the preview notice, especially during parallel WebKit runs.
   const welcome = page.getByText('Get started', { exact: true }).first()
-  if (await welcome.isVisible()) {
+  await page.addLocatorHandler(welcome, async () => {
     await page.keyboard.press('Escape')
-    await welcome.waitFor({ state: 'hidden', timeout: 5000 })
-  }
+  }, { times: 2 })
   // The composer's + menu and the typed list: the theme's own views stand in for DSH's menu (composer/add.ts). Both
   // must show, with their rows, and DSH's own list must not show beside them.
   if (phone) {
