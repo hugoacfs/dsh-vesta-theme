@@ -44,27 +44,27 @@ function setup(drawer: boolean, panels = shortcuts, showFolders = true, renderSl
   return { view: render(<ChatList {...props} />), openPanel }
 }
 
-it('desktop: the large title, New chat (the amber button) and the search field stay above the list; Tasks and Plugins scroll with it as quiet rows', () => {
+it('desktop: one header and pinned compose row, with Tasks and Plugins in the footer', () => {
   const { view } = setup(false)
   const newChat = view.getByRole('button', { name: 'New chat' })
   expect(newChat.hasAttribute('data-vesta-new-chat')).toBe(true)
   expect(newChat.firstElementChild!.tagName.toLowerCase()).toBe('svg')
   const search = view.getByRole('searchbox', { name: 'Search' }).closest('label')!
   const scroll = view.container.querySelector('[data-vesta-chat-scroll]')!
-  // The large "Chats" title heads the sidebar, shown (not a hidden heading), above New chat and outside the scroller.
+
   const title = view.getByRole('heading', { level: 1, name: 'Chats' })
   expect(scroll.contains(title)).toBe(false)
-  expect(title.parentElement).toBe(newChat.parentElement)
+  expect(title.closest('header')).not.toBeNull()
   expect(title.compareDocumentPosition(newChat) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(sheet).not.toMatch(/\.largeTitle \{[^}]*clip-path/)
   expect(scroll.contains(newChat)).toBe(false)
-  expect(newChat.nextElementSibling).toBe(search)
+  expect(newChat.previousElementSibling).toBe(search)
   expect(scroll.contains(search)).toBe(false)
   // No row carries a coloured tile: the quiet rows have a plain icon.
   expect(view.container.querySelector('[class*="rowTile"]')).toBeNull()
   for (const name of ['Tasks', 'Plugins']) {
     const row = view.getByRole('button', { name })
-    expect(scroll.contains(row)).toBe(true)
+    expect(row.closest('[data-vesta-chat-foot]')).not.toBeNull()
     expect(row.querySelector('svg')).not.toBeNull()
   }
   // New folder is the Folders header's +.
@@ -73,23 +73,25 @@ it('desktop: the large title, New chat (the amber button) and the search field s
   expect(rule('.scroll')).toMatch(/overflow-y: auto;/)
 })
 
-it('phone: a slim bar (mark, ⋯, compose), then the large title, then the search field, then Tasks and Plugins, then the chats', () => {
+it('phone: a slim bar (mark, ⋯), centred title, then the search field, then Tasks and Plugins, then the chats', () => {
   const newChat = vi.fn()
   const { view } = setup(true, shortcuts, true, () => null, { newChat })
   const bar = view.container.querySelector('header')!
-  const compose = within(bar).getByRole('button', { name: 'New chat' })
+  const compose = view.getByRole('button', { name: 'New chat' })
+  expect(bar.contains(compose)).toBe(false)
+  expect(compose.previousElementSibling?.contains(view.getByRole('searchbox'))).toBe(true)
   expect(within(bar).getByRole('button', { name: 'More' })).toBeTruthy()
   fireEvent.click(compose)
   expect(newChat).toHaveBeenCalledOnce()
   const scroll = view.container.querySelector('[data-vesta-chat-scroll]')!
   const title = view.getByRole('heading', { level: 1, name: 'Chats' })
   const search = view.getByRole('searchbox', { name: 'Search' })
-  expect(scroll.firstElementChild).toBe(title)
-  expect(title.nextElementSibling?.contains(search)).toBe(true)
+  expect(title.closest('header')).toBe(bar)
+  expect(scroll.firstElementChild?.contains(search)).toBe(true)
   // Tasks and Plugins are one tap away, as quiet rows under the search field.
   const tasks = view.getByRole('button', { name: 'Tasks' })
   expect(scroll.contains(tasks)).toBe(true)
-  expect(title.nextElementSibling?.nextElementSibling?.contains(tasks)).toBe(true)
+  expect(scroll.firstElementChild?.nextElementSibling?.contains(tasks)).toBe(true)
   expect(view.getByRole('button', { name: 'Plugins' })).toBeTruthy()
   expect(view.getAllByRole('button', { name: 'New chat' })).toHaveLength(1)
 })
@@ -202,25 +204,24 @@ it('omits the navigation renderer on the desktop preload without a mode bridge',
   expect(renderSlot).toHaveBeenCalledWith('sidebar.footer.action', { wide: true })
 })
 
-it('draws the Settings gear inside the original button and keeps its visible name in the wide layout', () => {
+it('desktop gear opens the original Settings launcher', () => {
+  const pressed = vi.fn()
   const { view } = setup(false, [], false, seat => seat === 'sidebar.settings'
-    ? <button type="button" aria-label="Settings" aria-haspopup="dialog"><SettingsTrigger wide t={() => 'Settings'} /></button>
+    ? <button type="button" aria-label="Settings" onClick={pressed}><SettingsTrigger wide t={() => 'Settings'} /></button>
     : null)
-  const button = view.getByRole('button', { name: 'Settings' })
-  expect(button.querySelector(':scope > [data-vesta-settings-tile] svg')).not.toBeNull()
-  expect(button.textContent).toBe('Settings')
-  expect(button.getAttribute('aria-haspopup')).toBe('dialog')
+  fireEvent.click(within(view.container.querySelector('header')!).getByRole('button', { name: 'Settings' }))
+  expect(pressed).toHaveBeenCalledOnce()
   expect(view.queryByRole('button', { name: 'Home' })).toBeNull()
 })
 
-it('phone: Settings is one tap, the bar\'s gear; DSH\'s own button stays drawn (hidden) so its window and shortcut work', () => {
+it('phone: Settings is one tap, the bar\'s gear; the footer button stays visible too', () => {
   const pressed = vi.fn()
   const { view } = setup(true, [], false, seat => seat === 'sidebar.settings'
     ? <button type="button" aria-label="Settings" onClick={pressed}><SettingsTrigger wide t={() => 'Settings'} /></button>
     : null)
   const seat = view.container.querySelector('[data-vesta-chat-foot] [data-vesta-settings-tile]')
   expect(seat).not.toBeNull()
-  expect(rule('.list[data-phone] .settingsSeat:has([data-vesta-settings-tile])')).toMatch(/display: none;/)
+  expect(seat?.closest('button')?.hidden).toBe(false)
   const bar = view.container.querySelector('header')!
   fireEvent.click(within(bar).getByRole('button', { name: 'Settings' }))
   expect(pressed).toHaveBeenCalledOnce()
@@ -236,4 +237,24 @@ it('desktop: no Settings row in ⋯ (Settings sits at the foot, outside the scro
   fireEvent.click(view.getByRole('button', { name: 'View options' }))
   expect(view.queryByRole('dialog', { name: 'More' })).toBeNull()
   expect(view.getByRole('dialog', { name: 'View' })).toBeTruthy()
+})
+
+it('phone footer folds after Escape or a plugin selection and keeps the plugin action wired', () => {
+  const open = vi.fn()
+  const { view } = setup(true, [], false, seat => seat === 'sidebar.footer.action'
+    ? <div data-slot="sidebar.footer.action"><div data-slot-item="" data-plugin="example-calendar">
+      <button type="button" onClick={open}>Calendar</button>
+    </div></div>
+    : null)
+  const more = view.container.querySelector<HTMLButtonElement>('[data-footer-more]')!
+  expect(more.getAttribute('aria-expanded')).toBe('false')
+  fireEvent.click(more)
+  expect(more.getAttribute('aria-expanded')).toBe('true')
+  fireEvent.keyDown(more, { key: 'Escape' })
+  expect(more.getAttribute('aria-expanded')).toBe('false')
+  expect(document.activeElement).toBe(more)
+  fireEvent.click(more)
+  fireEvent.click(view.getByRole('button', { name: 'Calendar' }))
+  expect(open).toHaveBeenCalledOnce()
+  expect(more.getAttribute('aria-expanded')).toBe('false')
 })

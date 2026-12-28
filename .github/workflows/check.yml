@@ -30,10 +30,10 @@ jobs:
           done
           echo "THEME_ARCHIVE=$archive" >> "$GITHUB_ENV"
       - run: pnpm exec playwright-core install --with-deps webkit
-      - name: Check the same archive on both Web versions
+      - name: Check the same archive on all supported Web versions
         run: |
           status=0
-          for version in 0.2.2-rc.5 0.3.0-rc.3; do
+          for version in 0.2.2-rc.5 0.3.0-rc.3 0.3.0-rc.4; do
             pnpm run check:compat "$version" "$THEME_ARCHIVE" || status=1
           done
           exit "$status"

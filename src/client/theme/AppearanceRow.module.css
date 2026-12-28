@@ -300,3 +300,11 @@
   .tile[aria-checked='true'] .preview { outline: 3px solid Highlight; }
   .segment[aria-checked='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
 }
+
+/* Leave space for the full pack names and all three symbols on compact phones. */
+@media (max-width: 380px) {
+  [data-vesta-icon-row] .tiles,
+  [data-vesta-font-row] .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

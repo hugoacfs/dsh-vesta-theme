@@ -62,8 +62,7 @@ describe('the environment badge', () => {
     expect(rule(list, '.badge')).toMatch(/white-space: nowrap;/)
     expect(rule(list, '.badge')).toMatch(/text-overflow: ellipsis;/)
     expect(rule(list, '.brandName')).toMatch(/white-space: nowrap;/)
-    // Desktop's hidden bar title takes no room (or gap) from the brand.
-    expect(rule(list, '.list:not([data-phone]) .barTitle')).toMatch(/display: none;/)
+    expect(rule(list, '.list[data-compact-desktop] .barTitle')).toMatch(/position: static;/)
   })
 })
 

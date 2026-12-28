@@ -53,17 +53,17 @@ it('shows the top level\'s own chats and the folders, never the folders\' chats'
   expect(view.getByRole('button', { name: 'New folder' })).toBeTruthy()
 })
 
-it.each([false, true])('opens a folder with its own New chat (phone: the bar\'s compose) and Search and returns to the top (phone: %s)', (drawer) => {
+it.each([false, true])('opens a folder with its own New chat and Search and returns to the top (phone: %s)', (drawer) => {
   const { view, calls } = setup(drawer)
   fireEvent.click(view.getByRole('button', { name: 'Open folder Travel' }))
-  expect(view.getByRole('heading', { level: 1, name: 'Travel' })).toBeTruthy()
+  expect(view.getByRole('heading', { level: 1, name: 'Travel' }).closest('header') !== null).toBe(true)
   expect(view.getByText('Sample itinerary')).toBeTruthy()
   expect(view.queryByText('Weekly plan')).toBeNull()
   const newChat = view.getByRole('button', { name: 'New chat in Travel' })
   const scroll = view.container.querySelector('[data-vesta-chat-scroll]')!
   expect(scroll.contains(view.getByText('Sample itinerary'))).toBe(true)
-  expect(scroll.contains(newChat)).toBe(false)
-  if (drawer) expect(newChat.closest('header')).not.toBeNull()
+  expect(scroll.contains(newChat)).toBe(drawer)
+  expect(newChat.previousElementSibling?.contains(view.getByRole('searchbox'))).toBe(true)
   // Desktop keeps the search field above the list; the phone puts it under the large title (and keeps it at the top).
   expect(scroll.contains(view.getByRole('searchbox', { name: 'Search Travel' }))).toBe(drawer)
   fireEvent.click(newChat)

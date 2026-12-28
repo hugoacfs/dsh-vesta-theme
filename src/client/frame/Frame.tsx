@@ -137,6 +137,8 @@ export function Frame({ renderSlot, useFrame, usePanelInfo, useSessions, useBack
     if (!onChat || named === null || button === null) { frame.style.removeProperty('--dsh-frame-leading-clearance'); return }
     frame.style.setProperty('--dsh-frame-leading-clearance', `${Math.ceil(button.getBoundingClientRect().right - frame.getBoundingClientRect().left) + 6}px`)
   }, [onChat, named, state.width])
+  // React 18 forwards inert as a string, while React 19 treats an empty string as false.
+  // The attribute name is a valid HTML boolean value and truthy in both renderers.
   const sidebarHidden = phone ? !state.listOpen : !state.sidebarOpen
   const chatHidden = phone && state.listOpen
   const style = {
@@ -160,21 +162,21 @@ export function Frame({ renderSlot, useFrame, usePanelInfo, useSessions, useBack
       data-rightbar-fullscreen={state.rightbar.fullscreen || undefined}
     >
       <DocumentTitle useSessions={useSessions} usePanelInfo={usePanelInfo} productTitle={productTitle} />
-      <div className={css.sidebar} {...{ inert: sidebarHidden ? '' : undefined }}>
+      <div className={css.sidebar} {...{ inert: sidebarHidden ? 'inert' : undefined }}>
         <div className={css.sidebarInner}>
           {renderSlot('sidebar', { collapsed: sidebarHidden, width: layout.sidebarWidth, drawer: phone })}
         </div>
       </div>
-      <div ref={centerRef} className={css.center} data-vesta-sub={sub === null ? undefined : ''} {...{ inert: chatHidden || onPanel ? '' : undefined }}>
+      <div ref={centerRef} className={css.center} data-vesta-sub={sub === null ? undefined : ''} {...{ inert: chatHidden || onPanel ? 'inert' : undefined }}>
         <div className={css.main} data-global-panel={state.panel !== null || undefined}>
           {renderSlot('main', {}, { entryKey: state.panel ?? 'conversation' })}
         </div>
       </div>
-      <div ref={rightbarRef} className={css.rightbar} {...{ inert: chatHidden ? '' : undefined }}>
+      <div ref={rightbarRef} className={css.rightbar} {...{ inert: chatHidden ? 'inert' : undefined }}>
         {canResize && <PanelDivider width={layout.rightbarWidth} available={available} max={available - CHAT_MIN} change={setShare} />}
         {renderSlot('rightbar', { width: layout.rightbarWidth, viewportWidth: state.width, canShow: layout.rightbarFits })}
       </div>
-      <div className={css.bottom} {...{ inert: chatHidden ? '' : undefined }}>{renderSlot('shell.bottom', {})}</div>
+      <div className={css.bottom} {...{ inert: chatHidden ? 'inert' : undefined }}>{renderSlot('shell.bottom', {})}</div>
       <div className={css.overlay}>{renderSlot('shell.overlay', {})}</div>
       {/* data-window-drag-controls: in DSH's macOS app the chat header's window-drag row lies under these controls; the
           mark makes each control carve itself out (DSH's base.css), as on DSH's own leading seat, so a click is a click. */}

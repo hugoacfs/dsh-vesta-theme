@@ -267,6 +267,8 @@
    motion: the chat crossfades over the list instead. */
 .frame[data-vesta-phone] {
   --vesta-p: 0;
+  /* The off-screen chat must never scroll the phone frame when a control is revealed. */
+  overflow: clip;
   --vesta-bar-height: var(--vesta-target);
   /* The room the bare back button takes; the chat header's clearance grows past it when the button names a folder. */
   --vesta-back-clearance: calc(var(--vesta-space-4) * 2 + var(--vesta-target));

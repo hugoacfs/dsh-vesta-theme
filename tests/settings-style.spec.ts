@@ -270,3 +270,9 @@ describe('Settings: accessibility of the controls', () => {
     }
   })
 })
+
+it('reserves caption space inside wrapped slots and fits the compact Settings bar', () => {
+  expect(rule(settings, "[data-slot-item] > [data-vesta-group~='start']")).toContain('--vesta-lh-overline')
+  expect(settings).toContain('max-width: 41vw')
+  expect(rows).toContain('[data-vesta-icon-row] .tiles')
+})

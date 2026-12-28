@@ -17,24 +17,19 @@ const rule = (selector: string) => {
 }
 
 describe('the chat list', () => {
-  it('draws the list\'s tile and the phone\'s round compose in solid fire with the accent\'s own ink', () => {
-    expect(rule('.barActions .compose::before')).toMatch(/border-radius: var\(--vesta-radius-full\);/)
-    expect(rule('\n.rowTile')).toMatch(/background: var\(--vesta-accent-ink\);/)
-    expect(rule('.barActions .compose::before')).toMatch(/background: var\(--vesta-accent-ink\);/)
-    expect(rule('\n.rowTile')).toMatch(/color: var\(--vesta-on-accent\);/)
+  it('keeps the accent compose button beside Search in a single sticky row', () => {
+    expect(rule('.searchBand')).toContain('position: sticky;')
+    expect(rule('.searchBand')).toContain('display: flex;')
+    expect(rule('.searchBand .compose')).toContain('height: var(--chats-field);')
+    expect(rule('.searchBand .compose')).toContain('border-radius: var(--vesta-radius-md);')
+    expect(rule('\n.rowTile')).toContain('background: var(--vesta-accent-ink);')
+    expect(rule('\n.rowTile')).toContain('color: var(--vesta-on-accent);')
     expect(sheet).not.toMatch(/accent-soft/)
-  })
-
-  it('keeps the phone\'s compose round in every state: the target stays clear on hover and press, the hover deepens the circle, the focus ring is round', () => {
-    expect(rule('.list[data-phone] .barActions > .compose')).toMatch(/border-radius: var\(--vesta-radius-full\);/)
-    expect(rule('.barActions .compose.compose:is(:hover, :active)')).toMatch(/background-color: transparent;/)
-    expect(rule('.barActions .compose:hover:not(:disabled)::before')).toMatch(/var\(--vesta-accent-ink\)/)
-    expect(rule('.barActions .compose.compose:focus-visible')).toMatch(/outline-offset: calc\(var\(--vesta-focus-offset\) - var\(--vesta-space-4\)\);/)
   })
 
   it('draws the phone\'s compose as the same solid accent button', () => {
     const compose = source.match(/<IconButton icon="note-pencil"[^>]*>/g) ?? []
-    expect(compose.length).toBe(2)
+    expect(compose.length).toBe(1)
     for (const tag of compose) expect(tag).toContain('tone="accent"')
   })
 

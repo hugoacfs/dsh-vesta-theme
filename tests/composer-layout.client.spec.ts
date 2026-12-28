@@ -86,6 +86,27 @@ describe('the composer', () => {
     expect(style('send').marginInlineStart).toBe('auto')
   })
 
+  it('orders the visible controls through the display-contents anchors of list slots', () => {
+    const card = composer()
+    const profile = document.getElementById('profile-wrap')!
+    const capabilities = document.createElement('button')
+    const left = card.querySelector('[data-slot="conversation.input.left"]')!
+    left.append(capabilities)
+    for (const control of [profile, capabilities]) {
+      const anchor = document.createElement('div')
+      anchor.setAttribute('data-slot-item', '')
+      anchor.style.display = 'contents'
+      control.replaceWith(anchor)
+      anchor.append(control)
+    }
+    expect([style('add'), getComputedStyle(profile), style('access'), getComputedStyle(capabilities), style('model'), style('activity')]
+      .map(s => Number(s.order))).toEqual([1, 2, 3, 5, 6, 7])
+    for (const control of [profile, capabilities]) {
+      expect(getComputedStyle(control).flexShrink).toBe('1')
+      expect(getComputedStyle(control).minWidth).toBe('var(--vesta-composer-pill)')
+    }
+  })
+
   it('lets a pill\'s label give way before the foot wraps, never its icon', () => {
     composer()
     for (const id of ['profile-wrap', 'access', 'model']) {
@@ -133,6 +154,13 @@ describe('the composer', () => {
 })
 
 describe('the call button and send', () => {
+  it('keeps a dictation trigger separate from Send', () => {
+    composer()
+    document.getElementById('voice')!.removeAttribute('data-composer-control')
+    expect(style('activity').position).not.toBe('absolute')
+    expect(style('activity').visibility).not.toBe('hidden')
+  })
+
   const shown = (id: string) => style(id).visibility === 'visible'
 
   it('share one seat: the call button lies over send, at the right end of the foot\'s last line, however the foot wraps', () => {

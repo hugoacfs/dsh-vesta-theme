@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-rc.3
+
+- Added DSH Web 0.3.0-rc.4 support and kept the two previous Web targets.
+- Moved New chat and Settings into the sidebar header and grouped extra phone shortcuts under More.
+- Fixed overlapping Appearance captions, narrow plugin forms and a voice input button obscured by the send control.
+- Improved the layout of background jobs, context compaction, retries and failed turns.
+
 ## 0.2.0-rc.2
 
 - Added support for DSH Web 0.3.0-rc.3 alongside 0.2.2-rc.5. Updated Models, Agent presets, Plugins and the composer for the new layout.

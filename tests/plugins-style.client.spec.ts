@@ -217,3 +217,10 @@ it('styles toolbar actions and status pills with prefixed module names', () => {
   expect(style('add').getPropertyValue('--plugins-button-bg')).toBe('var(--vesta-accent)')
   expect(style('experimental').color).toBe('var(--vesta-label-2)')
 })
+
+it('wraps package names and recognises plain suffix Save buttons', () => {
+  document.body.innerHTML = '<section data-plugin-panel><div class="a_cardMain"><button class="a_cardTitle">Long package name</button></div><div data-plugin-config><button class="a_save">Save</button></div></section>'
+  expect(getComputedStyle(document.querySelector('.a_cardTitle')!).whiteSpace).toBe('normal')
+  expect(getComputedStyle(document.querySelector('.a_save')!).height).toBe('var(--plugins-control)')
+  expect(code).toContain("[class*='_toggleRow']:has(button[aria-haspopup])")
+})

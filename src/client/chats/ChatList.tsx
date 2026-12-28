@@ -1,8 +1,7 @@
 /**
  * The chat list: the theme's own occupant of DSH's `sidebar` region. The first screen on the phone, the sidebar on desktop.
  *
- * Phone (an iOS root screen): a slim bar (the mark and name · Settings · ⋯ · compose), then the large "Chats" title, which folds
- * into the bar as you scroll, then a search field that stays at the top once the title has gone, then the chats.
+ * Phone: a single centred title in the bar above sticky Search and New chat.
  * Settings is the bar's gear; Tasks and Plugins are quiet rows under the search field, as on desktop; the View options, Archived and DSH's other panels live in the ⋯ sheet.
  *
  * Desktop: the brand row; the large "Chats" title; New chat, a full-width amber button (the accent means "act here");
@@ -30,7 +29,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, PointerEvent } from 'react'
 import type { Observable, RenderProps, SelectorHook, Translate } from '../dsh.ts'
-import { Button, Icon, IconButton, ListGroup, ListRow, Segmented, Sheet, pointAnchor, useTitleCollapsed, type IconName, type SheetAnchor } from '../kit/index.ts'
+import { Button, Icon, IconButton, ListGroup, ListRow, Segmented, Sheet, pointAnchor, type IconName, type SheetAnchor } from '../kit/index.ts'
 import { EARLIER_FIRST, EARLIER_PAGE, groupChats, isDefaultView, levelRows, parseView, rowTime, showRows, type ChatGroup, type ChatRow, type ChatView, type FolderRow } from './model.ts'
 import type { VestaChatsKey } from './locales.ts'
 import { EdgeSwipe } from '../frame/EdgeSwipe.tsx'
@@ -353,8 +352,9 @@ export function ChatList(props: ChatListProps) {
   const [folderMenu, setFolderMenu] = useState(false)
   const [renamingFolder, setRenamingFolder] = useState(false)
   const [deletingFolder, setDeletingFolder] = useState(false)
-  // The phone's bar offers Settings when DSH's own Settings button is there to press (see the foot).
+  // The compact bar offers Settings when DSH's own Settings button is there to press (see the foot).
   const settingsSeat = useRef<HTMLDivElement | null>(null)
+  const compactDesktop = webNavigation && !phone
   const [settingsOffered, setSettingsOffered] = useState(false)
   const folders = data.folders
   const folder = folders === undefined || level === null ? undefined : folders.find(f => f.id === level)
@@ -371,9 +371,7 @@ export function ChatList(props: ChatListProps) {
   const change = (next: Partial<ChatView>): void => { setView(current => ({ ...current, ...next })) }
   const viewChanged = !isDefaultView(view)
   const title = folder !== undefined ? folder.title : t(view.show === 'archived' ? 'archivedTitle' : 'title')
-  const titleRef = useRef<HTMLHeadingElement | null>(null)
   const levelRef = useRef<HTMLDivElement | null>(null)
-  const titleCollapsed = useTitleCollapsed(titleRef, folder?.id ?? 'top')
   const now = Date.now()
   const everywhere = query.trim() !== '' || view.show === 'archived'
   const rows = folders === undefined ? data.rows : levelRows(data.rows, folder?.id ?? null, data.rootId, everywhere)
@@ -418,10 +416,10 @@ export function ChatList(props: ChatListProps) {
     if (viewOnly) { setViewOpen(true); return }
     setMoreOpen(true)
   }
-  // The phone's bar offers Settings while DSH's own
+  // The compact bar offers Settings while DSH's own
   // Settings button is drawn in the foot to press.
   useEffect(() => {
-    const offered = phone && settingsButton() !== null
+    const offered = (phone || compactDesktop) && settingsButton() !== null
     if (offered !== settingsOffered) setSettingsOffered(offered)
   })
   const openSettings = (): void => { settingsButton()?.click() }
@@ -435,15 +433,50 @@ export function ChatList(props: ChatListProps) {
     </label>
   )
   const largeTitle = folder === undefined
-    ? <h1 ref={titleRef} className={css.largeTitle}>{title}</h1>
-    : <h1 ref={titleRef} className={css.folderTitle}>{title}</h1>
-  // DSH's Settings entry and footer actions. Settings stays drawn on the phone too (hidden: the bar's gear presses it), so
-  // its window and its shortcut keep working; on desktop the foot is pinned under the list.
+    ? <h1 className={css.largeTitle}>{title}</h1>
+    : <h1 className={css.folderTitle}>{title}</h1>
+  // Keep every plugin mounted once, including Home's deep-link listener.
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const shortcuts = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!phone) setShortcutsOpen(false)
+    else if (shortcutsOpen) shortcuts.current?.parentElement?.scrollIntoView?.({ block: 'nearest' })
+  }, [phone, shortcutsOpen])
+  const composeBand = (
+    <div className={css.searchBand}>
+      {searchField}
+      <IconButton icon="note-pencil" label={newChatLabel} tone="accent" className={css.compose}
+        data-vesta-new-chat={compactDesktop ? '' : undefined} onClick={newChatHere} />
+    </div>
+  )
+  const panelLinks = shortcutPanels.map(({ id, label, icon }) => (
+    <button key={id} type="button" className={css.navRow} data-vesta-panel-shortcut={id} onClick={() => { props.openPanel(id) }}>
+      <Icon name={icon} className={css.navIcon} />{t(label)}
+    </button>
+  ))
   const foot = (
-    <div className={css.foot} data-vesta-chat-foot="">
+    <div className={css.foot} data-vesta-chat-foot="" data-shortcuts-open={phone && shortcutsOpen || undefined}
+      onClick={event => {
+        if (shortcutsOpen && (event.target as Element).closest('[data-slot-item] button')) setShortcutsOpen(false)
+      }}
+      onKeyDown={event => {
+        if (shortcutsOpen && event.key === 'Escape') {
+          event.stopPropagation()
+          setShortcutsOpen(false)
+          shortcuts.current?.focus()
+        }
+      }}>
       {/* The server's settings change only from the web: in a native app's server view DSH's
           Settings seat is not drawn, and with it go its entry, its window and what ⌘, or a link would open. */}
       {serverPage ? null : <div ref={settingsSeat} className={css.settingsSeat}>{renderSlot('sidebar.settings', { wide: true })}</div>}
+      {phone ? (
+        <button ref={shortcuts} type="button" className={css.navRow} data-footer-more=""
+          aria-expanded={shortcutsOpen} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setShortcutsOpen(open => !open) }}>
+          <Icon name="dots-three-outline" className={css.navIcon} />{t('more')}
+          <Icon name="caret-down" />
+        </button>
+      ) : null}
+      {compactDesktop ? panelLinks : null}
       {renderSlot('sidebar.footer.action', {
         wide: true,
         ...(webNavigation ? { renderNavigationAction } : {}),
@@ -452,46 +485,43 @@ export function ChatList(props: ChatListProps) {
   )
 
   return (
-    <nav className={css.list} data-vesta-chats="" data-phone={phone || undefined} aria-label={title}>
+    <nav className={css.list} data-vesta-chats="" data-compact-desktop={compactDesktop || undefined} data-phone={phone || undefined} aria-label={title}>
       {folder !== undefined ? (
-        <header className={css.bar} data-window-drag="" data-title-collapsed={titleCollapsed || undefined} data-folder="">
+        <header className={css.bar} data-window-drag="" data-folder="">
           <button type="button" className={css.levelBack} aria-label={t('folder.backLabel')} onClick={() => { enter(null) }}>
             <Icon name="caret-left" weight="bold" />{t('folder.back')}
           </button>
-          <span className={css.barTitle} aria-hidden="true">{title}</span>
+          {phone || compactDesktop ? <h1 className={css.barTitle}>{title}</h1> : null}
           <span className={css.barActions} data-vesta-bar-actions="">
+            {compactDesktop && settingsOffered ? <IconButton icon="gear-six" aria-haspopup="dialog" label={t('settings')} onClick={openSettings} /> : null}
             {fa?.rename !== undefined || fa?.remove !== undefined
               ? <IconButton icon="dots-three-outline" label={t('folder.actions')} onClick={(e) => { setMenuAnchor(e.currentTarget); setFolderMenu(true) }} />
               : null}
-            {phone
-              ? <IconButton icon="note-pencil" label={newChatLabel} tone="accent" className={css.compose} onClick={newChatHere} />
-              : <IconButton icon="sidebar-simple" label={t('hideSidebar')} onClick={props.toggleSidebar} />}
+            {phone ? null : <IconButton icon="sidebar-simple" label={t('hideSidebar')} onClick={props.toggleSidebar} />}
           </span>
         </header>
       ) : (
-        <header className={css.bar} data-window-drag="" data-title-collapsed={titleCollapsed || undefined}>
+        <header className={css.bar} data-window-drag="">
           {/* In a native app the switch row below says which view is in use; the server's badge (Stage) shows on its view. */}
           <span className={css.brand}>
             <img className={css.mark} src={brand.mark} alt="" />
             <span className={css.brandName}>{brand.name}</span>
             {brand.badge === '' || nativeMode === 'local' ? null : <span className={css.badge}>{brand.badge}</span>}
           </span>
-          <span className={css.barTitle} aria-hidden="true">{title}</span>
+          {phone || compactDesktop ? <h1 className={css.barTitle}>{title}</h1> : null}
           <span className={css.barActions} data-vesta-bar-actions="">
-            {settingsOffered ? <IconButton icon="gear-six" label={t('settings')} onClick={openSettings} /> : null}
+            {settingsOffered ? <IconButton icon="gear-six" aria-haspopup="dialog" label={t('settings')} onClick={openSettings} /> : null}
             <IconButton icon={viewOnly ? 'sliders-horizontal' : 'dots-three-outline'}
               label={t(viewOnly ? viewChanged ? 'view.changed' : 'view.options' : viewChanged ? 'more.viewChanged' : 'more')}
               className={css.moreButton} data-view-changed={viewChanged || undefined} onClick={openMore} />
-            {phone
-              ? <IconButton icon="note-pencil" label={newChatLabel} tone="accent" className={css.compose} onClick={newChatHere} />
-              : <IconButton icon="sidebar-simple" label={t('hideSidebar')} onClick={props.toggleSidebar} />}
+            {phone ? null : <IconButton icon="sidebar-simple" label={t('hideSidebar')} onClick={props.toggleSidebar} />}
           </span>
         </header>
       )}
       {/* Phone: a swipe from the left edge leaves the folder, as the chat's swipe returns to the list. */}
       {phone && folder !== undefined ? <EdgeSwipe target={levelRef} onBack={() => { enter(null) }} className={css.levelSwipe} /> : null}
       <div ref={levelRef} className={css.level} key={folder?.id ?? 'top'} data-level-move={direction}>
-        {phone ? null : (
+        {compactDesktop ? composeBand : phone ? null : (
           <div className={css.controls}>
             {/* The large title leads the sidebar too, under the brand row. */}
             {largeTitle}
@@ -505,20 +535,10 @@ export function ChatList(props: ChatListProps) {
           </div>
         )}
         <div className={css.scroll} data-vesta-chat-scroll="">
-          {phone ? (
-            <>
-              {largeTitle}
-              {/* The search field stays at the top of the list once the large title has scrolled away. */}
-              <div className={css.searchBand}>{searchField}</div>
-            </>
-          ) : null}
-          {folder === undefined && shortcutPanels.length > 0 ? (
+          {phone ? composeBand : null}
+          {!compactDesktop && folder === undefined && shortcutPanels.length > 0 ? (
             <div className={css.quietRows}>
-              {shortcutPanels.map(({ id, label, icon }) => (
-                <button key={id} type="button" className={css.navRow} data-vesta-panel-shortcut={id} onClick={() => { props.openPanel(id) }}>
-                  <Icon name={icon} className={css.navIcon} />{t(label)}
-                </button>
-              ))}
+              {panelLinks}
             </div>
           ) : null}
           {groups.length === 0 && !showFolders

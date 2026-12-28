@@ -152,12 +152,7 @@
 }
 
 .list[data-phone] :is(.brandName, .badge) {
-  transition: opacity var(--vesta-dur-fast) var(--vesta-ease-standard);
-}
-
-/* Phone: once the large title has gone, the name and badge give the middle to the bar's title. */
-.list[data-phone] .bar[data-title-collapsed] :is(.brandName, .badge) {
-  opacity: 0;
+  display: none;
 }
 
 /* On desktop the logo sits in a rounded square on the control fill, the icon column's box. */
@@ -169,33 +164,22 @@
   background: var(--vesta-fill);
 }
 
-/* The bar's small title appears once the large title has scrolled away, centred on the screen. */
+/* Leave equal room on both sides for Back and the phone toolbar. */
 .barTitle {
   position: absolute;
   left: 50%;
-  max-width: 44%;
+  transform: translateX(-50%);
+  margin: 0;
+  max-width: calc(100% - 2 * (var(--chats-bar) * 2 + var(--vesta-space-12)));
   overflow: hidden;
   color: var(--vesta-label-1);
   font-size: var(--vesta-fs-headline);
   font-weight: 600;
   line-height: var(--vesta-space-24);
-  letter-spacing: -0.004em;
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
-  opacity: 0;
   pointer-events: none;
-  transform: translateX(-50%);
-  transition: opacity var(--vesta-dur-fast) var(--vesta-ease-standard);
-}
-
-.bar[data-title-collapsed] .barTitle {
-  opacity: 1;
-}
-
-/* Desktop has no large title to collapse, so the bar keeps its room for the brand (and the badge, whole). */
-.list:not([data-phone]) .barTitle {
-  display: none;
 }
 
 .barActions {
@@ -214,59 +198,6 @@
 .list[data-phone] .barActions > button {
   border-radius: var(--vesta-radius-md);
   corner-shape: var(--dsw-corner-shape, round);
-}
-
-/* Compose: the phone's New chat, the one accented control of the bar (the accent means "act here"): a round, solid
-   fire button with the accent's own ink (IconButton tone="accent", in the accent's line colour so it holds 3:1 off the
-   sidebar in Light too). */
-.barActions .compose {
-  isolation: isolate;
-  background: transparent;
-  /* The touch target is invisible: only the circle is drawn (the kit's finish on the square target read as a box). */
-  box-shadow: none;
-  color: var(--vesta-on-accent);
-}
-
-/* The circle sits inside the 44pt touch target (36px across), not the whole target: a full-size block of fire glued to
-   the screen's corner outweighed the title. */
-.barActions .compose::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: var(--vesta-space-4);
-  border-radius: var(--vesta-radius-full);
-  corner-shape: round;
-  background: var(--vesta-accent-ink);
-  box-shadow: var(--chats-highlight);
-  transition: opacity var(--vesta-dur-fast) var(--vesta-ease-standard);
-}
-
-.barActions .compose:active::before {
-  opacity: 0.85;
-  transition-duration: var(--chats-press);
-}
-
-/* One shape in every state: the
-   kit paints its states on the whole 44pt target, so here the target stays clear and the circle answers instead. The
-   hover deepens the circle like every accent fill; the press keeps the kit's scale and the circle's dip above; the
-   focus ring is the kit's, drawn round the circle (the target's corner made full, the ring pulled in to the circle). */
-.list[data-phone] .barActions > .compose {
-  border-radius: var(--vesta-radius-full);
-  corner-shape: round;
-}
-
-.barActions .compose.compose:is(:hover, :active) {
-  background-color: transparent;
-}
-
-@media (hover: hover) {
-  .barActions .compose:hover:not(:disabled)::before {
-    background: color-mix(in srgb, var(--vesta-state-ink) 8%, var(--vesta-accent-ink));
-  }
-}
-
-.barActions .compose.compose:focus-visible {
-  outline-offset: calc(var(--vesta-focus-offset) - var(--vesta-space-4));
 }
 
 /* ⋯ carries a small neutral mark while the View options differ from the default. */
@@ -528,7 +459,23 @@
 }
 
 /* Phone: the search field sits under the large title and stays at the top of the list once the title has gone. */
+.searchBand .search {
+  flex: 1;
+  min-width: 0;
+}
+
+.searchBand .compose {
+  flex: none;
+  width: var(--chats-field);
+  height: var(--chats-field);
+  border-radius: var(--vesta-radius-md);
+  box-shadow: inset 0 0 0 var(--chats-hairline) var(--vesta-accent-ink), var(--chats-highlight);
+}
+
 .searchBand {
+  display: flex;
+  align-items: center;
+  gap: var(--vesta-space-8);
   position: sticky;
   top: 0;
   z-index: var(--vesta-z-sticky);
@@ -1035,8 +982,8 @@
   box-shadow: inset 0 var(--chats-hairline) 0 var(--vesta-separator);
 }
 
-/* Phone: after the chats, without a rule; Settings is pressed from the ⋯ sheet instead (DSH's button stays drawn,
-   hidden, so its window and shortcut keep working). An account menu in its place stays visible. */
+/* On phones, show the original Settings launcher and Home before the disclosure.
+   The slot and item wrappers use display:contents. Match the plugin, never its translated label. */
 .list[data-phone] .foot {
   padding: var(--vesta-space-8) 0 0;
   box-shadow: none;
@@ -1046,8 +993,28 @@
   display: contents;
 }
 
-.list[data-phone] .settingsSeat:has([data-vesta-settings-tile]) {
-  display: none;
+.list[data-phone] .foot [data-footer-more][aria-expanded="true"] > :global(svg:last-child) {
+  transform: rotate(180deg);
+}
+
+.list[data-phone] .foot [data-footer-more] {
+  order: 1;
+}
+
+.list[data-phone] .foot [data-footer-more] > :global(svg:last-child) {
+  width: var(--vesta-icon-16);
+  color: var(--vesta-label-2);
+}
+
+.list[data-phone] .foot [data-slot="sidebar.footer.action"] > [data-slot-item]:not([data-plugin="vesta-home"]) {
+  display: flex !important;
+  flex-direction: column;
+  order: 2;
+}
+
+.list[data-phone] .foot:not([data-shortcuts-open]) [data-slot="sidebar.footer.action"] > [data-slot-item]:not([data-plugin="vesta-home"]),
+.list[data-phone] .foot:not(:has([data-slot="sidebar.footer.action"] > [data-slot-item]:not([data-plugin="vesta-home"]) :global(button))) [data-footer-more] {
+  display: none !important;
 }
 
 .foot:empty {
@@ -1133,9 +1100,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .row,
-  .barTitle,
-  .list[data-phone] :is(.brandName, .badge) {
+  .row {
     transition: none;
   }
 
@@ -1287,4 +1252,42 @@
   .list[data-phone] .level {
     transition: none;
   }
+}
+
+/* Web desktop uses the compact compose row while native apps keep window controls and mode switching. */
+.list[data-compact-desktop] .bar {
+  display: flex;
+  min-height: var(--chats-bar);
+}
+
+.list[data-compact-desktop] :is(.brandName, .badge) {
+  display: none;
+}
+
+.list[data-compact-desktop] .barTitle {
+  position: static;
+  transform: none;
+  max-width: none;
+  min-width: 0;
+  text-align: start;
+}
+
+.list[data-compact-desktop] .searchBand {
+  margin: 0;
+  flex: none;
+}
+
+.list[data-compact-desktop] .foot {
+  max-height: 48%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.list[data-compact-desktop] .settingsSeat :global(button):has([data-vesta-settings-tile]) {
+  display: none;
+}
+
+.list[data-compact-desktop] .foot [data-plugin="vesta-home"],
+.list[data-compact-desktop] .foot [data-plugin="vesta-home"] :global(button) {
+  order: -1;
 }

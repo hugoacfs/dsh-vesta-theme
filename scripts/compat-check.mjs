@@ -122,13 +122,37 @@ async function checkPage(page, phone, problems) {
   // Then the first-run "Get started" dialog (sign in or add a key), which closes with Escape.
   await page.keyboard.press('Escape')
   await page.waitForTimeout(800)
+  // Account state can arrive after the preview notice, especially during parallel WebKit runs.
+  const welcome = page.getByText('Get started', { exact: true }).first()
+  if (await welcome.isVisible()) {
+    await page.keyboard.press('Escape')
+    await welcome.waitFor({ state: 'hidden', timeout: 5000 })
+  }
   // The composer's + menu and the typed list: the theme's own views stand in for DSH's menu (composer/add.ts). Both
   // must show, with their rows, and DSH's own list must not show beside them.
   if (phone) {
+    // Use the actual host renderer. A hidden composer must neither take focus nor pan the phone frame.
+    const shell = page.locator('[data-vesta-shell][data-vesta-phone]').first()
+    const issues = await shell.evaluate(frame => {
+      const failures = []
+      const input = frame.querySelector('[data-composer-input]')
+      const list = frame.querySelector('[data-vesta-chats]')
+      if (!frame.hasAttribute('data-list-open') || !input || !list) return ['missing list or off-screen composer']
+      if (list.closest('[inert]') || !input.closest('[inert]')) failures.push('wrong inert screen on launch')
+      input.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      if (frame.scrollLeft !== 0) failures.push('revealing the hidden editor moved the list')
+      frame.scrollLeft = 0
+      return failures
+    })
+    problems.push(...issues)
     const start = page.getByRole('button', { name: /^New chat$/i }).first()
     if (await start.isVisible()) {
       await start.click()
       await page.waitForTimeout(800)
+      const switched = await shell.evaluate(frame =>
+        !frame.hasAttribute('data-list-open') && frame.querySelector('[data-vesta-chats]')?.closest('[inert]') !== null &&
+        frame.querySelector('[data-composer-input]')?.closest('[inert]') === null)
+      if (!switched) problems.push('wrong inert screen after opening chat')
     }
   }
   // Opening the menus alone misses a collapsed input or a control row beside the draft.
@@ -192,6 +216,15 @@ async function checkPage(page, phone, problems) {
   }
   await page.waitForTimeout(1500)
   const appearance = await page.getByRole('radio', { name: 'OLED' }).count() > 0
+  const captions = await page.locator('[data-shortcut-modal="settings"] [data-vesta-row] > [class*="caption"]').evaluateAll(labels =>
+    labels.map(label => {
+      const row = label.parentElement
+      const box = label.getBoundingClientRect()
+      const prior = (row.parentElement.hasAttribute('data-slot-item') ? row.parentElement : row).previousElementSibling
+      return box.height > 0 && box.bottom <= row.getBoundingClientRect().top + 1 &&
+        (!prior || prior.getBoundingClientRect().bottom <= box.top + 1)
+    }))
+  if (!captions.length || captions.includes(false)) problems.push('Appearance captions missing or overlapping adjacent rows')
   // The selectors of styles/settings.css that have only DSH's hashed class names or the dialog's child order to go by:
   // each must match something on stock Settings, or the look has silently fallen back to DSH's.
   const settingsParts = await page.evaluate(() => {
@@ -286,6 +319,14 @@ async function checkPage(page, phone, problems) {
       }, { action, color })
       if (!styled) problems.push('Plugins: missing button treatment for ' + action)
     }
+    const subagent = page.locator('[data-plugin-item="subagent"] button[class*="_cardOpen"]').first()
+    if (await subagent.count()) {
+      await subagent.click()
+      const config = page.locator('[data-plugin-config]').first()
+      await config.waitFor({ timeout: 10000 })
+      if (await config.evaluate(el => el.scrollWidth > el.clientWidth + 1)) problems.push('Subagent configuration overflows')
+      await capture('Subagent')
+    } else problems.push('Plugins: missing Subagent configuration')
   } else problems.push('Plugins: missing sidebar shortcut')
   for (const [key, ok] of Object.entries({ ...found, addMenu, appearance, settingsParts })) if (!ok) problems.push('missing: ' + EXPECT[key])
   problems.push(...reported)
