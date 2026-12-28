@@ -1321,3 +1321,40 @@ section[data-plugin-panel] {
     align-items: center;
   }
 }
+
+/* An optional third tab must fit the header without scrolling the whole panel. */
+@media (max-width: 600px) {
+  [data-plugin-panel] [data-plugin-header-part]:has(> [role='tablist']),
+  [data-plugin-panel] [data-plugin-bar] [role='tablist'] {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  [data-plugin-panel] [data-plugin-bar] [role='tablist'] > [role='tab'] {
+    min-width: 0;
+    padding-inline: var(--vesta-space-8);
+  }
+
+  /* Let the component name and module span the row. Keep state and switch together below. */
+  [data-plugin-panel] li[data-plugin-row] [class*='_rowLine'] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: var(--vesta-space-4);
+    align-items: center;
+  }
+
+  [data-plugin-panel] li[data-plugin-row] [class*='_rowMain'] {
+    grid-column: 2 / -1;
+    min-width: 0;
+  }
+
+  [data-plugin-panel] li[data-plugin-row] :is([class*='_rowId'], [class*='_rowModule']) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  [data-plugin-panel] li[data-plugin-row] [class*='_rowState'] {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
